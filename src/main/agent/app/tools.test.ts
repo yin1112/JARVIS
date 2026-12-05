@@ -38,8 +38,31 @@ describe("web_fetch tool", () => {
     expect(result.details).toMatchObject({ status: 200, contentType: "text/html" });
   });
 
+  it("extracts article content and removes navigation noise", async () => {
+    const article = "Useful article content. ".repeat(20);
+    const fetchImpl = vi.fn(async () =>
+      new Response(`<html><body><nav>Navigation noise</nav><article><h1>Title</h1><p>${article}</p></article></body></html>`, {
+        headers: { "content-type": "text/html" },
+      }),
+    ) as unknown as typeof fetch;
+    const tool = createWebFetchTool(fetchImpl);
+    const result = await tool.execute({ toolCallId: "fetch-2", args: { url: "https://example.com/article" } });
+    expect(result.content[0]).toMatchObject({ type: "text", text: expect.stringContaining("Useful article content") });
+    expect(result.content[0]).not.toMatchObject({ text: expect.stringContaining("Navigation noise") });
+  });
+
+  it("streams and truncates oversized responses instead of rejecting them", async () => {
+    const fetchImpl = vi.fn(async () =>
+      new Response("x".repeat(600_000), { headers: { "content-type": "text/plain" } }),
+    ) as unknown as typeof fetch;
+    const tool = createWebFetchTool(fetchImpl);
+    const result = await tool.execute({ toolCallId: "fetch-3", args: { url: "https://example.com/large" } });
+    expect(result.details).toMatchObject({ bytesRead: 512_000, sourceTruncated: true });
+    expect(result.content[0]).toMatchObject({ type: "text", text: expect.any(String) });
+  });
+
   it("rejects non-http urls", async () => {
     const tool = createWebFetchTool();
-    await expect(tool.execute({ toolCallId: "fetch-2", args: { url: "file:///tmp/a" } })).rejects.toThrow(/HTTP/);
+    await expect(tool.execute({ toolCallId: "fetch-4", args: { url: "file:///tmp/a" } })).rejects.toThrow(/HTTP/);
   });
 });

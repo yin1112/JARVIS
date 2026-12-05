@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, Pencil, Plus, Trash2 } from "lucide-react";
-import type { ModelAuthPrompt, SettingsPayload } from "../env";
+import type { ModelAuthPrompt, SettingsPayload, ThinkingLevel } from "../env";
 import type { SurfaceCtx } from "../surfaces";
 import { ConfirmDialog, Modal, ModalPanel } from "../ui/dialogs";
 import { EmptyState } from "../ui/EmptyState";
@@ -30,10 +30,12 @@ function isProviderCatalogModel(model: RendererModel) {
   return isCatalogSource(model.source);
 }
 
-export function ModelSettingsPanel({ ctx, settings, selectedModel, onDefaultModelChange, showHeader = true }: {
+export function ModelSettingsPanel({ ctx, settings, selectedModel, selectedThinkingLevel, onDefaultModelChange, onDefaultThinkingLevelChange, showHeader = true }: {
   ctx: Pick<SurfaceCtx, "reloadSettings">;
   settings: SettingsPayload;
   selectedModel: string;
+  selectedThinkingLevel: ThinkingLevel;
+  onDefaultThinkingLevelChange: (value: ThinkingLevel) => void;
   onDefaultModelChange: (value: string) => void;
   showHeader?: boolean;
 }) {
@@ -42,6 +44,11 @@ export function ModelSettingsPanel({ ctx, settings, selectedModel, onDefaultMode
   const providerOptions = providers;
   const configured = configuredProviders(providers);
   const availableModels = configured.flatMap((provider) => provider.models.filter((model) => model.available));
+  const [selectedProviderId, selectedModelId] = selectedModel.split("/");
+  const defaultModel = configured.find((provider) => provider.id === selectedProviderId)?.models.find((model) => model.id === selectedModelId) ?? availableModels[0];
+  const thinkingLevels: ThinkingLevel[] = defaultModel?.capabilities.thinkingLevels?.length
+    ? defaultModel.capabilities.thinkingLevels
+    : defaultModel?.capabilities.reasoning ? ["off", "minimal", "low", "medium", "high"] : ["off"];
   const hasPlaintextSecret = providers.some((provider) => provider.hasPlaintextSecret);
   const [addOpen, setAddOpen] = useState(false);
   const [editingModel, setEditingModel] = useState<{ providerId: string; modelId: string } | null>(null);
@@ -73,6 +80,10 @@ export function ModelSettingsPanel({ ctx, settings, selectedModel, onDefaultMode
     });
     return () => { removePrompt?.(); removeEvent?.(); };
   }, [t]);
+
+  useEffect(() => {
+    if (!thinkingLevels.includes(selectedThinkingLevel)) onDefaultThinkingLevelChange(thinkingLevels.find((level) => level !== "off") ?? "off");
+  }, [onDefaultThinkingLevelChange, selectedThinkingLevel, thinkingLevels]);
 
   function applyModelDefaults(model: RendererModel | undefined, fallbackProviderId: string) {
     setModelId(model?.id ?? "");
@@ -329,6 +340,11 @@ export function ModelSettingsPanel({ ctx, settings, selectedModel, onDefaultMode
                 if (models.length === 0) return null;
                 return <LoomSelectGroup key={provider.id} label={provider.name}>{models.map((model) => <LoomSelectItem key={`${provider.id}/${model.id}`} value={`${provider.id}/${model.id}`}>{model.name} · {model.capabilities.contextWindow.toLocaleString()} ctx · {model.capabilities.maxOutputTokens.toLocaleString()} out</LoomSelectItem>)}</LoomSelectGroup>;
               })}
+            </LoomSelect>
+          </LoomField>
+          <LoomField label={t("settings.defaultThinkingLevel")} hint={t("settings.defaultThinkingLevelHint")}>
+            <LoomSelect value={selectedThinkingLevel} onValueChange={(value) => onDefaultThinkingLevelChange(value as ThinkingLevel)} disabled={!defaultModel} placeholder={t("settings.defaultThinkingLevel")} ariaLabel={t("settings.defaultThinkingLevel")}>
+              {thinkingLevels.map((level) => <LoomSelectItem key={level} value={level}>{t(`settings.thinkingLevel.${level}`)}</LoomSelectItem>)}
             </LoomSelect>
           </LoomField>
           {availableModels.length === 0 && <Notice tone="ok">{t("settings.successfulModelsOnly")}</Notice>}

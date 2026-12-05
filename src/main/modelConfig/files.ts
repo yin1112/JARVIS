@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { globalSettingsPath, loomAgentDir, modelsJsonPath } from "./paths";
 import type { ModelDiagnostic } from "./types";
 import type { ModelRef } from "./types";
+import type { ThinkingLevel } from "./thinkingLevels";
 
 export interface EnsureLoomAgentDefaultsOptions {
   homeDir?: string;
@@ -80,7 +81,7 @@ function objectValue(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? { ...(value as Record<string, unknown>) } : {};
 }
 
-export function writeGlobalDefaultModel(homeDir: string, model: ModelRef) {
+export function writeGlobalDefaultModel(homeDir: string, model: ModelRef, thinkingLevel?: ThinkingLevel) {
   ensureLoomAgentDefaults({ homeDir });
   const settingsPath = globalSettingsPath(homeDir);
   const current = readSettingsObject(settingsPath);
@@ -89,6 +90,7 @@ export function writeGlobalDefaultModel(homeDir: string, model: ModelRef) {
       ? { ...(current.defaults as Record<string, unknown>) }
       : {};
   defaults.model = model;
+  if (thinkingLevel) defaults.thinkingLevel = thinkingLevel;
   current.defaults = defaults;
   writeFileSync(settingsPath, `${JSON.stringify(current, null, 2)}\n`, "utf-8");
 }

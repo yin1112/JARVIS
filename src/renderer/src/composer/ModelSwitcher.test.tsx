@@ -55,6 +55,8 @@ describe("ModelSwitcher", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "claude-legacy-3" }));
+    const menu = screen.getByRole("menu");
+    expect(screen.getByRole("button", { name: "claude-legacy-3" }).parentElement?.contains(menu)).toBe(true);
     const items = screen.getAllByRole("menuitem");
     expect(items[0].textContent).toContain("claude-legacy-3");
     expect(items[0].getAttribute("data-selected")).toBe("true");

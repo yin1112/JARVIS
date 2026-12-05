@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Brain, Check, ChevronDown, Loader2, RefreshCw, Search } from "lucide-react";
-import { Slider } from "radix-ui";
+import { Popover, Slider } from "radix-ui";
 import type { ThinkingLevel } from "../env";
 import { useI18n } from "../i18n/I18nProvider";
 
@@ -33,6 +33,7 @@ export function ModelSwitcher({
   searchable,
   onRefresh,
   footerHint,
+  popupSide = "top",
 }: {
   model?: string;
   pendingModel?: string;
@@ -51,6 +52,7 @@ export function ModelSwitcher({
   searchable?: boolean;
   onRefresh?: () => void;
   footerHint?: string;
+  popupSide?: "top" | "bottom";
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -60,6 +62,7 @@ export function ModelSwitcher({
   const menuRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const listId = useId();
+  const useViewportPlacement = popupSide === "bottom";
 
   const effectiveModel = pendingModel ?? model;
   const shouldCloseOnSelect = closeOnSelect ?? !showThinking;
@@ -105,8 +108,8 @@ export function ModelSwitcher({
   const thinkingDisabled = thinkingOptions.length <= 1;
 
   useEffect(() => {
-    if (!open) return;
-    requestAnimationFrame(() => {
+    if (!open || useViewportPlacement) return;
+    const frame = requestAnimationFrame(() => {
       if (showSearch) searchRef.current?.focus();
       else menuRef.current?.focus();
     });
@@ -114,8 +117,11 @@ export function ModelSwitcher({
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     };
     window.addEventListener("pointerdown", onPointerDown);
-    return () => window.removeEventListener("pointerdown", onPointerDown);
-  }, [open, showSearch]);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [open, showSearch, useViewportPlacement]);
 
   useEffect(() => {
     if (!open) setQuery("");
@@ -150,8 +156,7 @@ export function ModelSwitcher({
   const isBusy = pending || loading;
   const showToolbar = showSearch || Boolean(onRefresh);
 
-  return (
-    <div className="model-switcher-root nodrag" ref={rootRef}>
+  const trigger = (
       <button
         type="button"
         className={`model-switcher ${open ? "is-open" : ""} ${pending ? "is-pending" : ""}`}
@@ -161,7 +166,7 @@ export function ModelSwitcher({
         aria-expanded={open}
         aria-busy={isBusy || undefined}
         disabled={disabled || pending}
-        onClick={() => {
+        onClick={useViewportPlacement ? undefined : () => {
           if (open) setOpen(false);
           else openMenu();
         }}
@@ -177,10 +182,12 @@ export function ModelSwitcher({
         {showThinking && <span className="model-switcher__thinking">{effectiveThinkingLevel}</span>}
         <ChevronDown size={13} />
       </button>
-      {open && (
+  );
+
+  const menu = (
         <div
           ref={menuRef}
-          className="composer-popover model-switcher-menu"
+          className={`composer-popover model-switcher-menu${useViewportPlacement ? " model-switcher-menu--portaled" : ""}`}
           role="menu"
           tabIndex={-1}
           onKeyDown={(event) => {
@@ -298,7 +305,30 @@ export function ModelSwitcher({
             </div>
           )}
         </div>
-      )}
+  );
+
+  return (
+    <div className="model-switcher-root nodrag" ref={rootRef}>
+      {useViewportPlacement ? (
+        <Popover.Root open={open} onOpenChange={(next) => next ? openMenu() : setOpen(false)}>
+          <Popover.Trigger asChild>{trigger}</Popover.Trigger>
+          <Popover.Portal container={document.getElementById("app-overlay-root") ?? undefined}>
+            <Popover.Content
+              asChild
+              side="bottom"
+              align="start"
+              sideOffset={8}
+              collisionPadding={8}
+              onOpenAutoFocus={(event) => {
+                event.preventDefault();
+                (showSearch ? searchRef.current : menuRef.current)?.focus();
+              }}
+            >
+              {menu}
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover.Root>
+      ) : <>{trigger}{open && menu}</>}
     </div>
   );
 }

@@ -1765,6 +1765,11 @@
   padding: 0;
   z-index: 70;
 }
+.composer-popover.model-switcher-menu--portaled {
+  position: relative;
+  inset: auto;
+  max-height: min(320px, var(--radix-popover-content-available-height, 320px));
+}
 .model-switcher-menu .cmd-row small {
   font-family: var(--font-mono);
 }

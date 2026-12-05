@@ -34,6 +34,7 @@
 | `--window-controls-width` | `AppChrome.tsx`（平台窗口按钮） |
 | `--composer-h` | `useComposerHeightVar.ts` |
 | `--seltb-arrow-x` | `ChatThreadNode.tsx`（inline style） |
+| `--radix-popover-content-available-height` | Radix Popover |
 
 新增 token 的步骤：
 

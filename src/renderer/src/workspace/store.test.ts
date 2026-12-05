@@ -110,15 +110,39 @@ describe("workspace store", () => {
     expect(selectNodesForSession(useWorkspaceStore.getState(), "session-b").map((node) => node.id)).toEqual(["node-b"]);
   });
 
+  it("keeps a live Node running when Session navigation rehydrates persisted idle state", () => {
+    const store = useWorkspaceStore.getState();
+    store.hydrateNodes("session-a", [{ id: "node-a", projectId: "project-a", sessionId: "session-a", title: "A", stateColor: "idle", messages: [] }]);
+    store.applyLiveTurn({ type: "upsert", snapshot: turn() });
+
+    store.hydrateNodes("session-a", [{ id: "node-a", projectId: "project-a", sessionId: "session-a", title: "A refreshed", stateColor: "idle", messages: [] }]);
+
+    expect(useWorkspaceStore.getState().nodesById["node-a"]).toMatchObject({
+      title: "A refreshed",
+      stateColor: "running",
+    });
+  });
+
   it("patches a Node without replacing its Session relation", () => {
     const store = useWorkspaceStore.getState();
     store.hydrateNodes("session-a", [{ id: "node-a", projectId: "project-a", sessionId: "session-a", title: "Before", messages: [] }]);
 
-    store.patchNode("node-a", { title: "After", color: "blue" });
+    store.patchNode("node-a", { title: "After", stateColor: "completed" });
 
     expect(selectNodesForSession(useWorkspaceStore.getState(), "session-a")).toMatchObject([
-      { id: "node-a", title: "After", color: "blue" },
+      { id: "node-a", title: "After", stateColor: "completed" },
     ]);
+  });
+
+  it("projects live and terminal lifecycle states onto the Node", () => {
+    const store = useWorkspaceStore.getState();
+    store.hydrateNodes("session-a", [{ id: "node-a", projectId: "project-a", sessionId: "session-a", title: "A", stateColor: "idle", messages: [] }]);
+
+    store.applyLiveTurn({ type: "upsert", snapshot: turn() });
+    expect(useWorkspaceStore.getState().nodesById["node-a"].stateColor).toBe("running");
+
+    store.applyLiveTurn({ type: "remove", nodeId: "node-a", revision: 2, stateColor: "failed" });
+    expect(useWorkspaceStore.getState().nodesById["node-a"].stateColor).toBe("failed");
   });
 
   it("derives a Session running count without storing one", () => {

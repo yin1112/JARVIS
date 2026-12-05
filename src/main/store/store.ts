@@ -6,6 +6,7 @@ import type { ThinkingLevel } from "../modelConfig/thinkingLevels";
 import type { TodoPlanSnapshot } from "../agent/core/todoPlan";
 import type { AgentMetricKind, AgentMetricRecord, AgentMetricTotals } from "../../common/telemetry";
 import type { ExternalAgentProject, ExternalAgentSessionRecord } from "../../common/externalAgents";
+import type { NodeStateColor } from "../../common/nodeState";
 export type { AgentMetricKind, AgentMetricRecord, AgentMetricTotals } from "../../common/telemetry";
 import {
   isApprovalPolicy,
@@ -217,7 +218,8 @@ export interface NodeRecord {
   systemPrompt?: string;
   model?: StoredModelSelection;
   thinkingLevel?: ThinkingLevel;
-  color?: string;
+  stateColor?: NodeStateColor;
+  archived?: boolean;
   layout?: NodeLayout;
   /** Versioned child-owned context captured at branch creation. */
   frozenContext?: FrozenNodeContext;
@@ -275,7 +277,7 @@ export interface Store {
   }): NodeRecord;
   updateNode(
     id: string,
-    patch: Partial<{ title: string; titleState: DefaultTitleState; seed: unknown; frozenContext: FrozenNodeContext; systemPrompt: string; model: StoredModelSelection; thinkingLevel: ThinkingLevel; color: string; delegation: DelegationMetadata }>,
+    patch: Partial<{ title: string; titleState: DefaultTitleState; seed: unknown; frozenContext: FrozenNodeContext; systemPrompt: string; model: StoredModelSelection; thinkingLevel: ThinkingLevel; stateColor?: NodeStateColor; archived: boolean; delegation: DelegationMetadata }>,
   ): void;
   updateNodeLayout(id: string, layout: NodeLayout): boolean;
   updateNodeLayouts(items: Array<{ id: string; layout: NodeLayout }>): string[];

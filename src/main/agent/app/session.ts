@@ -60,6 +60,7 @@ import {
   shouldAutoTitleNode,
   UNTITLED_SESSION_TITLE,
 } from "../../../common/titleDefaults";
+import type { NodeStateColor } from "../../../common/nodeState";
 import { createTraceRepository } from "./traceRepository";
 import { createTraceTelemetryHook } from "../hooks/events/traceTelemetry";
 import { createMetricsTelemetryHook } from "../hooks/events/metricsTelemetry";
@@ -130,7 +131,8 @@ export interface CanvasNode {
   systemPrompt?: string;
   model?: StoredModelSelection;
   thinkingLevel?: ThinkingLevel;
-  color?: string;
+  stateColor?: NodeStateColor;
+  archived?: boolean;
   layout?: NodeLayout;
   frozenContext?: FrozenNodeContext;
   branchPoint?: NodeBranchPoint;
@@ -302,9 +304,18 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
       }
       if (type === "turn" && payload && typeof payload === "object") {
         const lifecycle = payload as TurnLifecycleEvent;
+        const stateColor = lifecycle.state as NodeStateColor;
+        const node = runtime.get(nodeId)?.node;
+        if (node) node.stateColor = stateColor;
+        store.updateNode(nodeId, { stateColor });
         runtime.transition(nodeId, (r) => {
           if (!r.liveSnapshot) return {};
-          return { liveSnapshot: applyLifecycleToSnapshot(r.liveSnapshot, lifecycle) };
+          return {
+            liveSnapshot: applyLifecycleToSnapshot(r.liveSnapshot, lifecycle),
+            ...(lifecycle.state === "completed" || lifecycle.state === "failed" || lifecycle.state === "aborted"
+              ? { terminalStateColor: lifecycle.state }
+              : {}),
+          };
         });
       }
       // Assistant content is projected through the live-turn snapshot/patch
@@ -496,7 +507,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
       systemPrompt: record.systemPrompt,
       model: record.model,
       thinkingLevel: record.thinkingLevel,
-      color: record.color,
+      stateColor: record.stateColor,
       layout: record.layout,
       frozenContext: record.frozenContext,
       branchPoint: record.branchPoint,
@@ -527,7 +538,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
       current.seed = record.seed as Seed | undefined;
       current.systemPrompt = record.systemPrompt;
       current.model = record.model;
-      current.color = record.color;
+      current.stateColor = record.stateColor;
       current.layout = record.layout;
       current.frozenContext = record.frozenContext;
       current.branchPoint = record.branchPoint;
@@ -1235,7 +1246,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
     systemPrompt: n.systemPrompt,
     model: n.model,
     thinkingLevel: n.thinkingLevel,
-    color: n.color,
+    stateColor: n.stateColor,
     layout: n.layout,
     messages: n.messages.flatMap<CanvasMessageDto>((m, seq) => {
       const role = roleOf(m);
@@ -1711,7 +1722,11 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
     await prepareMcpTools(arg.nodeId);
     let activeTurn: { turnId: string; signal: AbortSignal } | undefined;
     let promptFromSeq = node.messages.length;
-    const shouldNameSession = !isDelegatedNode(node) && arg.text.trim().length > 0 && node.messages.length === 0;
+    const sessionBeforeTurn = store.getSession(node.sessionId);
+    const shouldNameSession = !isDelegatedNode(node) && arg.text.trim().length > 0 && (
+      Boolean(sessionBeforeTurn && shouldAutoTitleSession(sessionBeforeTurn))
+      || (node.messages.length === 0 && shouldAutoTitleNode(node))
+    );
     const query = await queries.run({
       nodeId: arg.nodeId,
       operation: "send",
@@ -1803,7 +1818,10 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
     queries.abort(nodeId);
     clearLiveTurn(nodeId);
     runtime.get(nodeId)?.manualCompact?.abort();
-    if (active) approvals.cancelByTurn(nodeId, active.turnId, "aborted");
+    if (active) {
+      clearTodoPlanForTurn(nodeId, active.turnId);
+      approvals.cancelByTurn(nodeId, active.turnId, "aborted");
+    }
     return { ok: true };
   }
 
@@ -1915,7 +1933,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
     return { ok: true };
   }
 
-  function update(arg: { nodeId: string; title?: string; color?: string }) {
+  function update(arg: { nodeId: string; title?: string; stateColor?: "idle"; archived?: boolean }) {
     const node = loadNode(arg.nodeId);
     if (!node) return { ok: false };
     const title = arg.title?.trim();
@@ -1923,10 +1941,13 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
       node.title = title;
       store.updateNode(arg.nodeId, { title, titleState: "manual" });
     }
-    if (Object.prototype.hasOwnProperty.call(arg, "color")) {
-      const color = arg.color?.trim() ?? "";
-      node.color = color || undefined;
-      store.updateNode(arg.nodeId, { color });
+    if (arg.stateColor === "idle") {
+      node.stateColor = "idle";
+      store.updateNode(arg.nodeId, { stateColor: "idle" });
+    }
+    if (typeof arg.archived === "boolean") {
+      node.archived = arg.archived;
+      store.updateNode(arg.nodeId, { archived: arg.archived });
     }
     return { ok: true, node: dto(node) };
   }

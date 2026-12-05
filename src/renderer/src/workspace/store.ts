@@ -22,7 +22,7 @@ export type WorkspaceStore = {
   hydrateProjects: (projects: ProjectMeta[]) => void;
   hydrateSessions: (projectId: string, sessions: SessionMeta[]) => void;
   hydrateNodes: (sessionId: string, nodes: CanvasNodeDto[]) => void;
-  patchNode: (nodeId: string, patch: Partial<Pick<CanvasNodeDto, "title" | "color">>) => void;
+  patchNode: (nodeId: string, patch: Partial<Pick<CanvasNodeDto, "title" | "stateColor" | "archived">>) => void;
   selectProject: (projectId: string | null) => void;
   selectSession: (sessionId: string | null) => void;
   selectNode: (nodeId: string | null) => void;
@@ -136,8 +136,12 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set) => ({
   hydrateNodes(sessionId, nodes) {
     set((state) => {
       const previousIds = state.nodeIdsBySessionId[sessionId] ?? [];
+      const hydratedNodes = nodes.map((node) => {
+        const liveTurn = state.turnsByNodeId[node.id];
+        return liveTurn ? { ...node, stateColor: liveTurn.state } : node;
+      });
       return {
-        nodesById: replaceEntities(state.nodesById, previousIds, nodes),
+        nodesById: replaceEntities(state.nodesById, previousIds, hydratedNodes),
         nodeIdsBySessionId: { ...state.nodeIdsBySessionId, [sessionId]: nodes.map((node) => node.id) },
       };
     });
@@ -177,6 +181,9 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set) => ({
         result = "applied";
         return {
           turnsByNodeId: { ...state.turnsByNodeId, [nodeId]: next },
+          nodesById: next.state !== current.state && state.nodesById[nodeId]
+            ? { ...state.nodesById, [nodeId]: { ...state.nodesById[nodeId], stateColor: next.state } }
+            : state.nodesById,
           latestLiveRevisionByNodeId: { ...state.latestLiveRevisionByNodeId, [nodeId]: revision },
         };
       }
@@ -184,8 +191,14 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set) => ({
       if (event.type === "upsert" || event.type === "replace") turnsByNodeId[nodeId] = event.snapshot;
       else delete turnsByNodeId[nodeId];
       result = "applied";
+      const stateColor = event.type === "upsert" || event.type === "replace"
+        ? event.snapshot.state
+        : event.stateColor;
       return {
         turnsByNodeId,
+        nodesById: stateColor && state.nodesById[nodeId]
+          ? { ...state.nodesById, [nodeId]: { ...state.nodesById[nodeId], stateColor } }
+          : state.nodesById,
         latestLiveRevisionByNodeId: { ...state.latestLiveRevisionByNodeId, [nodeId]: revision },
       };
     });

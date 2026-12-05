@@ -806,6 +806,37 @@ describe("createAgentSession turn runner integration", () => {
     });
   });
 
+  it("retries automatic session naming after an earlier turn left the default title", async () => {
+    const store = new MemoryStore([
+      { role: "user", content: "首条问题" } as AgentMessage,
+      assistant("首回合未完成命名"),
+    ]);
+    store.sessions[0].title = "新会话";
+    store.sessions[0].titleState = "default";
+    store.nodes.get("n1")!.title = "起点";
+    store.nodes.get("n1")!.titleState = "default";
+    const titleGenerator = { generate: vi.fn(async () => "重试后的标题") };
+    const messages: AgentMessage[] = [];
+    const session = createAgentSession({
+      store,
+      events: events().sink,
+      ids: { message: () => "id" },
+      clock: { now: () => 1 },
+      getApiKey: () => "key",
+      createEngine: () => createEngine(createHandle(messages, vi.fn(async (msg) => {
+        messages.push(msg, assistant("ok"));
+      }))),
+      titleGenerator,
+    });
+
+    await expect(session.send({ nodeId: "n1", text: "继续处理" })).resolves.toMatchObject({ ok: true });
+
+    expect(titleGenerator.generate).toHaveBeenCalledWith(expect.objectContaining({ prompt: "继续处理" }));
+    expect(store.getSession("sess")?.title).toBe("重试后的标题");
+    expect(store.getSession("sess")?.titleState).toBe("manual");
+    expect(store.getNode("n1")?.title).toBe("重试后的标题");
+  });
+
   it("does not overwrite manually named sessions with the title model", async () => {
     const store = new MemoryStore();
     store.sessions[0].title = "用户标题";

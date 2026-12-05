@@ -2,6 +2,7 @@ import { mkdirSync } from "fs";
 import { dirname, join } from "path";
 import Database from "better-sqlite3";
 import { migrate } from "./migrations";
+import { isNodeStateColor, type NodeStateColor } from "../../common/nodeState";
 import {
   DEFAULT_SETTINGS,
   MIN_NODE_HEIGHT,
@@ -514,7 +515,7 @@ export class SqliteStore implements Store {
 
   updateNode(
     id: string,
-    patch: Partial<{ title: string; titleState: DefaultTitleState; seed: unknown; frozenContext: FrozenNodeContext; systemPrompt: string; model: StoredModelSelection; thinkingLevel: ThinkingLevel; color: string; delegation: DelegationMetadata }>,
+    patch: Partial<{ title: string; titleState: DefaultTitleState; seed: unknown; frozenContext: FrozenNodeContext; systemPrompt: string; model: StoredModelSelection; thinkingLevel: ThinkingLevel; stateColor: NodeStateColor; archived: boolean; delegation: DelegationMetadata }>,
   ): void {
     const current = this.getNode(id);
     if (!current) return;
@@ -543,10 +544,13 @@ export class SqliteStore implements Store {
       if (isThinkingLevel(patch.thinkingLevel)) meta.thinkingLevel = patch.thinkingLevel;
       else delete meta.thinkingLevel;
     }
-    if (Object.prototype.hasOwnProperty.call(patch, "color")) {
-      const color = patch.color?.trim() ?? "";
-      if (color) meta.color = color;
-      else delete meta.color;
+    if (Object.prototype.hasOwnProperty.call(patch, "stateColor") && isNodeStateColor(patch.stateColor)) {
+      meta.stateColor = patch.stateColor;
+      delete meta.color;
+    }
+    if (Object.prototype.hasOwnProperty.call(patch, "archived")) {
+      if (patch.archived === true) meta.archived = true;
+      else delete meta.archived;
     }
     if (Object.prototype.hasOwnProperty.call(patch, "titleState")) {
       if (patch.titleState) meta.titleState = patch.titleState;
@@ -865,7 +869,7 @@ export class SqliteStore implements Store {
     const parsedModel = parseStoredModelRef(meta.model);
     const model = parsedModel.kind === "ref" ? parsedModel.ref : parsedModel.kind === "legacy" ? parsedModel.legacyModel : undefined;
     const thinkingLevel = isThinkingLevel(meta.thinkingLevel) ? meta.thinkingLevel : undefined;
-    const color = typeof meta.color === "string" ? meta.color : undefined;
+    const stateColor: NodeStateColor = isNodeStateColor(meta.stateColor) ? meta.stateColor : "idle";
     const titleState = meta.titleState === "default" || meta.titleState === "manual" ? meta.titleState : undefined;
     const frozenContext = meta.frozenContext && typeof meta.frozenContext === "object" ? meta.frozenContext as FrozenNodeContext : undefined;
     const branchPoint = meta.branchPoint && typeof meta.branchPoint === "object" ? meta.branchPoint as NodeBranchPoint : undefined;
@@ -881,7 +885,8 @@ export class SqliteStore implements Store {
       systemPrompt,
       model,
       thinkingLevel,
-      color,
+      stateColor,
+      archived: meta.archived === true,
       layout: toLayout(row),
       frozenContext,
       branchPoint,

@@ -8,6 +8,7 @@ import { sendToWindow } from "../ipcSafeSend";
 import { ClaudeSdkDriver } from "./claudeSdkDriver";
 import { CodexAppServerDriver } from "./codexAppServerDriver";
 import { ExternalAgentRegistry } from "./registry";
+import type { NetworkRuntime } from "../networkProxy";
 
 export interface ExternalAgentRuntime {
   registry: ExternalAgentRegistry;
@@ -17,13 +18,14 @@ export interface ExternalAgentRuntime {
 export function registerExternalAgents(opts: {
   getWin: () => BrowserWindow | null;
   store: Store;
+  network?: NetworkRuntime;
 }): ExternalAgentRuntime {
-  const { getWin, store } = opts;
+  const { getWin, store, network } = opts;
   let registry!: ExternalAgentRegistry;
   const fromDriver = (event: ExternalAgentEvent) => registry.handleDriverEvent(event);
   registry = new ExternalAgentRegistry(store, [
-    new ClaudeSdkDriver(fromDriver),
-    new CodexAppServerDriver(fromDriver),
+    new ClaudeSdkDriver(fromDriver, undefined, undefined, network),
+    new CodexAppServerDriver(fromDriver, network),
   ]);
   const send = (event: ExternalAgentEvent) => sendToWindow(getWin, "externalAgent:event", event);
   const unsubscribe = registry.subscribe(send);

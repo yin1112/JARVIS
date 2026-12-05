@@ -1,6 +1,6 @@
 import { existsSync, writeFileSync } from "fs";
 import { join } from "path";
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, shell, type WebContents } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, net, session, shell, type WebContents } from "electron";
 import { randomUUID } from "node:crypto";
 import { dbPath, SqliteStore } from "./store/sqliteStore";
 import type { Store } from "./store/store";
@@ -36,6 +36,8 @@ import { FileArtifactRegistry } from "./fileArtifacts";
 import { parseArtifactActionRequest } from "../common/fileArtifacts";
 import type { AuthEvent, AuthPrompt } from "@earendil-works/pi-ai";
 import { createRuntimeModelsFromRegistry } from "./modelConfig/runtimeModels";
+import { createNetworkRuntime, type NetworkRuntime } from "./networkProxy";
+import { readWindowsFixedProxy } from "./windowsProxySettings";
 
 // ---------------------------------------------------------------------------
 // 主进程：持久化(store) + 设置 + 会话 + 画布引擎(pi 多节点)。
@@ -51,6 +53,7 @@ let memory: MemoryRuntimeService | null = null;
 let menuLocale: "zh-CN" | "en" = app.getLocale().toLowerCase().startsWith("en") ? "en" : "zh-CN";
 let mcpIpcDispose: (() => void) | undefined;
 let fileArtifacts: FileArtifactRegistry;
+let network: NetworkRuntime;
 const pendingAuthPrompts = new Map<string, { sender: WebContents; providerId: string; resolve: (value: string) => void; reject: (error: Error) => void; cleanup: () => void }>();
 const activeAuthLogins = new Map<string, { controller: AbortController; sender: WebContents }>();
 
@@ -179,7 +182,7 @@ function registerIpc() {
     const controller = new AbortController();
     activeAuthLogins.set(providerId, { controller, sender: event.sender });
     try {
-      const models = await createRuntimeModelsFromRegistry(registry);
+      const models = await createRuntimeModelsFromRegistry(registry, network);
       await models.login(providerId, "oauth", {
         signal: controller.signal,
         prompt: (prompt: AuthPrompt) => {
@@ -226,7 +229,7 @@ function registerIpc() {
     if (typeof providerId !== "string" || !providerId.trim()) return { ok: false };
     cancelProviderAuth(providerId);
     const registry = await ModelRegistry.load();
-    const models = await createRuntimeModelsFromRegistry(registry);
+    const models = await createRuntimeModelsFromRegistry(registry, network);
     await models.logout(providerId);
     invalidateAgent();
     return { ok: true };
@@ -474,7 +477,7 @@ function createWindow() {
     event.preventDefault();
     editableContextMenu.popup({ window: windowRef, frame: params.frame ?? undefined });
   });
-  if (store && !externalAgents) externalAgents = registerExternalAgents({ getWin: () => win, store });
+  if (store && !externalAgents) externalAgents = registerExternalAgents({ getWin: () => win, store, network });
   win.on("ready-to-show", () => {
     win?.show();
     void refreshModelsDevCatalog({ homeDir: app.getPath("home") }).then((result) => {
@@ -506,7 +509,14 @@ function createWindow() {
   else win.loadFile(join(__dirname, "../renderer/index.html"));
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  const chromiumOverride = ["no-proxy-server", "proxy-server", "proxy-pac-url", "proxy-auto-detect", "proxy-bypass-list"]
+    .some((name) => app.commandLine.hasSwitch(name));
+  network = createNetworkRuntime({
+    chromiumFetch: (input, init) => net.fetch(input, init),
+    resolveProxy: (url) => session.defaultSession.resolveProxy(url),
+    fixedSystemProxy: chromiumOverride ? undefined : await readWindowsFixedProxy(),
+  });
   // 开发态更新 Dock 图标（正式包由 electron-builder 写入 bundle，无需此调用）
   if (process.platform === "darwin" && developmentIcon) app.dock?.setIcon(developmentIcon);
   store = new SqliteStore(dbPath(app.getPath("userData")));
@@ -515,14 +525,14 @@ app.whenReady().then(() => {
     getWin: () => win,
     homeDir: app.getPath("home"),
     settings: () => store.getSettings().memory,
-    extractor: createRuntimeMemoryExtractor({ loadRegistry: () => ModelRegistry.load() }),
+    extractor: createRuntimeMemoryExtractor({ loadRegistry: () => ModelRegistry.load(), network }),
   });
   void memory.initialize();
   ensureLoomAgentDefaults({ homeDir: app.getPath("home"), legacyApiKeyPresent: Boolean(store.getApiKeyEnc()) });
   applyThemeSource();
   fileArtifacts = new FileArtifactRegistry();
-  canvas = registerCanvas({ getWin: () => win, store, userDataDir: app.getPath("userData"), homeDir: app.getPath("home"), memory, fileArtifacts, getLocale: () => menuLocale });
-  externalAgents = registerExternalAgents({ getWin: () => win, store });
+  canvas = registerCanvas({ getWin: () => win, store, network, userDataDir: app.getPath("userData"), homeDir: app.getPath("home"), memory, fileArtifacts, getLocale: () => menuLocale });
+  externalAgents = registerExternalAgents({ getWin: () => win, store, network });
   registerIpc();
   buildMenu();
   createWindow();

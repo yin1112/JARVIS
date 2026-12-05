@@ -27,6 +27,7 @@ import { loadMcpConfiguration, loadMcpConsent, saveMcpConsent } from "./mcp/stor
 import { connectEnabledMcpServers } from "./mcp/startup";
 import type { McpProjectContext } from "./mcp/provider";
 import type { FileArtifactRegistry } from "./fileArtifacts";
+import type { NetworkRuntime } from "./networkProxy";
 
 // ---------------------------------------------------------------------------
 // 画布引擎接线（主进程）：组装洋葱四圈 + 把 node:* IPC 绑定到 ② runtime。
@@ -40,7 +41,7 @@ import type { FileArtifactRegistry } from "./fileArtifacts";
 
 export type { Seed };
 
-export function registerCanvas(opts: { getWin: () => BrowserWindow | null; store: Store; userDataDir?: string; homeDir?: string; memory?: MemoryRuntimePort; getLocale?: () => "zh-CN" | "en"; fileArtifacts?: FileArtifactRegistry }) {
+export function registerCanvas(opts: { getWin: () => BrowserWindow | null; store: Store; network: NetworkRuntime; userDataDir?: string; homeDir?: string; memory?: MemoryRuntimePort; getLocale?: () => "zh-CN" | "en"; fileArtifacts?: FileArtifactRegistry }) {
   const { getWin, store } = opts;
 
   const events = createIpcEventSink(getWin);
@@ -65,7 +66,7 @@ export function registerCanvas(opts: { getWin: () => BrowserWindow | null; store
           : undefined,
       });
       if (!selected.model || !selected.available) throw new Error(selected.diagnostic?.message || "Summary model is unavailable.");
-      const models = await createRuntimeModelsFromRegistry(registry);
+      const models = await createRuntimeModelsFromRegistry(registry, opts.network);
       const model = models.getModel(selected.ref.providerId, selected.ref.modelId);
       if (!model) throw new Error(`Summary model template not found: ${selected.ref.providerId}/${selected.ref.modelId}`);
       return models.streamSimple(model, { messages }, { signal: options.signal, apiKey: options.apiKey, maxTokens: options.maxOutputTokens });
@@ -73,6 +74,7 @@ export function registerCanvas(opts: { getWin: () => BrowserWindow | null; store
   });
   const titleGenerator = createRuntimeTitleGenerator({
     loadRegistry: () => ModelRegistry.load(),
+    network: opts.network,
   });
   let mcpProvider: ReturnType<typeof createMcpToolProvider>;
   const resolveMcpProjectContext = (nodeId: string): McpProjectContext | undefined => {
@@ -83,6 +85,7 @@ export function registerCanvas(opts: { getWin: () => BrowserWindow | null; store
     return project && projectRoot ? { projectId: project.id, projectName: project.name, projectRoot } : undefined;
   };
   const mcpManager = createMcpConnectionManager({
+    network: opts.network,
     isConsentPersisted: (serverId, configRevision, serverKey) => {
       const consent = loadMcpConsent({ homeDir: opts.homeDir });
       return consent[serverKey ?? serverId] === configRevision || consent[serverId] === configRevision;
@@ -113,7 +116,7 @@ export function registerCanvas(opts: { getWin: () => BrowserWindow | null; store
     clock,
     getApiKey: () => "registry-managed",
     getLocale: opts.getLocale,
-    command: createCommandPort(),
+    command: createCommandPort({ network: opts.network }),
     userDataDir: opts.userDataDir,
     homeDir: opts.homeDir,
     compaction: {
@@ -146,6 +149,7 @@ export function registerCanvas(opts: { getWin: () => BrowserWindow | null; store
         // Use session's wrapped gateway, not the raw IPC sink: this is what
         // updates Node-scoped live snapshots before forwarding canvas events.
         events: hooks.events,
+        network: opts.network,
         resolveModel: () => resolveModelConfig(store),
         getLocale: opts.getLocale,
         buildContext: hooks.buildContext,

@@ -1,5 +1,6 @@
 import { Client, SSEClientTransport, StreamableHTTPClientTransport, type AuthProvider, type OAuthClientProvider, type Transport } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import type { NetworkRuntime } from "../networkProxy";
 import { redactMcpText, createMcpSecretStore, type McpSecretStore } from "./secrets";
 import type { McpServerConfig, McpSecretReference } from "./config";
 import type { McpConnectionConsent, McpConnectionState, McpDiagnostic, McpServerRuntimeStatus } from "./types";
@@ -57,6 +58,7 @@ export interface McpConnectionHandle {
 
 export interface McpConnectionManagerOptions {
   create?: McpClientFactory;
+  network?: NetworkRuntime;
   requestConsent?: (consent: McpConnectionConsent) => boolean | Promise<boolean>;
   isConsentPersisted?: (serverId: string, configRevision: number, serverKey?: string) => boolean;
   persistConsent?: (serverId: string, configRevision: number, serverKey?: string) => void;
@@ -259,7 +261,7 @@ export function createMcpConnectionManager(options: McpConnectionManagerOptions 
     let created: McpClientFactoryResult | undefined;
     try {
       const transportKind: McpTransportKind = record.server.transport.type === "stdio" ? "stdio" : "streamable-http";
-      created = await withTimeout((options.create ?? createMcpSdkClientFactory())({ server: record.server, transportKind, onToolsChanged: (error) => options.onToolsChanged?.(record.serverKey, error) }), timeoutMs, signal);
+      created = await withTimeout((options.create ?? createMcpSdkClientFactory({ network: options.network }))({ server: record.server, transportKind, onToolsChanged: (error) => options.onToolsChanged?.(record.serverKey, error) }), timeoutMs, signal);
       attachTransport(record, created);
       await withTimeout(created.client.connect(created.transport), timeoutMs, signal);
     } catch (firstError) {
@@ -357,6 +359,7 @@ export function createMcpConnectionManager(options: McpConnectionManagerOptions 
 export interface McpSdkClientFactoryOptions {
   secretStore?: McpSecretStore;
   environment?: NodeJS.ProcessEnv;
+  network?: NetworkRuntime;
   clientVersion?: string;
   oauthProvider?: (profile: string) => OAuthClientProvider | undefined;
 }
@@ -401,7 +404,7 @@ export function createMcpSdkClientFactory(options: McpSdkClientFactoryOptions = 
       const transport = context.server.transport;
       if (transport.type !== "stdio") throw new Error("stdio transport requested for a non-stdio MCP server.");
       const secretStore = options.secretStore ?? createMcpSecretStore({ environment: options.environment });
-      const env: Record<string, string> = {};
+      const env: Record<string, string> = options.network?.fixedSystemProxyEnvironment() ?? {};
       for (const name of transport.inheritEnv ?? []) {
         const value = (options.environment ?? process.env)[name];
         if (value !== undefined) env[name] = value;
@@ -413,8 +416,8 @@ export function createMcpSdkClientFactory(options: McpSdkClientFactoryOptions = 
       const auth = await remoteTransportOptions(context.server, options);
       const url = new URL(context.server.transport.url);
       sdkTransport = context.transportKind === "sse"
-        ? new SSEClientTransport(url, auth)
-        : new StreamableHTTPClientTransport(url, { ...auth, onInsufficientScope: "throw" });
+        ? new SSEClientTransport(url, { ...auth, fetch: globalThis.fetch })
+        : new StreamableHTTPClientTransport(url, { ...auth, fetch: globalThis.fetch, onInsufficientScope: "throw" });
     }
     const client: McpClientLike = {
       connect: (transport) => sdkClient.connect(transport as unknown as Transport),

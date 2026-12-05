@@ -13,6 +13,7 @@ import type { AgentTool } from "../core/tool";
 import type { EngineCacheEntry, EngineFactory, EngineHandle, EventSinkPort, HookDispatcher, NodeInit } from "../ports";
 import { adaptAgentToolsToPi, consumePiErrorClassification } from "./piTools";
 import type { StoredModelSelection } from "../../modelConfig/modelRef";
+import type { NetworkRuntime } from "../../networkProxy";
 import { ModelRegistry } from "../../modelConfig/registry";
 import { createRuntimeModelsFromRegistry } from "../../modelConfig/runtimeModels";
 import { loadScopedModelSettings, resolveStoredModelSelection } from "../../modelConfig/scopes";
@@ -105,6 +106,7 @@ export interface ResolvedModelConfig {
 
 export interface PiEngineDeps {
   events: EventSinkPort;
+  network?: NetworkRuntime;
   /** 读取旧 Settings access 兼容结构；实际模型由 registry/scoped settings 解析。 */
   resolveModel: () => ResolvedModelConfig;
   /** Current UI locale, used when a node has no custom system prompt. */
@@ -145,7 +147,8 @@ export function createPiEngine(deps: PiEngineDeps): EngineFactory {
   async function loadRegistryContext(nodeId?: string) {
     const registry = await ModelRegistry.load();
     const scoped = loadScopedModelSettings({ projectRoot: nodeId ? getProjectRoot?.(nodeId) : undefined });
-    const models = await createRuntimeModelsFromRegistry(registry);
+    if (!deps.network) throw new Error("Pi engine requires an injected NetworkRuntime.");
+    const models = await createRuntimeModelsFromRegistry(registry, deps.network);
     return { registry, scoped, models, configStamp: configStamp(nodeId) };
   }
 

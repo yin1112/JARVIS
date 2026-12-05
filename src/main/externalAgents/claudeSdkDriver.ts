@@ -1,5 +1,7 @@
 import type { ExternalPromptImage } from "../../common/externalPrompt";
 import { spawn, type ChildProcessWithoutNullStreams } from "child_process";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import type {
   CanUseTool,
   PermissionResult,
@@ -23,11 +25,20 @@ import {
 import type { AgentProtocolDriver, EmitExternalAgentEvent, ExternalAgentStartInput } from "./contract";
 import { newSessionId } from "./contract";
 import { normalizeCwd, projectName } from "./paths";
+import type { NetworkRuntime } from "../networkProxy";
 
 const STDERR_TAIL = 12_000;
 const CLAUDE_DEFAULT_SETTING_SOURCES = ["user", "project", "local"] as const;
 const CLAUDE_SETTINGS_TIMEOUT_MS = 3_000;
 const CLAUDE_TIER_ALIASES = new Set(["opus", "sonnet", "haiku"]);
+
+function unpackedWindowsClaudeExecutable(): string | undefined {
+  if (process.platform !== "win32" || !process.resourcesPath) return undefined;
+  // Electron's virtual ASAR paths can be read but cannot be passed to spawn on Windows.
+  const binary = join(process.resourcesPath, "app.asar.unpacked", "node_modules", "@anthropic-ai",
+    `claude-agent-sdk-win32-${process.arch}`, "claude.exe");
+  return existsSync(binary) ? binary : undefined;
+}
 
 type Json = Record<string, unknown>;
 
@@ -153,10 +164,13 @@ export class ClaudeSdkDriver implements AgentProtocolDriver {
   constructor(
     private readonly emit: EmitExternalAgentEvent,
     private readonly loadSdk: () => Promise<ClaudeSdkModule> = loadSdkDefault,
+    private readonly resolveBundledExecutable: () => string | undefined = unpackedWindowsClaudeExecutable,
+    private readonly network?: NetworkRuntime,
   ) {}
 
   async start(input: ExternalAgentStartInput): Promise<ExternalAgentSessionRecord> {
     const sdk = await this.loadSdk();
+    const proxy = this.network ? await this.network.proxyEnvironmentFor(process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com") : {};
     const queue = new AsyncMessageQueue<SDKUserMessage>();
     const state: ClaudeSessionState = {
       record: {
@@ -205,10 +219,13 @@ export class ClaudeSdkDriver implements AgentProtocolDriver {
       this.canUseTool(state, toolName, toolInput, options);
 
     try {
+      const executable = this.resolveBundledExecutable();
       const query = sdk.query({
         prompt: queue,
         options: {
           cwd: input.cwd,
+          ...(proxy.NO_PROXY ? { env: { ...process.env, ...proxy } } : {}),
+          ...(executable ? { pathToClaudeCodeExecutable: executable } : {}),
           settingSources: [...CLAUDE_DEFAULT_SETTING_SOURCES],
           ...(input.model ? { model: input.model } : {}),
           ...(input.resume ? { resume: input.resume } : {}),
@@ -373,11 +390,15 @@ export class ClaudeSdkDriver implements AgentProtocolDriver {
     }
 
     const sdk = await this.loadSdk();
+    const proxy = this.network ? await this.network.proxyEnvironmentFor(process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com") : {};
     const controller = new AbortController();
+    const executable = this.resolveBundledExecutable();
     const query = sdk.query({
       prompt: (async function* () { await new Promise(() => {}); })(),
       options: {
         cwd: input?.cwd ?? process.cwd(),
+        ...(proxy.NO_PROXY ? { env: { ...process.env, ...proxy } } : {}),
+        ...(executable ? { pathToClaudeCodeExecutable: executable } : {}),
         settingSources: [...CLAUDE_DEFAULT_SETTING_SOURCES],
         abortController: controller,
       },

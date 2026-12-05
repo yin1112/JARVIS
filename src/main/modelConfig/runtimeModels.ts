@@ -1,9 +1,10 @@
-import type { Api, ProviderAuth, ProviderStreams } from "@earendil-works/pi-ai";
+import type { Api, ProviderAuth, ProviderEnv, ProviderStreams, Transport } from "@earendil-works/pi-ai";
 import type { ModelRegistry } from "./registry";
 import { createJsonCredentialStore } from "./credentialStore";
+import { isDirectProxyRoute, type NetworkRuntime } from "../networkProxy";
 
-async function apiStreams(api: Api): Promise<ProviderStreams> {
-  const { lazyApi } = await import("@earendil-works/pi-ai");
+async function apiStreams(api: Api, network: NetworkRuntime): Promise<ProviderStreams> {
+  const { lazyApi, lazyStream } = await import("@earendil-works/pi-ai");
   switch (api) {
     case "anthropic-messages":
       return lazyApi(() => import("@earendil-works/pi-ai/api/anthropic-messages"));
@@ -11,8 +12,13 @@ async function apiStreams(api: Api): Promise<ProviderStreams> {
       return lazyApi(() => import("@earendil-works/pi-ai/api/openai-completions"));
     case "openai-responses":
       return lazyApi(() => import("@earendil-works/pi-ai/api/openai-responses"));
-    case "openai-codex-responses":
-      return lazyApi(() => import("@earendil-works/pi-ai/api/openai-codex-responses"));
+    case "openai-codex-responses": {
+      const streams = lazyApi(() => import("@earendil-works/pi-ai/api/openai-codex-responses"));
+      return {
+        stream: (model, context, options) => lazyStream(model, async () => streams.stream(model, context, await codexProxyOptions(model.baseUrl, options, network))),
+        streamSimple: (model, context, options) => lazyStream(model, async () => streams.streamSimple(model, context, await codexProxyOptions(model.baseUrl, options, network))),
+      };
+    }
     case "azure-openai-responses":
       return lazyApi(() => import("@earendil-works/pi-ai/api/azure-openai-responses"));
     case "google-generative-ai":
@@ -21,13 +27,31 @@ async function apiStreams(api: Api): Promise<ProviderStreams> {
       return lazyApi(() => import("@earendil-works/pi-ai/api/google-vertex"));
     case "mistral-conversations":
       return lazyApi(() => import("@earendil-works/pi-ai/api/mistral-conversations"));
-    case "bedrock-converse-stream":
-      return lazyApi(() => import("@earendil-works/pi-ai/api/bedrock-converse-stream"));
+    case "bedrock-converse-stream": {
+      const streams = lazyApi(() => import("@earendil-works/pi-ai/api/bedrock-converse-stream"));
+      return {
+        stream: (model, context, options) => lazyStream(model, async () => streams.stream(model, context, await bedrockProxyOptions(model.baseUrl, options, network))),
+        streamSimple: (model, context, options) => lazyStream(model, async () => streams.streamSimple(model, context, await bedrockProxyOptions(model.baseUrl, options, network))),
+      };
+    }
     case "pi-messages":
       return lazyApi(() => import("@earendil-works/pi-ai/api/pi-messages"));
     default:
       throw new Error(`Unsupported model api: ${api}`);
   }
+}
+
+async function bedrockProxyOptions<T extends { env?: ProviderEnv }>(url: string, options: T | undefined, network: NetworkRuntime) {
+  return { ...options, env: { ...(await network.proxyEnvironmentFor(url)), ...options?.env } };
+}
+
+export async function codexProxyOptions<T extends { transport?: Transport }>(baseUrl: string, options: T | undefined, network: NetworkRuntime) {
+  const base = (baseUrl.trim() || "https://chatgpt.com/backend-api").replace(/\/+$/, "");
+  const endpoint = base.endsWith("/codex/responses") ? base : `${base}${base.endsWith("/codex") ? "/responses" : "/codex/responses"}`;
+  const route = await network.resolveRoute(endpoint);
+  // The SDK's WebSocket opens its own Node connection. When proxied, keep streaming
+  // over SSE so Chromium applies the same routing as OAuth and all other fetches.
+  return isDirectProxyRoute(route) ? options : { ...options, transport: "sse" as const };
 }
 
 export function isSupportedRuntimeApi(api: Api) {
@@ -45,7 +69,7 @@ export function isSupportedRuntimeApi(api: Api) {
   ].includes(api);
 }
 
-export async function createRuntimeModelsFromRegistry(registry: ModelRegistry) {
+export async function createRuntimeModelsFromRegistry(registry: ModelRegistry, network: NetworkRuntime) {
   const { builtinProviders } = await import("@earendil-works/pi-ai/providers/all");
   const { createModels, createProvider } = await import("@earendil-works/pi-ai");
   const builtinAuth = new Map(builtinProviders().map((provider) => [provider.id, provider.auth]));
@@ -54,7 +78,7 @@ export async function createRuntimeModelsFromRegistry(registry: ModelRegistry) {
 
   for (const provider of registry.listProviders()) {
     const apiEntries = await Promise.all(
-      [...new Set(provider.models.filter((model) => isSupportedRuntimeApi(model.api)).map((model) => model.api))].map(async (api) => [api, await apiStreams(api)] as const),
+      [...new Set(provider.models.filter((model) => isSupportedRuntimeApi(model.api)).map((model) => model.api))].map(async (api) => [api, await apiStreams(api, network)] as const),
     );
     const apiMap = Object.fromEntries(apiEntries) as Partial<Record<Api, ProviderStreams>>;
     const secret = registry.requireProviderSecret(provider.id);

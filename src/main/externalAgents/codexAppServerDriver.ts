@@ -18,6 +18,8 @@ import {
 import type { AgentProtocolDriver, EmitExternalAgentEvent, ExternalAgentStartInput } from "./contract";
 import { newSessionId } from "./contract";
 import { createCodexRpc, type CodexRpc } from "./codexRpc";
+import { findCodexBinary } from "./codexBinary";
+import type { NetworkRuntime } from "../networkProxy";
 import { normalizeCwd, projectName } from "./paths";
 
 const execFileAsync = promisify(execFile);
@@ -55,17 +57,16 @@ export class CodexAppServerDriver implements AgentProtocolDriver {
 
   private readonly sessions = new Map<string, CodexSessionState>();
 
-  constructor(private readonly emit: EmitExternalAgentEvent) {}
+  constructor(
+    private readonly emit: EmitExternalAgentEvent,
+    private readonly network?: NetworkRuntime,
+  ) {}
 
   async start(input: ExternalAgentStartInput): Promise<ExternalAgentSessionRecord> {
-    await assertCodexVersion();
-    const child = spawn(codexBinary(), ["app-server"], {
-      cwd: input.cwd,
-      env: codexEnvironment(),
-      stdio: ["pipe", "pipe", "pipe"],
-      detached: process.platform !== "win32",
-      windowsHide: true,
-    });
+    const network = this.network;
+    const binary = await resolveValidatedCodexBinary();
+    const env = await codexEnvironment(network);
+    const child = spawnCodexAppServer(binary, input.cwd, env);
 
     let stderr = "";
     child.stderr.setEncoding("utf8");
@@ -217,7 +218,7 @@ export class CodexAppServerDriver implements AgentProtocolDriver {
   }
 
   async discoverProjects(limit = 200): Promise<ExternalAgentProjectCandidate[]> {
-    const rows = await withCodexAppServer(process.cwd(), async (rpc) => {
+    const rows = await withCodexAppServer(process.cwd(), this.network, async (rpc) => {
       const response = await rpc.request("thread/list", {
         limit,
         sortKey: "updated_at",
@@ -230,7 +231,7 @@ export class CodexAppServerDriver implements AgentProtocolDriver {
 
   async listHistory(input: { cwd: string; limit?: number }): Promise<ExternalAgentHistorySession[]> {
     const target = normalizeCwd(input.cwd);
-    const rows = await withCodexAppServer(process.cwd(), async (rpc) => {
+    const rows = await withCodexAppServer(process.cwd(), this.network, async (rpc) => {
       const response = await rpc.request("thread/list", {
         cwd: target,
         limit: input.limit ?? 20,
@@ -262,7 +263,7 @@ export class CodexAppServerDriver implements AgentProtocolDriver {
       }
     }
     const probeCwd = cwd && existsSync(cwd) ? cwd : process.cwd();
-    return withCodexAppServer(probeCwd, (rpc) =>
+    return withCodexAppServer(probeCwd, this.network, (rpc) =>
       fetchCodexModels(rpc, cwd, { timeoutMs: 15_000, fatalOnTimeout: false }),
     );
   }
@@ -276,7 +277,7 @@ export class CodexAppServerDriver implements AgentProtocolDriver {
       });
       return codexHistoryEvents(session, response.thread as Json | undefined, limit);
     }
-    const response = await withCodexAppServer(session.cwd, (rpc) =>
+    const response = await withCodexAppServer(session.cwd, this.network, (rpc) =>
       rpc.request("thread/read", { threadId: session.nativeSessionId, includeTurns: true }),
     );
     return codexHistoryEvents(session, response.thread as Json | undefined, limit);
@@ -489,34 +490,29 @@ export class CodexAppServerDriver implements AgentProtocolDriver {
   }
 }
 
-function codexBinary(): string {
-  return process.env.LOOM_CODEX_BINARY?.trim() || "codex";
-}
-
-function codexEnvironment(): NodeJS.ProcessEnv {
+async function codexEnvironment(network?: NetworkRuntime): Promise<NodeJS.ProcessEnv> {
   // 外部 Codex 必须使用用户自己的登录与 CODEX_HOME，不透传 Loom 聊天侧的覆盖项。
-  return { ...process.env };
+  const proxy = network ? await network.proxyEnvironmentFor("https://chatgpt.com/backend-api/codex/responses") : {};
+  return { ...process.env, ...proxy };
 }
 
-async function assertCodexVersion(): Promise<void> {
+async function resolveValidatedCodexBinary(): Promise<string> {
+  const binary = await findCodexBinary();
+  const requested = binary ?? (process.env.LOOM_CODEX_BINARY?.trim() || "codex");
+  const missing = `找不到可用的 Codex CLI（${requested}）。请先安装 Codex 或在环境变量 LOOM_CODEX_BINARY 中指定路径。`;
+  if (!binary) throw new Error(missing);
   let output: string;
   try {
-    const result = await execFileAsync(codexBinary(), ["--version"], { timeout: 10_000 });
+    const result = await execFileAsync(binary, ["--version"], { timeout: 10_000, windowsHide: true });
     output = `${result.stdout}${result.stderr}`;
   } catch (error) {
-    throw new Error(
-      `找不到可用的 Codex CLI（${codexBinary()}）。请先安装 Codex 或在环境变量 LOOM_CODEX_BINARY 中指定路径。\n${String(
-        (error as Error)?.message ?? error,
-      )}`,
-    );
+    throw new Error(`${missing}\n${String((error as Error)?.message ?? error)}`);
   }
   const match = output.match(/(\d+)\.(\d+)\.(\d+)/);
-  if (!match) return;
-  const major = Number(match[1]);
-  const minor = Number(match[2]);
-  if (major === 0 && minor < MIN_CODEX_MINOR) {
+  if (match && Number(match[1]) === 0 && Number(match[2]) < MIN_CODEX_MINOR) {
     throw new Error(`Codex ${match[0]} 过旧，Loom 需要 0.${MIN_CODEX_MINOR} 或更新的版本。请先升级 Codex。`);
   }
+  return binary;
 }
 
 function toolItem(item: Json): { toolCallId: string; name: string; input?: string } | undefined {
@@ -568,15 +564,20 @@ function hintFor(text: string): string | undefined {
   return undefined;
 }
 
-async function withCodexAppServer<T>(cwd: string, fn: (rpc: CodexRpc) => Promise<T>): Promise<T> {
-  await assertCodexVersion();
-  const child = spawn(codexBinary(), ["app-server"], {
+function spawnCodexAppServer(binary: string, cwd: string, env: NodeJS.ProcessEnv): ChildProcessWithoutNullStreams {
+  return spawn(binary, ["app-server"], {
     cwd,
-    env: codexEnvironment(),
+    env,
     stdio: ["pipe", "pipe", "pipe"],
     detached: process.platform !== "win32",
     windowsHide: true,
   });
+}
+
+async function withCodexAppServer<T>(cwd: string, network: NetworkRuntime | undefined, fn: (rpc: CodexRpc) => Promise<T>): Promise<T> {
+  const binary = await resolveValidatedCodexBinary();
+  const env = await codexEnvironment(network);
+  const child = spawnCodexAppServer(binary, cwd, env);
   child.stderr.resume();
   const rpc = createCodexRpc(child, {
     onNotification: () => {},

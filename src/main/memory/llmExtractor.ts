@@ -4,6 +4,7 @@ import { createRuntimeModelsFromRegistry } from "../modelConfig/runtimeModels";
 import { loadScopedModelSettings, resolveSelectedModel } from "../modelConfig/scopes";
 import { isMemoryScope, isMemoryType, normalizeConfidence, type MemoryScope, type MemoryType } from "./types";
 import type { ExtractedMemoryProposal, RestrictedExtractor, TurnMemoryInput } from "./extraction";
+import type { NetworkRuntime } from "../networkProxy";
 
 interface RawProposal {
   type?: unknown;
@@ -19,14 +20,14 @@ interface RawProposal {
  * turn plus the current project id. It can propose candidates, never active
  * memories, and MemoryExtractionService owns all persistence and validation.
  */
-export function createRuntimeMemoryExtractor(deps: { loadRegistry: () => Promise<ModelRegistry> }): RestrictedExtractor {
+export function createRuntimeMemoryExtractor(deps: { loadRegistry: () => Promise<ModelRegistry>; network: NetworkRuntime }): RestrictedExtractor {
   return {
     async run(input) {
       const registry = await deps.loadRegistry();
       const scoped = loadScopedModelSettings({});
       const selected = resolveSelectedModel({ registry, scoped });
       if (!selected.model || !selected.available) throw new Error(selected.diagnostic?.message || "Memory extractor model is unavailable.");
-      const models = await createRuntimeModelsFromRegistry(registry);
+      const models = await createRuntimeModelsFromRegistry(registry, deps.network);
       const model = models.getModel(selected.ref.providerId, selected.ref.modelId);
       if (!model) throw new Error(`Memory extractor model template not found: ${selected.ref.providerId}/${selected.ref.modelId}`);
       const stream = models.streamSimple(model, { messages: extractorMessages(input) }, { signal: input.signal, maxTokens: 700 });

@@ -2,6 +2,7 @@ import { existsSync, realpathSync } from "fs";
 import { execFile, spawn } from "child_process";
 import { delimiter, dirname, isAbsolute, join, sep, win32 } from "path";
 import type { CommandExecutionRequest, CommandExecutionResult, CommandPort } from "../ports";
+import type { NetworkRuntime } from "../../networkProxy";
 
 export interface CommandSandboxAdapter {
   available: boolean;
@@ -148,8 +149,12 @@ async function resolveCommandEnvironment(
   request: CommandExecutionRequest,
   resolveRuntimePath: () => Promise<string | undefined>,
   platform: NodeJS.Platform = process.platform,
+  network?: NetworkRuntime,
 ): Promise<NodeJS.ProcessEnv> {
-  const env = safeEnvironment(request.env);
+  const env = {
+    ...safeEnvironment(request.env),
+    ...(request.permission.networkAccess ? network?.fixedSystemProxyEnvironment() ?? {} : {}),
+  };
   if (platform === "win32") {
     const pathValue = request.env?.PATH ?? request.env?.Path ?? env.PATH ?? env.Path;
     const augmented = augmentWindowsRuntimePath(pathValue, env);
@@ -179,6 +184,7 @@ export function createCommandPort(options: {
   sandbox?: CommandSandboxAdapter;
   platform?: NodeJS.Platform;
   resolveRuntimePath?: () => Promise<string | undefined>;
+  network?: NetworkRuntime;
 } = {}): CommandPort {
   const platform = options.platform ?? process.platform;
   const sandbox = options.sandbox ?? createDefaultCommandSandboxAdapter(platform);
@@ -196,7 +202,7 @@ export function createCommandPort(options: {
         return blockedResult(request, "sandbox_unavailable");
       }
 
-      const env = await resolveCommandEnvironment(request, resolveRuntimePath, platform);
+      const env = await resolveCommandEnvironment(request, resolveRuntimePath, platform, options.network);
       const executionRequest = { ...request, env };
       const wrapped = request.permission.sandboxMode === "danger-full-access"
         ? { command: executionRequest.argv[0], args: executionRequest.argv.slice(1) }

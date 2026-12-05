@@ -5,6 +5,13 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { ModelRegistry } from "./registry";
 import { createRuntimeModelsFromRegistry } from "./runtimeModels";
+import type { NetworkRuntime } from "../networkProxy";
+
+const directNetwork: NetworkRuntime = {
+  resolveRoute: async () => "DIRECT",
+  proxyEnvironmentFor: async () => ({}),
+  fixedSystemProxyEnvironment: () => ({}),
+};
 
 const tempDirs: string[] = [];
 
@@ -35,7 +42,7 @@ describe("runtime model construction", () => {
     });
     const registry = await ModelRegistry.load({ homeDir: home });
 
-    const models = await createRuntimeModelsFromRegistry(registry);
+    const models = await createRuntimeModelsFromRegistry(registry, directNetwork);
     const model = models.getModel("local", "llama");
     const auth = await models.getAuth("local");
 

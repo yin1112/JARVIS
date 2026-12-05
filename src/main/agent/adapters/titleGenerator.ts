@@ -2,19 +2,20 @@ import type { Message } from "@earendil-works/pi-ai";
 import type { ModelRegistry } from "../../modelConfig/registry";
 import { createRuntimeModelsFromRegistry } from "../../modelConfig/runtimeModels";
 import { loadScopedModelSettings, resolveSelectedModel } from "../../modelConfig/scopes";
+import type { NetworkRuntime } from "../../networkProxy";
 
 export interface RuntimeTitleGenerator {
   generate(input: { prompt: string; response?: string; signal?: AbortSignal }): Promise<string>;
 }
 
-export function createRuntimeTitleGenerator(deps: { loadRegistry: () => Promise<ModelRegistry> }): RuntimeTitleGenerator {
+export function createRuntimeTitleGenerator(deps: { loadRegistry: () => Promise<ModelRegistry>; network: NetworkRuntime }): RuntimeTitleGenerator {
   return {
     async generate(input) {
       const registry = await deps.loadRegistry();
       const scoped = loadScopedModelSettings({});
       const selected = resolveSelectedModel({ registry, scoped });
       if (!selected.model || !selected.available) throw new Error(selected.diagnostic?.message || "Title model is unavailable.");
-      const models = await createRuntimeModelsFromRegistry(registry);
+      const models = await createRuntimeModelsFromRegistry(registry, deps.network);
       const model = models.getModel(selected.ref.providerId, selected.ref.modelId);
       if (!model) throw new Error(`Title model template not found: ${selected.ref.providerId}/${selected.ref.modelId}`);
       const stream = models.streamSimple(model, { messages: titleMessages(input) }, {

@@ -86,9 +86,6 @@ export function selectionToolbarFromRects({
   };
 }
 
-// macOS Finder 式颜色标签（存语义名，渲染走 --label-* token，明暗自适配）。
-const NODE_COLORS = ["gray", "red", "orange", "yellow", "green", "blue", "purple"] as const;
-
 // 画布节点 = 一个活的 pi 对话线程（「索引卡片」）。发消息走 window.api.canvas，
 // 订阅本 nodeId 的流式事件；头部显示 token 预算（含/不含祖先）与挂载开关。
 export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
@@ -114,6 +111,7 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
   const [busy, setBusy] = useState(false);
   const [stopPending, setStopPending] = useState(false);
   const liveTurn = useWorkspaceStore((state) => selectNodeLiveTurn(state, id));
+  const stateColor = useWorkspaceStore((state) => state.nodesById[id]?.stateColor ?? data.stateColor ?? "idle");
   const isBusy = busy || Boolean(liveTurn);
   const todoPlan = useWorkspaceStore((state) => selectNodeTodoPlan(state, id));
   const hydrateTodoPlan = useWorkspaceStore((state) => state.hydrateTodoPlan);
@@ -161,10 +159,7 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
   const [thinkingLevel, setThinkingLevelState] = useState<ThinkingLevel | undefined>(data.thinkingLevel);
   const [draftSkills, setDraftSkills] = useState<SkillEffectiveDto[]>([]);
   const [skillCount, setSkillCount] = useState<number>(Array.isArray(data.skills) ? data.skills.length : 0);
-  const [colorOpen, setColorOpen] = useState(false);
-  const colorRef = useRef<HTMLDivElement>(null);
   const resizeTokenRef = useRef<number | null>(null);
-  const color = typeof data.color === "string" ? data.color : "";
 
   useEffect(() => {
     resizeTokenRef.current = null;
@@ -189,14 +184,6 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
     setMsgs((current) => appendLiveTurnMessage(current, liveTurn, (text, thinking) => ({ id: idRef.current++, role: "assistant", text, thinking })));
   }, [liveTurn]);
 
-  useEffect(() => {
-    if (!colorOpen) return;
-    const onDown = (e: PointerEvent) => {
-      if (!colorRef.current?.contains(e.target as Node)) setColorOpen(false);
-    };
-    window.addEventListener("pointerdown", onDown);
-    return () => window.removeEventListener("pointerdown", onDown);
-  }, [colorOpen]);
 
   useEffect(() => {
     const request = window.api?.canvas?.plan?.(id);
@@ -223,7 +210,7 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
         id: next.id,
         sessionId: next.sessionId,
         title: next.title,
-        color: next.color,
+        stateColor: next.stateColor,
       } satisfies NodeUpdate);
     }
   }, [data, id, toMsgs]);
@@ -690,42 +677,13 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
         </NodeResizeControl>
       )}
       <div className="card__head">
-        <div className="node-color nodrag" ref={colorRef}>
-          <button
-            className={`color-dot ${color ? "is-set" : ""}`}
-            style={color ? { background: `var(--label-${color})` } : undefined}
-            title={t("node.colorLabel")}
-            onClick={() => setColorOpen((v) => !v)}
-          />
-          {colorOpen && (
-            <div className="color-pop">
-              <button
-                className="color-swatch is-none"
-                title={t("nav.noColor")}
-                onClick={() => {
-                  data.onSetColor?.(id, "");
-                  setColorOpen(false);
-                }}
-              >
-                {!color && <Check size={11} />}
-              </button>
-              {NODE_COLORS.map((c) => (
-                <button
-                  key={c}
-                  className="color-swatch"
-                  style={{ background: `var(--label-${c})` }}
-                  title={c}
-                  onClick={() => {
-                    data.onSetColor?.(id, c);
-                    setColorOpen(false);
-                  }}
-                >
-                  {color === c && <Check size={11} />}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <span
+          className={`node-state-dot nodrag is-${stateColor}`}
+          data-state={stateColor}
+          role="status"
+          aria-label={stateColor}
+          title={stateColor}
+        />
         <div className="head-main">
           {editingTitle ? (
             <input

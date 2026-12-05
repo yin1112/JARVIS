@@ -127,7 +127,7 @@ function toNode(
       frozenContextTokenEstimate: dto.frozenContextTokenEstimate,
       systemPrompt: dto.systemPrompt,
       model: dto.model || fallbackModel,
-      color: dto.color,
+      stateColor: dto.stateColor,
       branchPoint: dto.branchPoint,
       fresh,
       isRoot: !dto.parentId,
@@ -623,22 +623,14 @@ function CanvasContent({
         setNodes((nds) =>
           nds.map((n) => (n.id === id ? { ...n, data: { ...n.data, title } } : n)),
         );
-        publishNodeUpdate({ id, sessionId, title: updated?.node?.title ?? title, color: updated?.node?.color });
-        treeChangeRef.current?.();
-      },
-      onSetColor: async (id: string, color: string) => {
-        const updated = window.api ? await window.api.canvas.update(id, { color }) : undefined;
-        setNodes((nds) =>
-          nds.map((n) => (n.id === id ? { ...n, data: { ...n.data, color: color || undefined } } : n)),
-        );
-        publishNodeUpdate({ id, sessionId, title: updated?.node?.title, color: updated?.node?.color ?? (color || undefined) });
+        publishNodeUpdate({ id, sessionId, title: updated?.node?.title ?? title });
         treeChangeRef.current?.();
       },
       onNodeUpdated: (update: NodeUpdate) => {
         titleRef.current.set(update.id, update.title ?? titleRef.current.get(update.id) ?? "");
         setNodes((nds) => nds.map((node) =>
           node.id === update.id
-            ? { ...node, data: { ...node.data, ...(update.title !== undefined ? { title: update.title } : {}), ...(update.color !== undefined ? { color: update.color } : {}) } }
+            ? { ...node, data: { ...node.data, ...(update.title !== undefined ? { title: update.title } : {}), ...(update.stateColor !== undefined ? { stateColor: update.stateColor } : {}) } }
             : node,
         ));
         publishNodeUpdate(update);
@@ -657,7 +649,7 @@ function CanvasContent({
     titleRef.current.set(update.id, update.title ?? titleRef.current.get(update.id) ?? "");
     setNodes((nds) => nds.map((node) =>
       node.id === update.id
-        ? { ...node, data: { ...node.data, ...(update.title !== undefined ? { title: update.title } : {}), ...(update.color !== undefined ? { color: update.color } : {}) } }
+        ? { ...node, data: { ...node.data, ...(update.title !== undefined ? { title: update.title } : {}), ...(update.stateColor !== undefined ? { stateColor: update.stateColor } : {}) } }
         : node,
     ));
   }), [sessionId, setNodes]);

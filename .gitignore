@@ -10,6 +10,7 @@ dist
 .context/
 .superpowers/
 .worktrees/
+.loom-pr-worktree/
 /docs/
 *.bak
 openspec/

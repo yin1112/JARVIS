@@ -1,14 +1,19 @@
 {
   "name": "loom",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Loom — 个人 agent 思考工作台（Electron + React + pi-mono）",
   "main": "./out/main/index.js",
   "build": {
     "appId": "com.neoland.loom",
     "productName": "Loom",
+    "npmRebuild": false,
     "directories": {
       "buildResources": "build"
     },
+    "files": [
+      "out/**/*",
+      "package.json"
+    ],
     "publish": {
       "provider": "github",
       "releaseType": "draft"

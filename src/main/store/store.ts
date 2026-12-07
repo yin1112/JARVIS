@@ -131,6 +131,7 @@ export interface Project {
   pinned: boolean;
   order: number;
   sourceRoots: string[];
+  showArchivedChildren?: boolean;
   ui?: { activeSessionId?: string };
 }
 
@@ -144,6 +145,7 @@ export interface SessionRecord {
   order: number;
   ui?: SessionUiState;
   branchSource?: BranchSource;
+  archived?: boolean;
 }
 
 export interface BranchSource {
@@ -250,7 +252,7 @@ export interface Store {
   listProjects(): Project[];
   createProject(input?: string | { name?: string; sourceRoots?: string[] }): Project;
   renameProject(id: string, name: string): void;
-  updateProject?(id: string, input: { name: string; sourceRoots: string[] }): void;
+  updateProject?(id: string, input: { name: string; sourceRoots: string[]; showArchivedChildren?: boolean }): void;
   deleteProject(id: string): void;
   setPinned(id: string, pinned: boolean): void;
   updateProjectUi?(id: string, patch: { activeSessionId?: string }): void;
@@ -260,6 +262,7 @@ export interface Store {
   ensureDefaultSession(projectId: string): SessionRecord;
   createSession(projectId: string, title?: string, options?: { titleState?: DefaultTitleState; branchSource?: BranchSource }): SessionRecord;
   renameSession(id: string, title: string, options?: { titleState?: DefaultTitleState }): void;
+  setSessionArchived?(id: string, archived: boolean): void;
   deleteSession(id: string): void;
   updateSessionUi?(id: string, patch: SessionUiState): void;
 

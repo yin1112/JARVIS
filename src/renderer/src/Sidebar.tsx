@@ -100,6 +100,7 @@ function SidebarSessionRow({
   onClick,
   onToggle,
   actions,
+  archived = false,
 }: {
   active: boolean;
   expanded: boolean;
@@ -107,11 +108,12 @@ function SidebarSessionRow({
   onClick: () => void;
   onToggle: () => void;
   actions?: ReactNode;
+  archived?: boolean;
 }) {
   const { t } = useI18n();
   const displayTitle = localizedSessionTitle(session.title, t, session.titleState);
   return (
-    <div className={`sb-session-row sb-session-header ${active ? "active" : ""}`}>
+    <div className={`sb-session-row sb-session-header ${active ? "active" : ""} ${archived ? "is-archived" : ""}`}>
       <button
         className="sb-session-toggle grid h-7 w-5 shrink-0 cursor-pointer place-items-center border-0 bg-transparent p-0 text-loom-faint"
         aria-label={`${expanded ? t("nav.collapse") : t("nav.expand")}${displayTitle}`}
@@ -120,7 +122,7 @@ function SidebarSessionRow({
         {expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
       </button>
       <button className="sb-session-title min-w-0 flex-1 cursor-pointer overflow-hidden border-0 bg-transparent px-[2px] py-1 text-left text-[11px] text-loom-muted" onClick={onClick} aria-label={displayTitle}>
-        <span>{displayTitle}</span>
+        <span className={archived ? "line-through" : undefined}>{displayTitle}</span>
       </button>
       {actions}
     </div>
@@ -155,7 +157,7 @@ export default function Sidebar({
   onFocusNode: (sessionId: string, nodeId: string) => void;
   onOpenCreateProject: () => void;
   onRenameProject: (id: string, name: string) => void;
-  onUpdateProject?: (id: string, input: { name: string; sourceRoots: string[] }) => void | Promise<void>;
+  onUpdateProject?: (id: string, input: { name: string; sourceRoots: string[]; showArchivedChildren: boolean }) => void | Promise<void>;
   onPickProjectFolder?: () => Promise<string | undefined>;
   onDeleteProject: (id: string) => void;
   onPinProject: (id: string, pinned: boolean) => void;
@@ -319,7 +321,8 @@ export default function Sidebar({
   const renderProject = (w: ProjectMeta) => {
     const isProjectExpanded = projectExpanded.has(w.id);
     const projectSessions = (sessionIdsByProjectId[w.id] ?? [])
-      .flatMap((id) => sessionsById[id] ? [sessionsById[id]] : []);
+      .flatMap((id) => sessionsById[id] ? [sessionsById[id]] : [])
+      .filter((session) => w.showArchivedChildren || !session.archived);
     const isProjectSelected = ctx.activeProjectId === w.id && !ctx.activeSessionId && !ctx.activeNodeId;
     return (
       <Fragment key={w.id}>
@@ -418,10 +421,19 @@ export default function Sidebar({
                     active={ctx.activeSessionId === session.id && !activeNodeId}
                     expanded={sessionExpanded.has(session.id)}
                     session={session}
+                    archived={session.archived}
                     onToggle={() => toggleSession(session.id)}
                     onClick={() => toggleSession(session.id)}
                     actions={(
                       <span className="session-actions">
+                        <Tip label={session.archived ? t("nav.unarchive") : t("nav.archive")}><button aria-label={`${session.archived ? t("nav.unarchive") : t("nav.archive")}${displaySessionTitle(session)}`} onClick={async (event) => {
+                          event.stopPropagation();
+                          const archived = !session.archived;
+                          const result = await window.api?.sessions.archive(session.id, archived);
+                          if (window.api && !result?.ok) return;
+                          const sessions = await window.api?.sessions.list(session.projectId);
+                          if (sessions) useWorkspaceStore.getState().hydrateSessions(session.projectId, sessions);
+                        }}>{session.archived ? <ArchiveRestore size={13} /> : <Archive size={13} />}</button></Tip>
                         <Tip label={t("nav.rename")}><button aria-label={`${t("nav.rename")}${displaySessionTitle(session)}`} onClick={() => setRenamingSession(session)}><Pencil size={13} /></button></Tip>
                         <Tip label={t("nav.delete")}><button aria-label={`${t("nav.delete")}${displaySessionTitle(session)}`} onClick={() => setDeletingSession(session)}><Trash2 size={13} /></button></Tip>
                       </span>

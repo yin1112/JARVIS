@@ -464,7 +464,7 @@ describe("Sidebar project session navigation", () => {
     expect(screen.getAllByText("/Users/neo/code/project-one").length).toBeGreaterThan(1);
     fireEvent.change(screen.getByDisplayValue("Project One"), { target: { value: "Configured Project" } });
     fireEvent.click(screen.getByRole("button", { name: "保存" }));
-    expect(onUpdateProject).toHaveBeenCalledWith("project-1", { name: "Configured Project", sourceRoots: ["/Users/neo/code/project-one"] });
+    expect(onUpdateProject).toHaveBeenCalledWith("project-1", { name: "Configured Project", sourceRoots: ["/Users/neo/code/project-one"], showArchivedChildren: false });
 
     fireEvent.click(screen.getAllByLabelText("重命名")[1]);
     fireEvent.change(screen.getByDisplayValue("Project One"), { target: { value: "Renamed Project" } });

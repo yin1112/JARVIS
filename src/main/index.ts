@@ -7,12 +7,7 @@ import type { Store } from "./store/store";
 import { registerCanvas } from "./canvas";
 import { registerExternalAgents } from "./externalAgents/ipc";
 import { cleanupLegacyHooks } from "./legacyHooks";
-import {
-  accessSources,
-  keyStorageKind,
-  resolveModelConfig,
-  saveApiKey,
-} from "./settings";
+import { accessSources, keyStorageKind, resolveModelConfig } from "./settings";
 import { addProviderModelConfig, deleteProviderConfig, deleteProviderModelConfig, ensureLoomAgentDefaults, writeGlobalDefaultModel } from "./modelConfig/files";
 import { modelsJsonPath } from "./modelConfig/paths";
 import { createJsonCredentialStore } from "./modelConfig/credentialStore";
@@ -39,6 +34,7 @@ import type { AuthEvent, AuthPrompt } from "@earendil-works/pi-ai";
 import { createRuntimeModelsFromRegistry } from "./modelConfig/runtimeModels";
 import { createNetworkRuntime, type NetworkRuntime } from "./networkProxy";
 import { readWindowsFixedProxy } from "./windowsProxySettings";
+import type { PermissionSettingsDto, UpdatePermissionsResult } from "../common/settings";
 
 // ---------------------------------------------------------------------------
 // 主进程：持久化(store) + 设置 + 会话 + 画布引擎(pi 多节点)。
@@ -147,17 +143,13 @@ function registerIpc() {
     if (store.getSettings().memory.enabled) void memory?.initialize();
     return { ok: true, appearance: store.getSettings().appearance, permissions: store.getSettings().permissions };
   });
-  ipcMain.handle("settings:getPermissions", () => store.getSettings().permissions);
-  ipcMain.handle("settings:setPermissions", (_e, patch) => {
+
+  ipcMain.handle("settings:setPermissions", (_e, patch: Partial<PermissionSettingsDto>): UpdatePermissionsResult => {
     const next = store.patchSettings({ permissions: patch ?? {} });
     invalidateAgent();
     return { ok: true, permissions: next.permissions };
   });
-  ipcMain.handle("settings:setKey", (_e, plain: string) => {
-    const r = saveApiKey(store, plain ?? "");
-    invalidateAgent();
-    return { ok: true, encrypted: r.encrypted };
-  });
+
   ipcMain.handle("settings:openModelsJson", async () => {
     const result = ensureLoomAgentDefaults({ homeDir: app.getPath("home"), legacyApiKeyPresent: Boolean(store.getApiKeyEnc()) });
     const filePath = modelsJsonPath(app.getPath("home"));
@@ -254,11 +246,16 @@ function registerIpc() {
     if (result.status === "updated") invalidateAgent();
     return result;
   });
-  ipcMain.handle("settings:skills", () => {
+  ipcMain.handle("settings:skills", (_event, projectId?: string) => {
+    const projects = store.listProjects();
+    const scopedProjectId = typeof projectId === "string" && projects.some((project) => project.id === projectId)
+      ? projectId
+      : undefined;
     return buildSkillCatalog({
       settings: store.getSettings(),
-      projects: store.listProjects(),
-      allProjects: true,
+      projects,
+      projectId: scopedProjectId,
+      allProjects: !scopedProjectId,
       homeDir: app.getPath("home"),
     });
   });
@@ -302,9 +299,9 @@ function registerIpc() {
     store.renameProject(id, name);
     return { ok: true };
   });
-  ipcMain.handle("project:update", (_e, { id, name, sourceRoots }) => {
+  ipcMain.handle("project:update", (_e, { id, name, sourceRoots, showArchivedChildren }) => {
     initializeProjectDirectories(sourceRoots ?? []);
-    store.updateProject?.(id, { name, sourceRoots });
+    store.updateProject?.(id, { name, sourceRoots, showArchivedChildren });
     return { ok: true };
   });
   ipcMain.handle("project:delete", (_e, id: string) => {
@@ -370,6 +367,10 @@ function registerIpc() {
   });
   ipcMain.handle("session:rename", (_e, { id, title }: { id: string; title: string }) => {
     store.renameSession(id, title, { titleState: "manual" });
+    return { ok: true };
+  });
+  ipcMain.handle("session:archive", (_e, { id, archived }: { id: string; archived: boolean }) => {
+    store.setSessionArchived?.(id, archived);
     return { ok: true };
   });
   ipcMain.handle("session:delete", (_e, id: string) => {

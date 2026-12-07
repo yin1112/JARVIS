@@ -8,6 +8,7 @@ import type { McpConfigInput, McpSafeServerDto, McpSettingsSnapshot, McpSaveRequ
 import type { LiveTurnEvent, LiveTurnSnapshot } from "../common/liveTurns";
 import type { FileArtifactActionRequest, FileArtifactActionResult } from "../common/fileArtifacts";
 import type { ApprovalCenterEvent, ApprovalDecision, ApprovalRequest } from "../common/approval";
+import type { PermissionSettingsDto, UpdatePermissionsResult } from "../common/settings";
 import type {
   ExternalAgentEvent,
   ExternalAgentHistorySession,
@@ -139,8 +140,9 @@ const api = {
     get: (): Promise<any> => ipcRenderer.invoke("settings:get"),
     set: (patch: any): Promise<any> => ipcRenderer.invoke("settings:set", patch),
     setLocale: (locale: "zh-CN" | "en"): void => ipcRenderer.send("settings:locale", locale),
-    getPermissions: (): Promise<any> => ipcRenderer.invoke("settings:getPermissions"),
-    setPermissions: (patch: any): Promise<any> => ipcRenderer.invoke("settings:setPermissions", patch),
+
+    setPermissions: (patch: Partial<PermissionSettingsDto>): Promise<UpdatePermissionsResult> =>
+      ipcRenderer.invoke("settings:setPermissions", patch),
     setGlobalModel: (model: { providerId: string; modelId: string; thinkingLevel?: "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" }): Promise<{ ok: boolean }> =>
       ipcRenderer.invoke("settings:setGlobalModel", model),
     addProviderModel: (input: any): Promise<{ ok: boolean }> => ipcRenderer.invoke("settings:addProviderModel", input),
@@ -272,7 +274,7 @@ const api = {
     create: (input?: string | { name?: string; sourceRoots?: string[] }): Promise<any> => ipcRenderer.invoke("project:create", input),
     rename: (id: string, name: string): Promise<any> =>
       ipcRenderer.invoke("project:rename", { id, name }),
-    update: (id: string, input: { name: string; sourceRoots: string[] }): Promise<any> =>
+    update: (id: string, input: { name: string; sourceRoots: string[]; showArchivedChildren?: boolean }): Promise<any> =>
       ipcRenderer.invoke("project:update", { id, ...input }),
     delete: (id: string): Promise<any> => ipcRenderer.invoke("project:delete", id),
     pin: (id: string, pinned: boolean): Promise<any> =>
@@ -302,6 +304,7 @@ const api = {
       ipcRenderer.invoke("session:create", { projectId, title }),
     rename: (id: string, title: string): Promise<any> =>
       ipcRenderer.invoke("session:rename", { id, title }),
+    archive: (id: string, archived: boolean): Promise<{ ok: boolean }> => ipcRenderer.invoke("session:archive", { id, archived }),
     delete: (id: string): Promise<any> => ipcRenderer.invoke("session:delete", id),
     updateUi: (id: string, ui: { activeNodeId?: string; mode?: "chat" | "canvas" }): Promise<any> =>
       ipcRenderer.invoke("session:updateUi", { id, ui }),

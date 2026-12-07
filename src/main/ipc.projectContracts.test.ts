@@ -109,10 +109,12 @@ describe("main/preload project IPC contracts", () => {
     const envSource = readSource("src/renderer/src/env.d.ts");
     const approvalContract = readSource("src/common/approval.ts");
 
-    expect(mainSource).toContain('ipcMain.handle("settings:getPermissions"');
+    expect(mainSource).not.toContain('ipcMain.handle("settings:getPermissions"');
     expect(mainSource).toContain('ipcMain.handle("settings:setPermissions"');
-    expect(preloadSource).toContain('ipcRenderer.invoke("settings:getPermissions")');
+    expect(preloadSource).not.toContain('ipcRenderer.invoke("settings:getPermissions")');
     expect(preloadSource).toContain('ipcRenderer.invoke("settings:setPermissions", patch)');
+    expect(envSource).toContain('from "../../../common/settings"');
+    expect(preloadSource).toContain('from "../common/settings"');
     expect(envSource).toContain('from "../../../common/approval"');
     expect(preloadSource).toContain('from "../common/approval"');
     expect(approvalContract).toContain("sandboxMode");

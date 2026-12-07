@@ -183,6 +183,7 @@ function toProject(row: ProjectRow): Project {
     pinned: Boolean(row.pinned),
     order: row.order,
     sourceRoots,
+    showArchivedChildren: meta.showArchivedChildren === true,
     ui: meta.ui && typeof meta.ui === "object" && typeof (meta.ui as Record<string, unknown>).activeSessionId === "string"
       ? { activeSessionId: (meta.ui as Record<string, string>).activeSessionId }
       : undefined,
@@ -209,6 +210,7 @@ function toSession(row: SessionRow): SessionRecord {
         }
       : undefined,
     branchSource,
+    archived: meta.archived === true,
   };
 }
 
@@ -344,11 +346,12 @@ export class SqliteStore implements Store {
     this.db.prepare("UPDATE projects SET name = ?, updated_at = ? WHERE id = ?").run(name, Date.now(), id);
   }
 
-  updateProject(id: string, input: { name: string; sourceRoots: string[] }): void {
+  updateProject(id: string, input: { name: string; sourceRoots: string[]; showArchivedChildren?: boolean }): void {
     const row = this.db.prepare("SELECT meta FROM projects WHERE id = ?").get(id) as { meta: string | null } | undefined;
     if (!row) return;
     const meta = decode<Record<string, unknown>>(row.meta, {});
     meta.sourceRoots = [...new Set(input.sourceRoots.map((item) => item.trim()).filter(Boolean))];
+    meta.showArchivedChildren = input.showArchivedChildren === true;
     this.db.prepare("UPDATE projects SET name = ?, updated_at = ?, meta = ? WHERE id = ?")
       .run(input.name.trim(), Date.now(), encode(meta), id);
   }
@@ -429,6 +432,14 @@ export class SqliteStore implements Store {
     const meta = decode<Record<string, unknown>>(row?.meta, {});
     if (options.titleState) meta.titleState = options.titleState;
     this.db.prepare("UPDATE sessions SET title = ?, meta = ?, updated_at = ? WHERE id = ?").run(title, encode(meta), Date.now(), id);
+  }
+
+  setSessionArchived(id: string, archived: boolean): void {
+    const row = this.db.prepare("SELECT meta FROM sessions WHERE id = ?").get(id) as { meta: string | null } | undefined;
+    if (!row) return;
+    const meta = decode<Record<string, unknown>>(row.meta, {});
+    meta.archived = archived;
+    this.db.prepare("UPDATE sessions SET meta = ?, updated_at = ? WHERE id = ?").run(encode(meta), Date.now(), id);
   }
 
   deleteSession(id: string): void {

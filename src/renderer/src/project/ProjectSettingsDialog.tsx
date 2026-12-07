@@ -14,11 +14,12 @@ export function ProjectSettingsDialog({
   project: ProjectMeta | null;
   onOpenChange: (open: boolean) => void;
   onPickFolder: () => Promise<string | undefined>;
-  onSubmit: (id: string, input: { name: string; sourceRoots: string[] }) => void | Promise<void>;
+  onSubmit: (id: string, input: { name: string; sourceRoots: string[]; showArchivedChildren: boolean }) => void | Promise<void>;
 }) {
   const { t } = useI18n();
   const [name, setName] = useState("");
   const [sourceRoots, setSourceRoots] = useState<string[]>([]);
+  const [showArchivedChildren, setShowArchivedChildren] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const nameId = useId();
@@ -27,6 +28,7 @@ export function ProjectSettingsDialog({
     if (!project) return;
     setName(project.name);
     setSourceRoots(project.sourceRoots ?? []);
+    setShowArchivedChildren(project.showArchivedChildren === true);
     setBusy(false);
     setError(null);
   }, [project]);
@@ -46,7 +48,7 @@ export function ProjectSettingsDialog({
     setBusy(true);
     setError(null);
     try {
-      await onSubmit(project.id, { name: name.trim(), sourceRoots });
+      await onSubmit(project.id, { name: name.trim(), sourceRoots, showArchivedChildren });
       onOpenChange(false);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t("projectSettings.saveFailed"));
@@ -83,6 +85,11 @@ export function ProjectSettingsDialog({
                 <button type="button" aria-label={t("dialog.removeDirectory", { folder })} disabled={busy} onClick={() => setSourceRoots((current) => current.filter((item) => item !== folder))}><X size={13} /></button>
               </div>
             ))}</div>}
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={showArchivedChildren} disabled={busy} onChange={(event) => setShowArchivedChildren(event.target.checked)} />
+              <span>{t("projectSettings.showArchivedChildren")}</span>
+            </label>
+            <small className="text-loom-faint">{t("projectSettings.showArchivedChildrenHelp")}</small>
             {error && <div className="project-source-error" role="alert">{error}</div>}
           </section>
         </div>

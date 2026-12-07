@@ -1,6 +1,9 @@
 import { memo, useId, useLayoutEffect, useRef, useState } from "react";
-import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
+import { Streamdown, defaultUrlTransform } from "streamdown";
+import { createMathPlugin } from "@streamdown/math";
+import { code } from "@streamdown/code";
 import remarkGfm from "remark-gfm";
+
 import { BookOpen, Brain, Check, ChevronDown, ChevronUp, Copy, FileText, FolderOpen, Pencil, RefreshCcw } from "lucide-react";
 import type { FileArtifactRef } from "../../../common/fileArtifacts";
 import { artifactIdFromLink, artifactLink } from "../../../common/fileArtifacts";
@@ -11,9 +14,10 @@ import type { NodeMsg } from "../env";
 import { IconSplit } from "../icons";
 import { MessageBranchDialog, type MessageBranchMode } from "../canvas/MessageBranchDialog";
 import { buttonClassName, cn, fieldClassName } from "../ui/styles";
-import { CodeBlock } from "./CodeBlock";
+
 import { useI18n } from "../i18n/I18nProvider";
-import { splitMarkdownBlocks } from "./markdownBlocks";
+import { normalizeLatexMarkdown } from "./latexMarkdown";
+
 import { artifactForPath, remarkArtifactLinks } from "./fileArtifacts";
 
 export type MsgRole = "user" | "assistant" | "error" | "tool" | "skill" | "checkpoint";
@@ -21,45 +25,23 @@ export type Density = "compact" | "comfortable";
 type CheckpointInfo = NonNullable<NodeMsg["checkpoint"]>;
 const CHECKPOINT_SUMMARY_LIMIT = 4_000;
 const ARTIFACT_COLLAPSE_LIMIT = 5;
-
-function renderCode({ className, children }: any, artifacts: FileArtifactRef[] = [], onArtifactOpen?: (id: string) => void) {
-  const match = /language-(\w+)/.exec(className || "");
-  const raw = String(children ?? "");
-  if (match || raw.includes("\n")) {
-    return <CodeBlock code={raw.replace(/\n$/, "")} lang={match?.[1]} />;
-  }
-  const artifact = artifactForPath(raw, artifacts);
-  if (!artifact) return <code className="inline-code">{children}</code>;
-  return (
-    <a
-      href={artifactLink(artifact)}
-      className="inline-code nodrag"
-      onClick={(event) => {
-        event.preventDefault();
-        onArtifactOpen?.(artifact.id);
-      }}
-    >
-      {children}
-    </a>
-  );
-}
-
-// react-markdown 组件覆盖：围栏代码块 → CodeBlock（高亮/复制），行内 code → token 化，
-// 链接 → 新窗口（经主进程 window-open handler 走系统浏览器）。不启用 rehype-raw（转义 HTML）。
-const mdComponents = {
-  pre: (props: any) => <>{props.children}</>,
-  code: (props: any) => renderCode(props),
-  a: ({ href, children }: any) => (
-    <a href={href} target="_blank" rel="noreferrer">
-      {children}
-    </a>
-  ),
-};
+const math = createMathPlugin({ singleDollarTextMath: true });
 
 function markdownComponents(onArtifactOpen?: (id: string) => void, artifacts: FileArtifactRef[] = []) {
   return {
-    ...mdComponents,
-    code: (props: any) => renderCode(props, artifacts, onArtifactOpen),
+    inlineCode: ({ children }: any) => {
+      const raw = String(children ?? "");
+      const artifact = artifactForPath(raw, artifacts);
+      if (!artifact) return <code className="inline-code">{children}</code>;
+      return (
+        <a href={artifactLink(artifact)} className="inline-code nodrag" onClick={(event) => {
+          event.preventDefault();
+          onArtifactOpen?.(artifact.id);
+        }}>
+          {children}
+        </a>
+      );
+    },
     a: ({ href, children }: any) => {
       const artifactId = artifactIdFromLink(href);
       return (
@@ -80,8 +62,9 @@ function markdownComponents(onArtifactOpen?: (id: string) => void, artifacts: Fi
   };
 }
 
-function messageUrlTransform(value: string) {
-  return artifactIdFromLink(value) ? value : defaultUrlTransform(value);
+function messageUrlTransform(value: string, key: string, node: any) {
+  const artifactId = artifactIdFromLink(value);
+  return artifactId ? artifactLink({ id: artifactId }) : defaultUrlTransform(value, key, node);
 }
 
 function rangeText(range?: { fromSeq: number; toSeq: number }, prefix = "") {
@@ -145,9 +128,17 @@ function CheckpointView({ checkpoint, text }: { checkpoint?: CheckpointInfo; tex
           <section>
             <h4>Checkpoint summary</h4>
             <div className="m__checkpoint-summary">
-              <ReactMarkdown remarkPlugins={[remarkGfm]} components={mdComponents} urlTransform={messageUrlTransform}>
-                {summary}
-              </ReactMarkdown>
+              <Streamdown
+                mode="static"
+                parseIncompleteMarkdown={false}
+                plugins={{ math, code }}
+                remarkPlugins={[remarkGfm]}
+                components={markdownComponents()}
+                urlTransform={messageUrlTransform}
+                linkSafety={{ enabled: true }}
+              >
+                {normalizeLatexMarkdown(summary)}
+              </Streamdown>
             </div>
           </section>
         )}
@@ -205,19 +196,22 @@ function AssistantContent({
         <ThinkingView key={part.partId} text={part.text} />
       ) : (
         <div key={part.partId} className="m__md-part">
-          {splitMarkdownBlocks(part.text).map((block, index) => (
-            <ReactMarkdown
-              key={`${part.partId}:block:${index}`}
-              remarkPlugins={[remarkGfm, [remarkArtifactLinks, artifacts ?? []]]}
-              components={markdownComponents(onArtifactOpen, artifacts)}
-              urlTransform={messageUrlTransform}
-            >
-              {block}
-            </ReactMarkdown>
-          ))}
+          <Streamdown
+            mode={streaming ? "streaming" : "static"}
+            isAnimating={streaming}
+            parseIncompleteMarkdown={streaming}
+            plugins={{ math, code }}
+            remarkPlugins={[remarkGfm, [remarkArtifactLinks, artifacts ?? []]]}
+            components={markdownComponents(onArtifactOpen, artifacts)}
+            urlTransform={messageUrlTransform}
+            linkSafety={{ enabled: true }}
+            caret={streaming ? "block" : undefined}
+          >
+            {normalizeLatexMarkdown(part.text)}
+          </Streamdown>
         </div>
       ))}
-      {streaming && <span className="m__caret" />}
+
     </div>
   );
 }

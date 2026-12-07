@@ -19,7 +19,7 @@ describe("message artifact links", () => {
   it("linkifies a registered filename in assistant text", () => {
     expect(transform({ type: "paragraph", children: [{ type: "text", value: "已创建 hello-world.docx。" }] }).children).toEqual([
       { type: "text", value: "已创建 " },
-      { type: "link", url: "loom-file://artifact/artifact_12345678", children: [{ type: "text", value: "hello-world.docx" }] },
+      { type: "link", url: "https://loom.local/artifact/artifact_12345678", children: [{ type: "text", value: "hello-world.docx" }] },
       { type: "text", value: "。" },
     ]);
   });
@@ -35,8 +35,11 @@ describe("message artifact links", () => {
     expect(artifactForPath("/other/hello-world.docx", [artifact])).toBeUndefined();
   });
 
-  it("does not duplicate an existing Loom link", () => {
+  it("normalizes a legacy Loom link without duplicating it", () => {
     const node = { type: "link", url: "loom-file://artifact/artifact_12345678", children: [{ type: "text", value: artifact.name }] };
-    expect(transform(structuredClone(node))).toEqual(node);
+    expect(transform(structuredClone(node))).toEqual({
+      ...node,
+      url: "https://loom.local/artifact/artifact_12345678",
+    });
   });
 });

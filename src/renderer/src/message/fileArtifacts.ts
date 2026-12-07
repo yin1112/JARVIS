@@ -1,5 +1,5 @@
 import type { FileArtifactRef } from "../../../common/fileArtifacts";
-import { artifactLink } from "../../../common/fileArtifacts";
+import { artifactIdFromLink, artifactLink } from "../../../common/fileArtifacts";
 
 function normalizePath(value: string): string {
   return value.replace(/\\/g, "/").replace(/^\.\//, "");
@@ -43,6 +43,11 @@ export function remarkArtifactLinks(artifacts: FileArtifactRef[] = []) {
   const pathCharacter = /[\p{L}\p{N}_./\\%~-]/u;
   function visit(node: MarkdownNode) {
     if (node.type === "link" || node.type === "definition") {
+      const existingId = artifactIdFromLink(node.url);
+      if (existingId) {
+        node.url = artifactLink({ id: existingId });
+        return;
+      }
       const artifact = artifactForPath(node.url ?? "", artifacts);
       if (artifact) node.url = artifactLink(artifact);
       return;

@@ -250,6 +250,7 @@ export interface Store {
   listProjects(): Project[];
   createProject(input?: string | { name?: string; sourceRoots?: string[] }): Project;
   renameProject(id: string, name: string): void;
+  updateProject?(id: string, input: { name: string; sourceRoots: string[] }): void;
   deleteProject(id: string): void;
   setPinned(id: string, pinned: boolean): void;
   updateProjectUi?(id: string, patch: { activeSessionId?: string }): void;

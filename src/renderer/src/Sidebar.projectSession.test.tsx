@@ -403,6 +403,8 @@ describe("Sidebar project session navigation", () => {
     const onRenameProject = vi.fn();
     const onDeleteProject = vi.fn();
     const onPinProject = vi.fn();
+    const onUpdateProject = vi.fn();
+    const onPickProjectFolder = vi.fn(async () => "/Users/neo/code/another-root");
     window.api = {
       platform: "darwin",
       canvas: {
@@ -426,6 +428,8 @@ describe("Sidebar project session navigation", () => {
         onFocusNode={vi.fn()}
         onOpenCreateProject={onOpenCreateProject}
         onRenameProject={onRenameProject}
+        onUpdateProject={onUpdateProject}
+        onPickProjectFolder={onPickProjectFolder}
         onDeleteProject={onDeleteProject}
         onPinProject={onPinProject}
         onSelectProject={onSelectProject}
@@ -454,6 +458,13 @@ describe("Sidebar project session navigation", () => {
 
     fireEvent.click(screen.getAllByLabelText("置顶")[0]);
     expect(onPinProject).toHaveBeenCalledWith("project-1", true);
+
+    fireEvent.click(screen.getAllByLabelText("项目设置")[1]);
+    expect(screen.getByRole("dialog", { name: "项目设置" })).toBeTruthy();
+    expect(screen.getAllByText("/Users/neo/code/project-one").length).toBeGreaterThan(1);
+    fireEvent.change(screen.getByDisplayValue("Project One"), { target: { value: "Configured Project" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存" }));
+    expect(onUpdateProject).toHaveBeenCalledWith("project-1", { name: "Configured Project", sourceRoots: ["/Users/neo/code/project-one"] });
 
     fireEvent.click(screen.getAllByLabelText("重命名")[1]);
     fireEvent.change(screen.getByDisplayValue("Project One"), { target: { value: "Renamed Project" } });

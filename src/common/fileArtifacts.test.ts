@@ -35,6 +35,6 @@ describe("file artifact contracts", () => {
       version: "v1",
     }]);
     expect(records[0]).not.toHaveProperty("absolutePath");
-    expect(artifactLink(records[0])).toBe("loom-file://artifact/artifact_12345678");
+    expect(artifactLink(records[0])).toBe("https://loom.local/artifact/artifact_12345678");
   });
 });

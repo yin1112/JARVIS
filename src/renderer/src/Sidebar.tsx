@@ -14,6 +14,7 @@ import { useI18n } from "./i18n/I18nProvider";
 import { localizedNodeTitle, localizedSessionTitle } from "./i18n/titleLabels";
 import { SettingsNav } from "./settings/SettingsNav";
 import { WorkstationProjects } from "./workbench/WorkstationProjects";
+import { ProjectSettingsDialog } from "./project/ProjectSettingsDialog";
 
 const SIDEBAR_PROJECT_EXPANSION_KEY = "loom:sidebar:expanded-projects";
 const SIDEBAR_SESSION_EXPANSION_KEY = "loom:sidebar:expanded-sessions";
@@ -54,8 +55,8 @@ function SidebarNodeRow({
   onClick,
   paddingLeft,
   actions,
-  root = false,
   archived = false,
+  root = false,
 }: {
   nodeId: string;
   active: boolean;
@@ -63,8 +64,8 @@ function SidebarNodeRow({
   onClick: () => void;
   paddingLeft?: number;
   actions?: ReactNode;
-  root?: boolean;
   archived?: boolean;
+  root?: boolean;
 }) {
   const stateColor = useWorkspaceStore((state) => state.nodesById[nodeId]?.stateColor ?? "idle");
   return (
@@ -134,6 +135,8 @@ export default function Sidebar({
   onFocusNode,
   onOpenCreateProject,
   onRenameProject,
+  onUpdateProject,
+  onPickProjectFolder,
   onDeleteProject,
   onPinProject,
   onSelectProject,
@@ -152,6 +155,8 @@ export default function Sidebar({
   onFocusNode: (sessionId: string, nodeId: string) => void;
   onOpenCreateProject: () => void;
   onRenameProject: (id: string, name: string) => void;
+  onUpdateProject?: (id: string, input: { name: string; sourceRoots: string[] }) => void | Promise<void>;
+  onPickProjectFolder?: () => Promise<string | undefined>;
   onDeleteProject: (id: string) => void;
   onPinProject: (id: string, pinned: boolean) => void;
   onSelectProject?: (id: string) => void;
@@ -167,6 +172,7 @@ export default function Sidebar({
   const { t } = useI18n();
   const displaySessionTitle = (session: SessionMeta) => localizedSessionTitle(session.title, t, session.titleState);
   const [renaming, setRenaming] = useState<ProjectMeta | null>(null);
+  const [configuring, setConfiguring] = useState<ProjectMeta | null>(null);
   const [deleting, setDeleting] = useState<ProjectMeta | null>(null);
   const [renamingSession, setRenamingSession] = useState<SessionMeta | null>(null);
   const [deletingSession, setDeletingSession] = useState<SessionMeta | null>(null);
@@ -286,19 +292,20 @@ export default function Sidebar({
   }, []);
 
   const focusNode = useCallback((sessionId: string, nodeId: string) => {
-    const session = useWorkspaceStore.getState().sessionsById[sessionId];
+    const store = useWorkspaceStore.getState();
+    const stateColor = store.nodesById[nodeId]?.stateColor;
+    // Clicking acknowledges terminal attention states, but must not overwrite
+    // a live turn's running/approval state in either the store or persistence.
+    if (stateColor !== "running" && stateColor !== "awaiting_approval") {
+      store.patchNode(nodeId, { stateColor: "idle" });
+      publishNodeUpdate({ id: nodeId, sessionId, stateColor: "idle" });
+      void window.api?.canvas?.update?.(nodeId, { stateColor: "idle" });
+    }
+    const session = store.sessionsById[sessionId];
     if (session) {
       if (session.projectId !== ctx.activeProjectId) onSelectProject?.(session.projectId);
       setProjectExpanded((prev) => new Set(prev).add(session.projectId));
       setSessionExpanded((prev) => new Set(prev).add(sessionId));
-    }
-    const stateColor = useWorkspaceStore.getState().nodesById[nodeId]?.stateColor;
-    // Clicking acknowledges terminal attention states, but must not overwrite
-    // a live turn's running/approval state in either the store or persistence.
-    if (stateColor !== "running" && stateColor !== "awaiting_approval") {
-      useWorkspaceStore.getState().patchNode(nodeId, { stateColor: "idle" });
-      publishNodeUpdate({ id: nodeId, sessionId, stateColor: "idle" });
-      void window.api?.canvas?.update?.(nodeId, { stateColor: "idle" });
     }
     ctx.setActiveNodeId(nodeId);
     onFocusNode(sessionId, nodeId);
@@ -356,6 +363,18 @@ export default function Sidebar({
                 }}
               >
                 <Pin size={13} fill={w.pinned ? "currentColor" : "none"} />
+              </button>
+            </Tip>
+            <Tip label={t("projectSettings.action")}>
+              <button
+                className="grid size-6 cursor-pointer place-items-center rounded-loom-sm border-0 bg-transparent p-0 text-loom-muted hover:bg-loom-text/8 hover:text-loom-text"
+                aria-label={t("projectSettings.action")}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setConfiguring(w);
+                }}
+              >
+                <Settings size={13} />
               </button>
             </Tip>
             <Tip label={t("nav.rename")}>
@@ -422,6 +441,13 @@ export default function Sidebar({
                           onClick={() => focusNode(session.id, node.id)}
                           actions={(
                             <span className="session-actions">
+                              {depth > 0 && <Tip label={node.archived ? t("nav.unarchive") : t("nav.archive")}><button aria-label={`${node.archived ? t("nav.unarchive") : t("nav.archive")}${localizedNodeTitle(node.title, t, node.titleState)}`} onClick={async () => {
+                                const archived = !node.archived;
+                                const updated = await window.api?.canvas.update(node.id, { archived });
+                                if (window.api && !updated?.ok) return;
+                                useWorkspaceStore.getState().patchNode(node.id, { archived });
+                                publishNodeUpdate({ id: node.id, sessionId: node.sessionId, archived });
+                              }}>{node.archived ? <ArchiveRestore size={13} /> : <Archive size={13} />}</button></Tip>}
                               <Tip label={t("nav.rename")}><button aria-label={`${t("nav.rename")}${t("nav.branch")}`} onClick={() => setRenamingNode(node)}><Pencil size={13} /></button></Tip>
                               <Tip label={t("nav.delete")}><button aria-label={`${t("nav.delete")}${t("nav.branch")}`} onClick={() => setDeletingNode(node)}><Trash2 size={13} /></button></Tip>
                             </span>
@@ -440,13 +466,6 @@ export default function Sidebar({
   };
 
   const pinnedProjects = projects.filter((project) => project.pinned);
-                              {depth > 0 && <Tip label={node.archived ? t("nav.unarchive") : t("nav.archive")}><button aria-label={`${node.archived ? t("nav.unarchive") : t("nav.archive")}${localizedNodeTitle(node.title, t, node.titleState)}`} onClick={async () => {
-                                const archived = !node.archived;
-                                const updated = await window.api?.canvas.update(node.id, { archived });
-                                if (window.api && !updated?.ok) return;
-                                useWorkspaceStore.getState().patchNode(node.id, { archived });
-                                publishNodeUpdate({ id: node.id, sessionId: node.sessionId, archived });
-                              }}>{node.archived ? <ArchiveRestore size={13} /> : <Archive size={13} />}</button></Tip>}
   const regularProjects = projects.filter((project) => !project.pinned);
   const collapseProjectsButton = (projects: ProjectMeta[], label: string) => {
     const projectIds = new Set(projects.map((project) => project.id));
@@ -538,6 +557,12 @@ export default function Sidebar({
         <SettingsNav value={ctx.settingsSection} onValueChange={ctx.setSettingsSection} />
       )}
 
+      <ProjectSettingsDialog
+        project={configuring}
+        onOpenChange={(open) => !open && setConfiguring(null)}
+        onPickFolder={onPickProjectFolder ?? (async () => undefined)}
+        onSubmit={onUpdateProject ?? (() => undefined)}
+      />
       <RenameDialog
         open={!!renaming}
         onOpenChange={(o) => !o && setRenaming(null)}

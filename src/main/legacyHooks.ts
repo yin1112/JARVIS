@@ -44,15 +44,19 @@ export function stripLoomClaudeHooks(settings: Loose): Loose {
   return changed ? { ...settings, hooks } : settings;
 }
 
-export function cleanupLegacyHooks(homeDir: string): void {
+export function cleanupLegacyHooks(homeDir: string, migrationDir?: string): void {
+  const marker = migrationDir ? join(migrationDir, ".legacy-hooks-cleaned-v1") : undefined;
+  if (marker && existsSync(marker)) return;
   try {
     const file = join(homeDir, ".claude", "settings.json");
-    if (!existsSync(file)) return;
-    const settings: unknown = JSON.parse(readFileSync(file, "utf8"));
-    if (!isObject(settings)) return;
-    const next = stripLoomClaudeHooks(settings);
-    if (next !== settings) writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`);
+    if (existsSync(file)) {
+      const settings: unknown = JSON.parse(readFileSync(file, "utf8"));
+      if (!isObject(settings)) return;
+      const next = stripLoomClaudeHooks(settings);
+      if (next !== settings) writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`);
+    }
+    if (marker) writeFileSync(marker, "completed\n", { flag: "wx" });
   } catch {
-    // 清理是 best-effort；配置坏了也不该拖住启动。
+    // 迁移是 best-effort；失败时不写 marker，下次启动可安全重试。
   }
 }

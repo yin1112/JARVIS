@@ -7,6 +7,8 @@ import type { ApprovalPolicy, ApprovalsReviewer, PermissionCapability, Permissio
 import type { PermissionContext } from "./core/permissions";
 import type { LlmUsage } from "./core/usage";
 import type { ToolProcessState } from "./core/tool";
+import type { ApprovalCenterEvent, ApprovalDecision, ApprovalRequest } from "../../common/approval";
+export type { ApprovalCenterEvent, ApprovalDecision, ApprovalRequest, ApprovalScope } from "../../common/approval";
 
 // ---------------------------------------------------------------------------
 // ③ 端口（契约）：由内圈（②应用编排）声明、外圈（④适配器）实现。
@@ -284,45 +286,6 @@ export interface HookToolCallContext {
   toolCallId: string;
   args: unknown;
 }
-
-export type ApprovalScope = "once" | "node-session" | "persistent";
-
-export type ApprovalDecision = {
-  requestId: string;
-  nodeId: string;
-  turnId: string;
-  toolCallId: string;
-  toolName: string;
-  capability?: PermissionCapability;
-  normalizedTarget?: string;
-  action: "allow" | "deny";
-  scope?: ApprovalScope;
-};
-
-export interface ApprovalRequest {
-  requestId: string;
-  nodeId: string;
-  turnId: string;
-  toolCallId: string;
-  toolName: string;
-  capability?: PermissionCapability;
-  risk?: PermissionRisk;
-  target: string;
-  normalizedTarget?: string;
-  reason?: PermissionReason;
-  sandboxMode?: SandboxMode;
-  approvalPolicy?: ApprovalPolicy;
-  reviewer?: ApprovalsReviewer;
-  preview: { title: string; description?: string; args?: unknown };
-  defaultScope: ApprovalScope;
-  createdAt: number;
-  expiresAt: number;
-  revision: number;
-}
-
-export type ApprovalCenterEvent =
-  | { type: "upsert"; request: ApprovalRequest }
-  | { type: "remove"; requestId: string; revision: number };
 
 export type PendingApprovalDecision = Promise<ApprovalDecision> & { requestId: string };
 

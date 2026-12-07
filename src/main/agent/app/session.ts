@@ -119,86 +119,8 @@ import { agentMessage } from "../../../common/agentMessages";
 // 树运算走 core/graph，上下文装配走 core/context，预算走 core/budget。
 // ---------------------------------------------------------------------------
 
-/** 运行时视角的节点（图缓存读快照，含 layout/messageMeta 等运行期字段）。 */
-export interface CanvasNode {
-  id: string;
-  sessionId: string;
-  projectId: string;
-  parentId?: string;
-  title: string;
-  titleState?: "default" | "manual";
-  seed?: Seed;
-  systemPrompt?: string;
-  model?: StoredModelSelection;
-  thinkingLevel?: ThinkingLevel;
-  stateColor?: NodeStateColor;
-  archived?: boolean;
-  layout?: NodeLayout;
-  frozenContext?: FrozenNodeContext;
-  branchPoint?: NodeBranchPoint;
-  delegation?: DelegationMetadata;
-  messages: AgentMessage[];
-  messageMeta: unknown[];
-}
-
-export interface CanvasRuntimeDeps {
-  store: StorePort;
-  events: EventSinkPort;
-  ids: IdPort;
-  clock: ClockPort;
-  /** 现取 API key（未配置返回空），用于发送前拦截。 */
-  getApiKey: () => string | undefined;
-  /** Current UI locale, used to select the built-in agent prompt. */
-  getLocale?: () => SystemPromptLocale;
-  command?: CommandPort;
-  /** Electron app.getPath("userData"). Used for session-local tool result sidecars. */
-  userDataDir?: string;
-  /** Electron app.getPath("home"). Used as the base for ~/.loom/skills. */
-  homeDir?: string;
-  /** Resolves the configured default thinking level for nodes without an explicit override. */
-  getDefaultThinkingLevel?: (nodeId: string) => ThinkingLevel | undefined;
-  /** Resolves the final selected model and its context capabilities for a node. */
-  resolveContextModel?: (nodeId: string, selection?: StoredModelSelection) => Promise<ContextModelMetadata>;
-  compaction?: {
-    summarize: CompactionServiceDeps["summarize"];
-    tailBudgetTokens?: number;
-    manualTailBudgetTokens?: number;
-    maxSummaryOutputTokens?: number;
-    attachmentBudgetTokens?: number;
-  };
-  toolResultMicroCompact?: {
-    enabled?: boolean;
-    idleGapMinutes?: number;
-    keepRecentToolResults?: number;
-  };
-  titleGenerator?: {
-    generate(input: { prompt: string; response?: string; signal?: AbortSignal }): Promise<string>;
-  };
-  memory?: {
-    retrieve(sessionId: string, query: RetrievalQuery): Promise<{ reminder?: string; issues: string[] }>;
-    memoryPrompt?(projectId?: string): string | undefined;
-    fileAccess?(projectId?: string, context?: { sessionId: string; nodeId: string }): MemoryFileAccess;
-    handleCommand(text: string, context: { sessionId: string; nodeId: string; projectId?: string }): Promise<{ handled: boolean; ok: boolean; message?: string }>;
-    afterTurn(input: { sessionId: string; nodeId: string; projectId?: string; userText: string; assistantText?: string; sourceKey?: string }): Promise<void>;
-  };
-  mcp?: McpToolProvider;
-  fileArtifacts?: {
-    register(input: Omit<FileArtifactRecord, "id" | "status" | "version"> & { id?: string; version?: string }): { ref: FileArtifactRef; record: FileArtifactRecord };
-    registerRecord(record: FileArtifactRecord): { ref: FileArtifactRef; record: FileArtifactRecord };
-  };
-  /** 注入引擎工厂：由组装根提供 pi 适配器；session 只认端口，引擎缓存持有于 runtime 记录。 */
-  createEngine: (hooks: {
-    buildContext: (nodeId: string, own: AgentMessage[]) => Message[] | Promise<Message[]>;
-    getNodeInit: (nodeId: string) => NodeInit | undefined;
-    getTools: (nodeId: string) => AgentTool[];
-    /** Runtime-owned event gateway: live-turn snapshots must observe pi deltas. */
-    events: EventSinkPort;
-    dispatcher: HookDispatcher;
-    getCurrentTurnId: (nodeId: string) => string | undefined;
-    /** unified telemetry port: pi/turn/compaction lifecycle → projections. */
-    telemetry: AgentTelemetryPort;
-  }) => EngineFactory;
-}
+export type { CanvasNode, CanvasRuntimeDeps } from "./sessionTypes";
+import type { CanvasNode, CanvasRuntimeDeps } from "./sessionTypes";
 
 interface CanvasMessageDto {
   role: "user" | "assistant" | "tool" | "skill" | "checkpoint";
@@ -1780,6 +1702,14 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
     const { result } = query;
     clearLiveTurn(arg.nodeId);
     if (!result.ok) {
+      // Lifecycle events normally persist terminal state. Reconcile again at the
+      // send boundary so an engine-side abort cannot remain "running" on reload.
+      if (result.reason === "aborted" || result.reason === "failed") {
+        const stateColor = result.reason === "aborted" ? "aborted" : "failed";
+        node.stateColor = stateColor;
+        store.updateNode(arg.nodeId, { stateColor });
+        if (activeTurn) clearTodoPlanForTurn(arg.nodeId, activeTurn.turnId);
+      }
       if (result.reason === "failed" && isContextOverflow(query.error)) return retrySendAfterOverflow(node, promptFromSeq);
       if (result.reason === "failed") events.emit(arg.nodeId, "error", String((query.error as any)?.message ?? query.error));
       return { ok: false, reason: result.reason };

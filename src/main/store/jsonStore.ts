@@ -159,6 +159,15 @@ export class JsonStore implements Store {
       this.flush();
     }
   }
+  updateProject(id: string, input: { name: string; sourceRoots: string[] }): void {
+    const project = this.data.projects.find((w) => w.id === id);
+    if (project) {
+      project.name = input.name.trim();
+      project.sourceRoots = [...new Set(input.sourceRoots.map((item) => item.trim()).filter(Boolean))];
+      project.updatedAt = Date.now();
+      this.flush();
+    }
+  }
   deleteProject(id: string): void {
     const sessionIds = new Set((this.data.sessions ?? []).filter((session) => session.projectId === id).map((session) => session.id));
     this.data.projects = this.data.projects.filter((w) => w.id !== id);

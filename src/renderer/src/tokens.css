@@ -3,9 +3,10 @@
    配色参考 OpenAI Codex：干净蓝 accent + 中性白/深底。换主题只重映射语义层。
    ===================================================================== */
 :root {
-  --font-ui: "Geist", "PingFang SC", "Noto Sans SC", system-ui, -apple-system,
-    sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-ui: "Inter Variable", "Segoe UI Variable", "Segoe UI", "PingFang SC",
+    "Microsoft YaHei UI", "Noto Sans SC", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", "Cascadia Code", "SFMono-Regular",
+    Consolas, "Liberation Mono", ui-monospace, monospace;
   --r-sm: 6px;
   --r-md: 10px;
   --r-lg: 14px;

@@ -403,7 +403,9 @@ export function createPiEngine(deps: PiEngineDeps): EngineFactory {
           }
           break;
         case "agent_end":
-          events.emit(nodeId, "done");
+          // Provider completion is not an application commit. The terminal
+          // turn event is published only after NodeQueryEngine.finalize persists.
+
           if (activeLlmRequestId) endLlm(activeLlmRequestId, { provider: "", model: "" }, "aborted");
           activeLlmRequestId = undefined;
           toolStartedAt.clear();

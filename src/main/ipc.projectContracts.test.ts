@@ -107,14 +107,17 @@ describe("main/preload project IPC contracts", () => {
     const mainSource = readSource("src/main/index.ts");
     const preloadSource = readSource("src/preload/index.ts");
     const envSource = readSource("src/renderer/src/env.d.ts");
+    const approvalContract = readSource("src/common/approval.ts");
 
     expect(mainSource).toContain('ipcMain.handle("settings:getPermissions"');
     expect(mainSource).toContain('ipcMain.handle("settings:setPermissions"');
     expect(preloadSource).toContain('ipcRenderer.invoke("settings:getPermissions")');
     expect(preloadSource).toContain('ipcRenderer.invoke("settings:setPermissions", patch)');
-    expect(envSource).toContain("sandboxMode");
-    expect(envSource).toContain("approvalPolicy");
-    expect(envSource).toContain("normalizedTarget");
+    expect(envSource).toContain('from "../../../common/approval"');
+    expect(preloadSource).toContain('from "../common/approval"');
+    expect(approvalContract).toContain("sandboxMode");
+    expect(approvalContract).toContain("approvalPolicy");
+    expect(approvalContract).toContain("normalizedTarget");
   });
 
   it("keeps generated-file actions opaque across the main/preload boundary", () => {

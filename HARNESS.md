@@ -71,7 +71,8 @@ src/main/
       tools/                 ·  onToolCall/onToolResult 类 hook（permissionGate/resultSanitizer）
       context/               ·  onContextTransform 类 hook（compaction/memoryRecall）
     app/                     ← ② 编排（依赖 core + ports）
-      session.ts             ·  单节点 agent 生命周期（对标 pi agent-session.ts）
+      sessionTypes.ts        ·  Canvas runtime 输入/输出契约与端口依赖（不含实现）
+      session.ts             ·  多节点 agent 生命周期编排；后续按 turn/context/tool 服务继续拆分
       toolRuntime.ts         ·  注册表 + 执行 + 调权限决策
       compactionService.ts   ·  压缩编排
       memory.ts              ·  记忆召回（H4）

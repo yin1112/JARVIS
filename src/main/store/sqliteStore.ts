@@ -344,6 +344,15 @@ export class SqliteStore implements Store {
     this.db.prepare("UPDATE projects SET name = ?, updated_at = ? WHERE id = ?").run(name, Date.now(), id);
   }
 
+  updateProject(id: string, input: { name: string; sourceRoots: string[] }): void {
+    const row = this.db.prepare("SELECT meta FROM projects WHERE id = ?").get(id) as { meta: string | null } | undefined;
+    if (!row) return;
+    const meta = decode<Record<string, unknown>>(row.meta, {});
+    meta.sourceRoots = [...new Set(input.sourceRoots.map((item) => item.trim()).filter(Boolean))];
+    this.db.prepare("UPDATE projects SET name = ?, updated_at = ?, meta = ? WHERE id = ?")
+      .run(input.name.trim(), Date.now(), encode(meta), id);
+  }
+
   deleteProject(id: string): void {
     this.db.prepare("DELETE FROM projects WHERE id = ?").run(id);
   }

@@ -38,7 +38,8 @@ export interface FileArtifactActionResult {
   preview?: { projectId: string; root: string; path: string };
 }
 
-export const FILE_ARTIFACT_LINK_PREFIX = "loom-file://artifact/";
+export const FILE_ARTIFACT_LINK_PREFIX = "https://loom.local/artifact/";
+const LEGACY_FILE_ARTIFACT_LINK_PREFIX = "loom-file://artifact/";
 const artifactIdPattern = /^artifact_[A-Za-z0-9_-]{8,128}$/;
 
 function asRecord(value: unknown, label: string): Record<string, unknown> {
@@ -114,8 +115,14 @@ export function artifactLink(ref: Pick<FileArtifactRef, "id">): string {
 }
 
 export function artifactIdFromLink(href: unknown): string | undefined {
-  if (typeof href !== "string" || !href.startsWith(FILE_ARTIFACT_LINK_PREFIX)) return undefined;
-  const encoded = href.slice(FILE_ARTIFACT_LINK_PREFIX.length);
+  if (typeof href !== "string") return undefined;
+  const prefix = href.startsWith(FILE_ARTIFACT_LINK_PREFIX)
+    ? FILE_ARTIFACT_LINK_PREFIX
+    : href.startsWith(LEGACY_FILE_ARTIFACT_LINK_PREFIX)
+      ? LEGACY_FILE_ARTIFACT_LINK_PREFIX
+      : undefined;
+  if (!prefix) return undefined;
+  const encoded = href.slice(prefix.length);
   try {
     const id = decodeURIComponent(encoded);
     return artifactIdPattern.test(id) ? id : undefined;

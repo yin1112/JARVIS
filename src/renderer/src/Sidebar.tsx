@@ -292,9 +292,14 @@ export default function Sidebar({
       setProjectExpanded((prev) => new Set(prev).add(session.projectId));
       setSessionExpanded((prev) => new Set(prev).add(sessionId));
     }
-    useWorkspaceStore.getState().patchNode(nodeId, { stateColor: "idle" });
-    publishNodeUpdate({ id: nodeId, sessionId, stateColor: "idle" });
-    void window.api?.canvas?.update?.(nodeId, { stateColor: "idle" });
+    const stateColor = useWorkspaceStore.getState().nodesById[nodeId]?.stateColor;
+    // Clicking acknowledges terminal attention states, but must not overwrite
+    // a live turn's running/approval state in either the store or persistence.
+    if (stateColor !== "running" && stateColor !== "awaiting_approval") {
+      useWorkspaceStore.getState().patchNode(nodeId, { stateColor: "idle" });
+      publishNodeUpdate({ id: nodeId, sessionId, stateColor: "idle" });
+      void window.api?.canvas?.update?.(nodeId, { stateColor: "idle" });
+    }
     ctx.setActiveNodeId(nodeId);
     onFocusNode(sessionId, nodeId);
   }, [ctx.activeProjectId, ctx.setActiveNodeId, onFocusNode, onSelectProject]);

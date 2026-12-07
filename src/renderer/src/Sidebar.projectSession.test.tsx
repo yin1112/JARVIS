@@ -70,6 +70,10 @@ describe("Sidebar project session navigation", () => {
     expect(screen.getByTestId("node-running-node-child")).toBeTruthy();
     expect(screen.queryByTestId("node-running-node-root")).toBeNull();
     expect(screen.queryByLabelText("新分支 会话颜色")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "新分支" }));
+    expect(useWorkspaceStore.getState().nodesById["node-child"]?.stateColor).toBe("running");
+    expect(screen.getByTestId("node-running-node-child")).toBeTruthy();
   });
 
   it("keeps Node A's running marker when navigation switches to Session B", async () => {

@@ -18,3 +18,7 @@ openspec/
 .loom
 .agents
 /release-archive/
+/release-build/
+/release-build-2/
+/release-current/
+/release-fix/

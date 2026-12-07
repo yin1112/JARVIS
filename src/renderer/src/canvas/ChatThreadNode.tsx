@@ -30,6 +30,12 @@ type Role = "user" | "assistant" | "error" | "tool" | "skill" | "checkpoint";
 type Msg = { id: number; role: Role; text: string; thinking?: string; contentParts?: LiveTurnContentPart[]; images?: ComposerImage[]; fileMentions?: FileMentionRef[]; selectionNotes?: SelectionContextNote[]; artifacts?: FileArtifactRef[]; seq?: number; usage?: NodeMsg["usage"]; meta?: unknown; checkpoint?: NodeMsg["checkpoint"]; toolCall?: ToolCallView; skillEvent?: NodeMsg["skillEvent"] };
 type SelectionToolbar = { text: string; x: number; y: number; place: "top" | "bottom"; arrowX: number };
 type RectLike = Pick<DOMRect, "left" | "top" | "bottom" | "width" | "height">;
+type ThreadScrollState = { top: number; atLatest: boolean };
+
+// React Flow may unmount off-screen nodes when onlyRenderVisibleElements is enabled.
+// Keep reading positions outside the node component so returning to a conversation
+// does not treat that remount as a new thread and jump to the latest message.
+const threadScrollStates = new Map<string, ThreadScrollState>();
 
 function formatModelSelection(model?: ModelSelection) {
   if (!model) return undefined;
@@ -150,7 +156,7 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
       document.removeEventListener("focusin", onFocusIn);
     };
   }, [tb]);
-  const [autoScroll, setAutoScroll] = useState(true);
+  const [autoScroll, setAutoScroll] = useState(() => threadScrollStates.get(id)?.atLatest ?? true);
   const [title, setTitle] = useState(String(data.title ?? ""));
   const [editingTitle, setEditingTitle] = useState(false);
   const [personaOpen, setPersonaOpen] = useState(false);
@@ -226,8 +232,16 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
 
   useEffect(() => {
     setInput(localStorage.getItem(`loom:draft:${id}`) ?? "");
-    historyReadingRef.current = false;
-    setAutoScroll(true);
+    const savedScroll = threadScrollStates.get(id);
+    historyReadingRef.current = savedScroll ? !savedScroll.atLatest : false;
+    setAutoScroll(savedScroll?.atLatest ?? true);
+    if (savedScroll) {
+      bodyScrollTopRef.current = savedScroll.top;
+      requestAnimationFrame(() => {
+        const el = bodyRef.current;
+        if (el) el.scrollTop = savedScroll.atLatest ? el.scrollHeight : savedScroll.top;
+      });
+    }
     if (selectionNotesNodeRef.current !== id) {
       selectionNotesNodeRef.current = id;
       skipSelectionNotesSaveRef.current = true;
@@ -241,6 +255,15 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
     setStopPending(false);
     setThinking(false);
     setTurn(null);
+  }, [id]);
+
+  useEffect(() => () => {
+    const el = bodyRef.current;
+    if (!el) return;
+    threadScrollStates.set(id, {
+      top: el.scrollTop,
+      atLatest: el.scrollHeight - el.scrollTop - el.clientHeight < 24,
+    });
   }, [id]);
 
   useEffect(() => {
@@ -554,8 +577,10 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
     const el = bodyRef.current;
     if (!el) return;
     bodyScrollTopRef.current = el.scrollTop;
+    const atLatest = !historyReadingRef.current && el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+    threadScrollStates.set(id, { top: el.scrollTop, atLatest });
     setTb(null);
-    setAutoScroll(!historyReadingRef.current && el.scrollHeight - el.scrollTop - el.clientHeight < 24);
+    setAutoScroll(atLatest);
   }
 
   const renderItems = useMemo(() => groupTurnTimelineMessages(msgs), [msgs]);

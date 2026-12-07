@@ -49,6 +49,21 @@ describe("canvas conversation reading", () => {
     await waitFor(() => expect(body.scrollTop).toBe(1_268));
   });
 
+  it("preserves a conversation's reading position when an off-screen node remounts", async () => {
+    const first = render(<ChatThreadNode id="remount-position" data={{ title: "One", messages }} />);
+    const body = setGeometry(first.container.querySelector<HTMLElement>(".card")!);
+    body.scrollTop = 420;
+    fireEvent.scroll(body);
+    first.unmount();
+
+    const second = render(<ChatThreadNode id="remount-position" data={{ title: "One", messages }} />);
+    const restoredBody = second.container.querySelector<HTMLElement>(".card__body")!;
+    Object.defineProperty(restoredBody, "clientHeight", { configurable: true, value: 600 });
+    Object.defineProperty(restoredBody, "scrollHeight", { configurable: true, value: 1_600 });
+    await waitFor(() => expect(restoredBody.scrollTop).toBe(420));
+    expect(screen.getByRole("button", { name: "回到最新" })).toBeTruthy();
+  });
+
   it("preserves history near the bottom during refresh until explicitly returning to latest", async () => {
     const view = render(<ChatThreadNode id="one" data={{ title: "One", messages }} />);
     const card = view.container.querySelector<HTMLElement>(".card")!;

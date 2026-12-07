@@ -73,17 +73,17 @@ rl.on("line", (line) => {
 `;
 
 let dir: string | undefined;
-const original = process.env.LOOM_CODEX_BINARY;
+const original = process.env.JARVIS_CODEX_BINARY;
 
 afterEach(() => {
   if (dir) rmSync(dir, { recursive: true, force: true });
   dir = undefined;
-  if (original === undefined) delete process.env.LOOM_CODEX_BINARY;
-  else process.env.LOOM_CODEX_BINARY = original;
+  if (original === undefined) delete process.env.JARVIS_CODEX_BINARY;
+  else process.env.JARVIS_CODEX_BINARY = original;
 });
 
 function installFakeServer(): string {
-  dir = mkdtempSync(join(tmpdir(), "loom-codex-"));
+  dir = mkdtempSync(join(tmpdir(), "Jarvis-codex-"));
   writeFileSync(join(dir, "app-server.mjs"), FAKE_SERVER);
   const wrapper = join(dir, "codex");
   writeFileSync(
@@ -91,7 +91,7 @@ function installFakeServer(): string {
     `#!/bin/sh\nif [ "$1" = "--version" ]; then echo "codex-cli 0.50.0"; exit 0; fi\nexec node "${join(dir, "app-server.mjs")}"\n`,
   );
   chmodSync(wrapper, 0o755);
-  process.env.LOOM_CODEX_BINARY = wrapper;
+  process.env.JARVIS_CODEX_BINARY = wrapper;
   return dir;
 }
 
@@ -242,7 +242,7 @@ describe("CodexAppServerDriver", () => {
   });
 
   it("fails with a readable hint when the binary is missing", async () => {
-    process.env.LOOM_CODEX_BINARY = join(tmpdir(), "definitely-not-a-codex-binary");
+    process.env.JARVIS_CODEX_BINARY = join(tmpdir(), "definitely-not-a-codex-binary");
     const driver = new CodexAppServerDriver(() => {});
 
     await expect(driver.start({ cwd: tmpdir() })).rejects.toThrow(/找不到可用的 Codex CLI/);

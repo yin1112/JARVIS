@@ -57,26 +57,26 @@ export function PendingPanel({ ctx }: { ctx: SurfaceCtx }) {
   }
 
   return (
-    <div className="mx-auto h-full w-full max-w-[860px] overflow-auto px-loom-5 py-loom-5" data-testid="pending-panel">
-      <div className="mb-loom-4">
-        <h1 className="text-[18px] font-semibold text-loom-text">{t("pending.title")}</h1>
-        <p className="mt-1 text-[12px] text-loom-muted">{t("pending.description")}</p>
+    <div className="mx-auto h-full w-full max-w-[860px] overflow-auto px-Jarvis-5 py-Jarvis-5" data-testid="pending-panel">
+      <div className="mb-Jarvis-4">
+        <h1 className="text-[18px] font-semibold text-Jarvis-text">{t("pending.title")}</h1>
+        <p className="mt-1 text-[12px] text-Jarvis-muted">{t("pending.description")}</p>
       </div>
-      <div className="grid gap-loom-2">
+      <div className="grid gap-Jarvis-2">
         {items.map((item) => (
           <button
             key={item.key}
             type="button"
-            className="flex w-full cursor-pointer items-start gap-loom-3 rounded-loom-md border border-loom-border bg-loom-surface px-loom-4 py-loom-3 text-left hover:bg-loom-surface-2"
+            className="flex w-full cursor-pointer items-start gap-Jarvis-3 rounded-Jarvis-md border border-Jarvis-border bg-Jarvis-surface px-Jarvis-4 py-Jarvis-3 text-left hover:bg-Jarvis-surface-2"
             onClick={() => ctx.openPendingNode?.(item.projectId, item.sessionId, item.nodeId)}
           >
-            <CheckCircle2 className="mt-[2px] shrink-0 text-loom-accent" size={16} />
+            <CheckCircle2 className="mt-[2px] shrink-0 text-Jarvis-accent" size={16} />
             <span className="min-w-0 flex-1">
-              <strong className="block text-[13px] font-medium text-loom-text">{item.content}</strong>
-              {item.result && <span className="mt-1 block text-[12px] text-loom-muted">{item.result}</span>}
-              <span className="mt-2 block truncate text-[11px] text-loom-faint">{item.projectName} · {item.sessionTitle} · {item.nodeTitle}</span>
+              <strong className="block text-[13px] font-medium text-Jarvis-text">{item.content}</strong>
+              {item.result && <span className="mt-1 block text-[12px] text-Jarvis-muted">{item.result}</span>}
+              <span className="mt-2 block truncate text-[11px] text-Jarvis-faint">{item.projectName} · {item.sessionTitle} · {item.nodeTitle}</span>
             </span>
-            <span className="shrink-0 text-[11px] text-loom-muted">{t("pending.continue")}</span>
+            <span className="shrink-0 text-[11px] text-Jarvis-muted">{t("pending.continue")}</span>
           </button>
         ))}
       </div>

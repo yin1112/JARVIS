@@ -14,7 +14,7 @@ import {
   collectProjectFileAttachmentCandidates,
   collectSkillAttachmentCandidates,
   collectToolResultReferenceCandidates,
-  type LoomContextAttachmentCandidate,
+  type JARVISContextAttachmentCandidate,
 } from "../core/attachments";
 import {
   accountTranscriptTokens,
@@ -41,7 +41,7 @@ import {
   type ToolResultMicroCompactDiagnostics,
   type ToolResultMicroCompactState,
 } from "../core/toolResultMicroCompact";
-import { isLoomContextCheckpoint, isLoomFrozenBranchSummary, type LoomBudgetDiagnostics, type LoomCompactionReason, type LoomUsageDiagnostic } from "../core/messages";
+import { isJARVISContextCheckpoint, isJARVISFrozenBranchSummary, type JARVISBudgetDiagnostics, type JARVISCompactionReason, type JARVISUsageDiagnostic } from "../core/messages";
 import { limitText, textResult, type AgentTool, type ToolResult } from "../core/tool";
 import type { CommandPort } from "../ports";
 import { createHookRegistry, createToolLifecycleHook } from "../hooks";
@@ -136,12 +136,12 @@ interface CanvasMessageDto {
   checkpoint?: {
     id: string;
     kind: "context" | "frozen-branch";
-    reason?: LoomCompactionReason;
+    reason?: JARVISCompactionReason;
     createdAt: number;
     coverage: { fromSeq: number; toSeq: number };
     retainedTail?: { fromSeq: number; toSeq: number };
-    diagnostics: LoomBudgetDiagnostics;
-    summaryUsage?: LoomUsageDiagnostic;
+    diagnostics: JARVISBudgetDiagnostics;
+    summaryUsage?: JARVISUsageDiagnostic;
   };
   toolCall?: {
     id: string;
@@ -828,7 +828,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
 
   const tools = createToolRegistry(createDefaultReadonlyTools(clock));
 
-  // Hook 扩展面：能力经 registerHook 落卡片；工具生命周期经稳定 Loom 事件输出。
+  // Hook 扩展面：能力经 registerHook 落卡片；工具生命周期经稳定 JARVIS 事件输出。
   const hookRegistry = createHookRegistry();
   hookRegistry.use(createToolLifecycleHook(events));
   const traces = createTraceRepository({ now: clock.now });
@@ -1174,10 +1174,10 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
     layout: n.layout,
     messages: n.messages.flatMap<CanvasMessageDto>((m, seq) => {
       const role = roleOf(m);
-      if (role === "loomSkillEvent") {
+      if (role === "JarvisSkillEvent") {
         return [];
       }
-      if (isLoomContextCheckpoint(m)) {
+      if (isJARVISContextCheckpoint(m)) {
         return [
           {
             role: "checkpoint",
@@ -1198,7 +1198,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
           },
         ];
       }
-      if (isLoomFrozenBranchSummary(m)) {
+      if (isJARVISFrozenBranchSummary(m)) {
         return [
           {
             role: "checkpoint",
@@ -1298,7 +1298,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
   function invalidateDerivedContextFrom(node: CanvasNode, seqFrom: number) {
     for (let seq = 0; seq < Math.min(seqFrom, node.messages.length); seq++) {
       const msg = node.messages[seq];
-      if (!isLoomContextCheckpoint(msg) || msg.invalidatedAt !== undefined) continue;
+      if (!isJARVISContextCheckpoint(msg) || msg.invalidatedAt !== undefined) continue;
       if (msg.coverage.toSeq < seqFrom && msg.retainedTail.toSeq < seqFrom) continue;
       const invalidated = { ...msg, invalidatedAt: clock.now() } as AgentMessage;
       node.messages[seq] = invalidated;
@@ -1357,7 +1357,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
     return node.messages.filter(isLlmMessage) as AgentMessage[];
   }
 
-  function attachmentCandidatesFor(node: CanvasNode, messages: AgentMessage[]): LoomContextAttachmentCandidate[] {
+  function attachmentCandidatesFor(node: CanvasNode, messages: AgentMessage[]): JARVISContextAttachmentCandidate[] {
     if (isDelegatedNode(node)) return collectProjectFileAttachmentCandidates(messages);
     const candidates = [
       ...collectProjectFileAttachmentCandidates(messages),
@@ -1376,7 +1376,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
   function latestValidCheckpoint(node: CanvasNode) {
     for (let i = node.messages.length - 1; i >= 0; i--) {
       const msg = node.messages[i];
-      if (isLoomContextCheckpoint(msg) && msg.invalidatedAt === undefined) {
+      if (isJARVISContextCheckpoint(msg) && msg.invalidatedAt === undefined) {
         return msg;
       }
     }
@@ -1384,7 +1384,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
   }
 
   function hasValidCheckpoint(node: CanvasNode): boolean {
-    return node.messages.some((msg) => isLoomContextCheckpoint(msg) && msg.invalidatedAt === undefined);
+    return node.messages.some((msg) => isJARVISContextCheckpoint(msg) && msg.invalidatedAt === undefined);
   }
 
   async function maybeCompactNode(
@@ -1638,9 +1638,9 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
     const text = arg.text.trim();
     const fileContext = mentionResolution.files.length
       ? [
-          "<loom-file-context>",
+          "<Jarvis-file-context>",
           ...mentionResolution.files.map((file) => `### @${file.path}\n${file.content}`),
-          "</loom-file-context>",
+          "</Jarvis-file-context>",
         ].join("\n\n")
       : "";
     await prepareMcpTools(arg.nodeId);
@@ -1971,16 +1971,16 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
       .map((image) => `[attached image ${image.mimeType}, ${Math.min(image.data.length, 2_000_000)} base64 chars]`);
     const fileContext = mentionResolution.files.length
       ? [
-          "<loom-file-context>",
+          "<Jarvis-file-context>",
           ...mentionResolution.files.map((file) => `### @${file.path}\n${file.content}`),
-          "</loom-file-context>",
+          "</Jarvis-file-context>",
         ].join("\n\n")
       : "";
     const skillContext = selectedSkills.length
       ? [
-          "<loom-pending-skills>",
+          "<Jarvis-pending-skills>",
           ...selectedSkills.map((skill) => `${skill.name} (${skill.id})\n${skill.description}`),
-          "</loom-pending-skills>",
+          "</Jarvis-pending-skills>",
         ].join("\n\n")
       : "";
     const text = [selectionContext.text, preview.text?.trim() ?? "", fileContext, skillContext, ...imageHints].filter(Boolean).join("\n\n");

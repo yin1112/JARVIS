@@ -27,7 +27,7 @@ export function createSkillReadTool(getSkills: () => SkillCatalogItem[]): Readon
   return {
     name: "skill_read",
     label: "Read Skill File",
-    description: "Read bounded UTF-8 text from an active Loom skill's SKILL.md, references, or assets directory. Use a skill id from <available_skills>.",
+    description: "Read bounded UTF-8 text from an active JARVIS skill's SKILL.md, references, or assets directory. Use a skill id from <available_skills>.",
     parameters: Type.Object({
       skillId: Type.String({ description: "An active skill id from <available_skills>." }),
       path: Type.Optional(Type.String({ description: "Relative path: SKILL.md, references/*, or assets/*." })),

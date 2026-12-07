@@ -77,7 +77,7 @@ function themeColor(name: ThemeToken): string {
   return cssColorToMonaco(tokenValue(name)) ?? "#00000000";
 }
 
-export function createLoomMonacoThemeData(): editor.IStandaloneThemeData {
+export function createJARVISMonacoThemeData(): editor.IStandaloneThemeData {
   const value = themeColor;
   return {
     base: document.documentElement.dataset.theme === "dark" ? "vs-dark" : "vs",
@@ -119,11 +119,11 @@ export function createLoomMonacoThemeData(): editor.IStandaloneThemeData {
   };
 }
 
-export function defineLoomMonacoThemes(monaco: typeof import("monaco-editor")): void {
+export function defineJARVISMonacoThemes(monaco: typeof import("monaco-editor")): void {
   const currentTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-  monaco.editor.defineTheme(`loom-${currentTheme}`, createLoomMonacoThemeData());
+  monaco.editor.defineTheme(`Jarvis-${currentTheme}`, createJARVISMonacoThemeData());
 }
 
-export function loomMonacoThemeName(): "loom-light" | "loom-dark" {
-  return document.documentElement.dataset.theme === "dark" ? "loom-dark" : "loom-light";
+export function JarvisMonacoThemeName(): "Jarvis-light" | "Jarvis-dark" {
+  return document.documentElement.dataset.theme === "dark" ? "Jarvis-dark" : "Jarvis-light";
 }

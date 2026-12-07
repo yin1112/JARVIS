@@ -240,7 +240,7 @@ export function ExternalAgentPanel(props: ExternalAgentPanelProps) {
   return (
     <section className="flex min-h-0 flex-1 flex-col">
       {!active && (
-        <div className="mb-loom-4 flex flex-wrap items-center gap-loom-2">
+        <div className="mb-Jarvis-4 flex flex-wrap items-center gap-Jarvis-2">
           {(["claude", "codex"] as ExternalAgentTool[]).map((candidate) => (
             <button
               key={candidate}
@@ -279,8 +279,8 @@ export function ExternalAgentPanel(props: ExternalAgentPanelProps) {
         </div>
       )}
 
-      {!active && cwd && <div className="mb-loom-2 truncate text-[11.5px] text-loom-muted">{cwd}</div>}
-      {visibleMessage && <div role="alert" className="mb-loom-2 text-[11.5px] text-loom-err">{visibleMessage}</div>}
+      {!active && cwd && <div className="mb-Jarvis-2 truncate text-[11.5px] text-Jarvis-muted">{cwd}</div>}
+      {visibleMessage && <div role="alert" className="mb-Jarvis-2 text-[11.5px] text-Jarvis-err">{visibleMessage}</div>}
 
       {!active ? (
         <div className="activity-empty large">从左侧选择一个会话，或使用上方启动新会话。</div>
@@ -291,12 +291,12 @@ export function ExternalAgentPanel(props: ExternalAgentPanelProps) {
           overlays={
             <>
               {pendingPermission && pendingPermission.type === "permission" && (
-                <div className="mx-loom-4 mb-loom-3 rounded-loom-md border border-loom-warn/40 bg-loom-warn/5 p-loom-3">
+                <div className="mx-Jarvis-4 mb-Jarvis-3 rounded-Jarvis-md border border-Jarvis-warn/40 bg-Jarvis-warn/5 p-Jarvis-3">
                   <strong className="text-[12.5px]">{pendingPermission.title}</strong>
                   {pendingPermission.detail && (
-                    <div className="mt-1 text-[11.5px] text-loom-muted">{pendingPermission.detail}</div>
+                    <div className="mt-1 text-[11.5px] text-Jarvis-muted">{pendingPermission.detail}</div>
                   )}
-                  <div className="mt-loom-2 flex flex-wrap gap-loom-2">
+                  <div className="mt-Jarvis-2 flex flex-wrap gap-Jarvis-2">
                     {pendingPermission.options.map((option) => (
                       <button
                         key={option.id}
@@ -352,7 +352,7 @@ export function ExternalAgentPanel(props: ExternalAgentPanelProps) {
               }
               telemetryLine={
                 active.capabilities.modelSwitch === "next_turn" && nextTurnHintBySession[active.id] ? (
-                  <div className="px-loom-1 text-[11px] text-loom-muted">{t("composer.modelNextTurnHint")}</div>
+                  <div className="px-Jarvis-1 text-[11px] text-Jarvis-muted">{t("composer.modelNextTurnHint")}</div>
                 ) : undefined
               }
               onSetModel={(next) => void switchActiveModel(active, next)}
@@ -605,14 +605,14 @@ function QuestionCard({
 }) {
   const [answers, setAnswers] = useState<Record<string, string[]>>({});
   return (
-    <div className="mx-loom-4 mb-loom-3 rounded-loom-md border border-loom-accent/40 bg-loom-accent/5 p-loom-3">
+    <div className="mx-Jarvis-4 mb-Jarvis-3 rounded-Jarvis-md border border-Jarvis-accent/40 bg-Jarvis-accent/5 p-Jarvis-3">
       {questions.map((question) => (
-        <div key={question.id} className="mb-loom-2">
+        <div key={question.id} className="mb-Jarvis-2">
           <strong className="text-[12.5px]">{question.header || question.question}</strong>
           {question.header && question.question !== question.header && (
-            <div className="text-[11.5px] text-loom-muted">{question.question}</div>
+            <div className="text-[11.5px] text-Jarvis-muted">{question.question}</div>
           )}
-          <div className="mt-loom-1 flex flex-wrap gap-loom-2">
+          <div className="mt-Jarvis-1 flex flex-wrap gap-Jarvis-2">
             {question.options?.length ? (
               question.options.map((option) => (
                 <button

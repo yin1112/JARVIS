@@ -70,7 +70,7 @@ export const SETTINGS_NAV_GROUPS: SettingsSectionGroup[] = [
 
 export const SETTINGS_SECTIONS = SETTINGS_NAV_GROUPS.flatMap((group) => group.sections);
 export const DEFAULT_SETTINGS_SECTION: SettingsSectionId = "models";
-export const SETTINGS_SECTION_STORAGE_KEY = "loom:settings:section";
+export const SETTINGS_SECTION_STORAGE_KEY = "Jarvis:settings:section";
 
 export function isSettingsSection(value: string | null | undefined): value is SettingsSectionId {
   return SETTINGS_SECTIONS.some((section) => section.id === value);

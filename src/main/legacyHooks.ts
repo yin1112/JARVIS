@@ -2,8 +2,8 @@ import { existsSync, readFileSync, writeFileSync } from "fs";
 import { join } from "path";
 
 // 旧「活动流」集成会往 ~/.claude/settings.json 写 http hooks。该链路已移除，
-// 启动时把带 Loom 标记的条目摘掉，避免 Claude Code 继续 POST 到不存在的端口。
-const LOOM_MARK = "loom-agent-activity-stream";
+// 启动时把带 JARVIS 标记的条目摘掉，避免 Claude Code 继续 POST 到不存在的端口。
+const JARVIS_MARK = "Jarvis-agent-activity-stream";
 
 type Loose = Record<string, unknown>;
 
@@ -11,12 +11,12 @@ function isObject(value: unknown): value is Loose {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
-function isLoomHook(value: unknown): boolean {
-  return isObject(value) && isObject(value.headers) && value.headers["X-Loom"] === LOOM_MARK;
+function isJARVISHook(value: unknown): boolean {
+  return isObject(value) && isObject(value.headers) && value.headers["X-JARVIS"] === JARVIS_MARK;
 }
 
-/** 原地不可变地返回清理后的 settings；没有 Loom 条目时返回同一个对象。 */
-export function stripLoomClaudeHooks(settings: Loose): Loose {
+/** 原地不可变地返回清理后的 settings；没有 JARVIS 条目时返回同一个对象。 */
+export function stripJARVISClaudeHooks(settings: Loose): Loose {
   if (!isObject(settings.hooks)) return settings;
   let changed = false;
   const hooks: Loose = { ...settings.hooks };
@@ -24,12 +24,12 @@ export function stripLoomClaudeHooks(settings: Loose): Loose {
     if (!Array.isArray(entries)) continue;
     const kept: unknown[] = [];
     for (const entry of entries) {
-      if (isLoomHook(entry)) {
+      if (isJARVISHook(entry)) {
         changed = true;
         continue;
       }
       if (isObject(entry) && Array.isArray(entry.hooks)) {
-        const remaining = entry.hooks.filter((hook) => !isLoomHook(hook));
+        const remaining = entry.hooks.filter((hook) => !isJARVISHook(hook));
         if (remaining.length !== entry.hooks.length) {
           changed = true;
           if (remaining.length) kept.push({ ...entry, hooks: remaining });
@@ -52,7 +52,7 @@ export function cleanupLegacyHooks(homeDir: string, migrationDir?: string): void
     if (existsSync(file)) {
       const settings: unknown = JSON.parse(readFileSync(file, "utf8"));
       if (!isObject(settings)) return;
-      const next = stripLoomClaudeHooks(settings);
+      const next = stripJARVISClaudeHooks(settings);
       if (next !== settings) writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`);
     }
     if (marker) writeFileSync(marker, "completed\n", { flag: "wx" });

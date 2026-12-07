@@ -1,13 +1,13 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { CanvasNodeModel } from "../core/graph";
-import type { SkillCatalog, SkillCatalogItem, SkillDiagnostic, LoomSkillEvent, SkillEventAction, SkillSnapshot, EffectiveSkillState } from "./types";
+import type { SkillCatalog, SkillCatalogItem, SkillDiagnostic, JARVISSkillEvent, SkillEventAction, SkillSnapshot, EffectiveSkillState } from "./types";
 import { skillSnapshot } from "./catalog";
 
-export const SKILL_EVENT_CUSTOM_TYPE = "loom.skill-event";
+export const SKILL_EVENT_CUSTOM_TYPE = "Jarvis.skill-event";
 
-export function isSkillEventMessage(msg: AgentMessage): msg is LoomSkillEvent & AgentMessage {
+export function isSkillEventMessage(msg: AgentMessage): msg is JARVISSkillEvent & AgentMessage {
   const anyMsg = msg as any;
-  return anyMsg?.role === "loomSkillEvent" && anyMsg?.customType === SKILL_EVENT_CUSTOM_TYPE && typeof anyMsg.eventId === "string";
+  return anyMsg?.role === "JarvisSkillEvent" && anyMsg?.customType === SKILL_EVENT_CUSTOM_TYPE && typeof anyMsg.eventId === "string";
 }
 
 export function createSkillEvent(input: {
@@ -15,10 +15,10 @@ export function createSkillEvent(input: {
   action: SkillEventAction;
   skill: SkillCatalogItem | SkillSnapshot;
   timestamp: number;
-}): LoomSkillEvent {
+}): JARVISSkillEvent {
   const skill = "sourcePath" in input.skill ? input.skill : skillSnapshot(input.skill);
   return {
-    role: "loomSkillEvent",
+    role: "JarvisSkillEvent",
     customType: SKILL_EVENT_CUSTOM_TYPE,
     eventId: input.eventId,
     action: input.action,

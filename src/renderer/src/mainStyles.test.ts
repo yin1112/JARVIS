@@ -25,22 +25,22 @@ describe("renderer stylesheet entrypoint", () => {
 });
 
 describe("Tailwind semantic theme", () => {
-  it("maps the Loom semantic token families without literal color values", () => {
+  it("maps the JARVIS semantic token families without literal color values", () => {
     const source = readFileSync(resolve(__dirname, "tailwind.css"), "utf8");
 
     for (const token of [
-      "--color-loom-bg",
-      "--color-loom-surface",
-      "--color-loom-text",
-      "--color-loom-accent",
-      "--color-loom-warn",
-      "--color-loom-code-bg",
-      "--font-loom-ui",
-      "--font-loom-mono",
-      "--radius-loom-lg",
-      "--shadow-loom-float",
-      "--spacing-loom-1",
-      "--ease-loom",
+      "--color-Jarvis-bg",
+      "--color-Jarvis-surface",
+      "--color-Jarvis-text",
+      "--color-Jarvis-accent",
+      "--color-Jarvis-warn",
+      "--color-Jarvis-code-bg",
+      "--font-Jarvis-ui",
+      "--font-Jarvis-mono",
+      "--radius-Jarvis-lg",
+      "--shadow-Jarvis-float",
+      "--spacing-Jarvis-1",
+      "--ease-Jarvis",
     ]) {
       expect(source).toContain(token);
     }

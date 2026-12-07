@@ -8,7 +8,7 @@ import { registerCanvas } from "./canvas";
 import { registerExternalAgents } from "./externalAgents/ipc";
 import { cleanupLegacyHooks } from "./legacyHooks";
 import { accessSources, keyStorageKind, resolveModelConfig } from "./settings";
-import { addProviderModelConfig, deleteProviderConfig, deleteProviderModelConfig, ensureLoomAgentDefaults, writeGlobalDefaultModel } from "./modelConfig/files";
+import { addProviderModelConfig, deleteProviderConfig, deleteProviderModelConfig, ensureJARVISAgentDefaults, writeGlobalDefaultModel } from "./modelConfig/files";
 import { modelsJsonPath } from "./modelConfig/paths";
 import { createJsonCredentialStore } from "./modelConfig/credentialStore";
 import { ModelRegistry } from "./modelConfig/registry";
@@ -151,7 +151,7 @@ function registerIpc() {
   });
 
   ipcMain.handle("settings:openModelsJson", async () => {
-    const result = ensureLoomAgentDefaults({ homeDir: app.getPath("home"), legacyApiKeyPresent: Boolean(store.getApiKeyEnc()) });
+    const result = ensureJARVISAgentDefaults({ homeDir: app.getPath("home"), legacyApiKeyPresent: Boolean(store.getApiKeyEnc()) });
     const filePath = modelsJsonPath(app.getPath("home"));
     if (!existsSync(filePath)) writeFileSync(filePath, '{\n  "providers": {}\n}\n', "utf-8");
     const error = await shell.openPath(filePath);
@@ -536,7 +536,7 @@ app.whenReady().then(async () => {
     extractor: createRuntimeMemoryExtractor({ loadRegistry: () => ModelRegistry.load(), network }),
   });
   void memory.initialize();
-  ensureLoomAgentDefaults({ homeDir: app.getPath("home"), legacyApiKeyPresent: Boolean(store.getApiKeyEnc()) });
+  ensureJARVISAgentDefaults({ homeDir: app.getPath("home"), legacyApiKeyPresent: Boolean(store.getApiKeyEnc()) });
   applyThemeSource();
   fileArtifacts = new FileArtifactRegistry();
   canvas = registerCanvas({ getWin: () => win, store, network, userDataDir: app.getPath("userData"), homeDir: app.getPath("home"), memory, fileArtifacts, getLocale: () => menuLocale });

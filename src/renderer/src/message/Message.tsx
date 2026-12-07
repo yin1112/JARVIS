@@ -333,13 +333,13 @@ export const Message = memo(function Message({
     action ??= artifact?.project && (artifact.kind === "text" || artifact.kind === "image") ? "preview" : "open";
     try {
       const api = window.api?.artifacts;
-      if (!api) throw new Error("文件打开服务不可用，请重新启动 Loom。");
+      if (!api) throw new Error("文件打开服务不可用，请重新启动 JARVIS。");
       const result = await api.action({ id, action });
       if (!result.ok) setArtifactError(result.message || "无法打开文件。");
       else {
         setArtifactError(null);
         if (action === "preview" && result.preview) {
-          window.dispatchEvent(new CustomEvent("loom:preview-file", { detail: result.preview }));
+          window.dispatchEvent(new CustomEvent("Jarvis:preview-file", { detail: result.preview }));
         }
       }
     } catch (error) {

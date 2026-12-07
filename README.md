@@ -50,8 +50,8 @@ JARVIS treats “what enters the next request” as a first-class capability ins
 
 JARVIS supports both global and project-scoped MCP configuration:
 
-- Global configuration lives at `~/.loom/mcp.json` and is available across projects.
-- The active project configuration lives at `<project-root>/.loom/mcp.json` and is loaded only for a registered project context.
+- Global configuration lives at `~/.Jarvis/mcp.json` and is available across projects.
+- The active project configuration lives at `<project-root>/.Jarvis/mcp.json` and is loaded only for a registered project context.
 - A project file is created only on the first valid project-scoped save; project entries do not inherit global transports, environment values, or credential references.
 - A same-id project entry shadows the global server for that project, while global deny rules, stricter approval policies, and a global disabled state remain effective.
 - Local stdio servers require consent per scope; consent stays in user-local state and is never written to the project file. Use environment, JARVIS Secret, or OAuth references instead of raw tokens in configuration files.
@@ -148,7 +148,7 @@ prototype/      Canvas visual prototype
 
 ## Repository Identity
 
-The project and repository are now named **JARVIS**. This repository is maintained independently and does not track the former Loom fork/upstream. Existing `.loom` data and configuration paths remain unchanged for backward compatibility.
+The project and repository are now named **JARVIS**. This repository is maintained independently and does not track the former JARVIS fork/upstream. Existing `.Jarvis` data and configuration paths remain unchanged for backward compatibility.
 
 ## Project Status
 

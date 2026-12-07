@@ -1,4 +1,4 @@
-export const I18N_STORAGE_KEY = "loom:locale";
+export const I18N_STORAGE_KEY = "Jarvis:locale";
 
 export type Locale = "zh-CN" | "en";
 

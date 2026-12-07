@@ -118,7 +118,7 @@ describe("Sidebar project session navigation", () => {
     expect(screen.queryByTestId("node-running-node-b")).toBeNull();
   });
 
-  it("renders the Loom brand icon in the sidebar header", () => {
+  it("renders the JARVIS brand icon in the sidebar header", () => {
     render(
       <Sidebar
         activeSurface="project"
@@ -480,8 +480,8 @@ describe("Sidebar project session navigation", () => {
   });
 
   it("restores independent project/session expansion state and keeps the tree in its scroll region", async () => {
-    localStorage.setItem("loom:sidebar:expanded-projects", JSON.stringify(["project-1", "deleted-project"]));
-    localStorage.setItem("loom:sidebar:expanded-sessions", JSON.stringify(["session-1", "deleted-session"]));
+    localStorage.setItem("Jarvis:sidebar:expanded-projects", JSON.stringify(["project-1", "deleted-project"]));
+    localStorage.setItem("Jarvis:sidebar:expanded-sessions", JSON.stringify(["session-1", "deleted-session"]));
     window.api = {
       platform: "darwin",
       canvas: {
@@ -520,8 +520,8 @@ describe("Sidebar project session navigation", () => {
     expect(screen.getByTestId("project-tree-scroll")).toBeTruthy();
     await waitFor(() => expect(screen.getByText("起点")).toBeTruthy());
     await waitFor(() => {
-      expect(JSON.parse(localStorage.getItem("loom:sidebar:expanded-projects") ?? "[]")).toEqual(["project-1"]);
-      expect(JSON.parse(localStorage.getItem("loom:sidebar:expanded-sessions") ?? "[]")).toEqual(["session-1"]);
+      expect(JSON.parse(localStorage.getItem("Jarvis:sidebar:expanded-projects") ?? "[]")).toEqual(["project-1"]);
+      expect(JSON.parse(localStorage.getItem("Jarvis:sidebar:expanded-sessions") ?? "[]")).toEqual(["session-1"]);
     });
   });
 });

@@ -37,7 +37,7 @@ const harness = vi.hoisted(() => {
           nativeSessionId: input.resume ?? `${tool}-native`,
           cwd: input.cwd,
           ...(input.title ? { title: input.title } : {}),
-          source: input.source ?? "loom",
+          source: input.source ?? "Jarvis",
           projectCwd: input.projectCwd ?? input.cwd,
           status: "ready",
           createdAt: 1,

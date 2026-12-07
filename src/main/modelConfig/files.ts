@@ -1,11 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { globalSettingsPath, loomAgentDir, modelsJsonPath } from "./paths";
+import { globalSettingsPath, JarvisAgentDir, modelsJsonPath } from "./paths";
 import type { ModelDiagnostic } from "./types";
 import type { ModelRef } from "./types";
 import type { ThinkingLevel } from "./thinkingLevels";
 
-export interface EnsureLoomAgentDefaultsOptions {
+export interface EnsureJARVISAgentDefaultsOptions {
   homeDir?: string;
   legacyApiKeyPresent?: boolean;
 }
@@ -25,9 +25,9 @@ export interface AddProviderModelConfigInput {
   modelFromProvider?: boolean;
 }
 
-export function ensureLoomAgentDefaults(options: EnsureLoomAgentDefaultsOptions = {}) {
+export function ensureJARVISAgentDefaults(options: EnsureJARVISAgentDefaultsOptions = {}) {
   const homeDir = options.homeDir ?? homedir();
-  const dir = loomAgentDir(homeDir);
+  const dir = JarvisAgentDir(homeDir);
   const settingsPath = globalSettingsPath(homeDir);
   const diagnostics: ModelDiagnostic[] = [];
 
@@ -50,7 +50,7 @@ export function ensureLoomAgentDefaults(options: EnsureLoomAgentDefaultsOptions 
   if (options.legacyApiKeyPresent) {
     diagnostics.push({
       code: "legacy-key-not-migrated",
-      message: "A legacy application-store API key exists. Move credentials to ~/.loom/agent/models.json.",
+      message: "A legacy application-store API key exists. Move credentials to ~/.Jarvis/agent/models.json.",
     });
   }
 
@@ -82,7 +82,7 @@ function objectValue(value: unknown): Record<string, unknown> {
 }
 
 export function writeGlobalDefaultModel(homeDir: string, model: ModelRef, thinkingLevel?: ThinkingLevel) {
-  ensureLoomAgentDefaults({ homeDir });
+  ensureJARVISAgentDefaults({ homeDir });
   const settingsPath = globalSettingsPath(homeDir);
   const current = readSettingsObject(settingsPath);
   const defaults =
@@ -96,7 +96,7 @@ export function writeGlobalDefaultModel(homeDir: string, model: ModelRef, thinki
 }
 
 export function addProviderModelConfig(homeDir: string, input: AddProviderModelConfigInput) {
-  ensureLoomAgentDefaults({ homeDir });
+  ensureJARVISAgentDefaults({ homeDir });
   const filePath = modelsJsonPath(homeDir);
   const current = readJsonObject(filePath);
   const providers = objectValue(current.providers);
@@ -128,7 +128,7 @@ export function addProviderModelConfig(homeDir: string, input: AddProviderModelC
 }
 
 export function deleteProviderModelConfig(homeDir: string, input: ModelRef) {
-  ensureLoomAgentDefaults({ homeDir });
+  ensureJARVISAgentDefaults({ homeDir });
   const filePath = modelsJsonPath(homeDir);
   const current = readJsonObject(filePath);
   const providers = objectValue(current.providers);
@@ -147,7 +147,7 @@ export function deleteProviderModelConfig(homeDir: string, input: ModelRef) {
 }
 
 export function deleteProviderConfig(homeDir: string, providerId: string) {
-  ensureLoomAgentDefaults({ homeDir });
+  ensureJARVISAgentDefaults({ homeDir });
   const filePath = modelsJsonPath(homeDir);
   const current = readJsonObject(filePath);
   const providers = objectValue(current.providers);

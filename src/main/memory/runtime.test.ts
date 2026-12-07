@@ -7,7 +7,7 @@ import { createMemoryRuntime } from "./runtime";
 
 describe("memory runtime gates", () => {
   it("does not schedule the extractor when background extraction is off", async () => {
-    const home = await mkdtemp(join(tmpdir(), "loom-runtime-"));
+    const home = await mkdtemp(join(tmpdir(), "Jarvis-runtime-"));
     const settings = { enabled: true, backgroundExtraction: false, autoDream: false, rootDir: undefined };
     let calls = 0;
     const runtime = createMemoryRuntime({
@@ -23,7 +23,7 @@ describe("memory runtime gates", () => {
   });
 
   it("keeps explicit remember and forget commands deterministic", async () => {
-    const home = await mkdtemp(join(tmpdir(), "loom-runtime-"));
+    const home = await mkdtemp(join(tmpdir(), "Jarvis-runtime-"));
     const settings = { enabled: true, backgroundExtraction: false, autoDream: false, rootDir: undefined };
     const runtime = createMemoryRuntime({ homeDir: home, settings: () => settings });
     const remembered = await runtime.handleCommand("/remember user Neo is the user", { sessionId: "s1", nodeId: "n1" });
@@ -33,7 +33,7 @@ describe("memory runtime gates", () => {
   });
 
   it("keeps AutoDream independently available when extraction is off", async () => {
-    const home = await mkdtemp(join(tmpdir(), "loom-runtime-"));
+    const home = await mkdtemp(join(tmpdir(), "Jarvis-runtime-"));
     const settings = { enabled: true, backgroundExtraction: false, autoDream: true, rootDir: undefined };
     const runtime = createMemoryRuntime({ homeDir: home, settings: () => settings });
     await runtime.store.writeOperationalState({ version: 1, newSessions: AUTODREAM_MIN_SESSIONS });

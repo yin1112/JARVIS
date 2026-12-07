@@ -328,8 +328,8 @@ describe("ChatView turn and approval controls", () => {
   });
 
   it("keeps pending selection notes isolated per node", () => {
-    localStorage.setItem("loom:selection-notes:node-a", JSON.stringify([{ id: "a", text: "A", annotation: "" }]));
-    localStorage.setItem("loom:selection-notes:node-b", JSON.stringify([{ id: "b", text: "B", annotation: "" }]));
+    localStorage.setItem("Jarvis:selection-notes:node-a", JSON.stringify([{ id: "a", text: "A", annotation: "" }]));
+    localStorage.setItem("Jarvis:selection-notes:node-b", JSON.stringify([{ id: "b", text: "B", annotation: "" }]));
     const props = {
       initialMessages: [], hasFrozenContext: false, onBranch: vi.fn(), onExpandCanvas: vi.fn(), noKey: false, goSettings: vi.fn(),
     };

@@ -5,10 +5,10 @@ export const PROJECT_AGENTS_TEMPLATE = `# Project Agent Instructions
 
 This file contains project-level instructions for agents working in this directory.
 
-## Loom
+## JARVIS
 
-- Project settings: \`.loom/settings.json\`
-- Project skills: \`.loom/skills/\`
+- Project settings: \`.Jarvis/settings.json\`
+- Project skills: \`.Jarvis/skills/\`
 
 Add project-specific instructions below.
 `;
@@ -67,25 +67,25 @@ function validateRootPlan(sourceRoots: readonly string[]): void {
   for (const root of sourceRoots) {
     validateSourceRoot(root);
     validateFilePath(join(root, "AGENTS.md"));
-    validateDirectoryPath(join(root, ".loom"));
+    validateDirectoryPath(join(root, ".Jarvis"));
 
-    const loom = join(root, ".loom");
-    validateFilePath(join(loom, "settings.json"));
-    validateDirectoryPath(join(loom, "skills"));
+    const Jarvis = join(root, ".Jarvis");
+    validateFilePath(join(Jarvis, "settings.json"));
+    validateDirectoryPath(join(Jarvis, "skills"));
   }
 }
 
 function initializeRoot(root: string): void {
   createFileIfMissing(join(root, "AGENTS.md"), PROJECT_AGENTS_TEMPLATE);
 
-  const loom = join(root, ".loom");
-  mkdirSync(loom, { recursive: true });
-  createFileIfMissing(join(loom, "settings.json"), PROJECT_SETTINGS_TEMPLATE);
-  mkdirSync(join(loom, "skills"), { recursive: true });
+  const Jarvis = join(root, ".Jarvis");
+  mkdirSync(Jarvis, { recursive: true });
+  createFileIfMissing(join(Jarvis, "settings.json"), PROJECT_SETTINGS_TEMPLATE);
+  mkdirSync(join(Jarvis, "skills"), { recursive: true });
 }
 
 /**
- * Initializes only the project-local files owned by Loom.
+ * Initializes only the project-local files owned by JARVIS.
  *
  * The caller is responsible for invoking this before persisting the Project.
  * Existing user files are intentionally treated as immutable input.

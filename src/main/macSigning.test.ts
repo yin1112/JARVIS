@@ -21,7 +21,7 @@ describe("mac signing bridge", () => {
 
   it("keeps the builder-provided fingerprint when a packager is supplied", async () => {
     const options = {
-      app: "/tmp/Loom.app",
+      app: "/tmp/JARVIS.app",
       identity: "B4654BB66B02D883649285995A7B9219353D5F4D",
       identityValidation: false,
     };

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import { createCompactionService } from "./compactionService";
-import { createLoomContextCheckpoint } from "../core/messages";
-import { syntheticAttachmentTokenDiagnostic, type LoomContextAttachmentCandidate } from "../core/attachments";
+import { createJARVISContextCheckpoint } from "../core/messages";
+import { syntheticAttachmentTokenDiagnostic, type JARVISContextAttachmentCandidate } from "../core/attachments";
 
 const user = (text: string): AgentMessage => ({ role: "user", content: text, timestamp: 0 }) as AgentMessage;
 const assistant = (text: string): AgentMessage => ({ role: "assistant", content: text, timestamp: 0 }) as unknown as AgentMessage;
@@ -70,7 +70,7 @@ describe("CompactionService", () => {
     expect(result.ok).toBe(true);
     const checkpoint = result.ok ? result.checkpoint : undefined;
     expect(checkpoint).toMatchObject({
-      role: "loomContextCheckpoint",
+      role: "JarvisContextCheckpoint",
       id: "cp-1",
       reason: "threshold",
       summary: "## Goal\nKeep context bounded.",
@@ -81,13 +81,13 @@ describe("CompactionService", () => {
     expect(checkpoint?.diagnostics.before.tokens).toBeGreaterThan(0);
     expect(checkpoint?.diagnostics.before.tokens).not.toBe(4);
     expect(checkpoint?.diagnostics.after.tokens).not.toBe(3);
-    expect(appendMessages).toHaveBeenCalledWith("n1", [expect.objectContaining({ id: "cp-1", role: "loomContextCheckpoint" })]);
+    expect(appendMessages).toHaveBeenCalledWith("n1", [expect.objectContaining({ id: "cp-1", role: "JarvisContextCheckpoint" })]);
     expect(syncEngine).toHaveBeenCalledWith("n1");
   });
 
   it("plans and persists bounded attachments only after summary succeeds", async () => {
     const appendMessages = vi.fn();
-    const candidate: LoomContextAttachmentCandidate = {
+    const candidate: JARVISContextAttachmentCandidate = {
       version: 1, kind: "file-context", id: "file:src/app.ts", source: { identity: "file:src/app.ts", path: "src/app.ts" },
       text: "file context", tokens: { tokens: 2, exact: false }, priority: 1,
     };
@@ -126,7 +126,7 @@ describe("CompactionService", () => {
   });
 
   it("uses the dedicated attachment allowance instead of the node-local tail budget", async () => {
-    const candidate: LoomContextAttachmentCandidate = {
+    const candidate: JARVISContextAttachmentCandidate = {
       version: 1, kind: "file-context", id: "file:src/app.ts", source: { identity: "file:src/app.ts" }, text: "file", tokens: { tokens: 2, exact: false }, priority: 1,
     };
     const service = createCompactionService({
@@ -194,7 +194,7 @@ describe("CompactionService", () => {
 
   it("summarizes only the newly displaced tail plus the previous checkpoint", async () => {
     const summarize = vi.fn(async () => ({ summary: "merged" }));
-    const previous = createLoomContextCheckpoint({
+    const previous = createJARVISContextCheckpoint({
       id: "cp-old", nodeId: "n1", createdAt: 1, reason: "threshold", summary: "old summary",
       coverage: { fromSeq: 0, toSeq: 8 }, retainedTail: { fromSeq: 10, toSeq: 13 },
       diagnostics: { before: { tokens: 100, exact: false }, after: { tokens: 20, exact: false } },

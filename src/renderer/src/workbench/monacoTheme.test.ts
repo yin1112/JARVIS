@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it } from "vitest";
-import { createLoomMonacoThemeData, cssColorToMonaco } from "./monacoTheme";
+import { createJARVISMonacoThemeData, cssColorToMonaco } from "./monacoTheme";
 
-describe("Loom Monaco theme", () => {
+describe("JARVIS Monaco theme", () => {
   afterEach(() => {
     document.documentElement.removeAttribute("data-theme");
     document.documentElement.style.removeProperty("--code-selection");
@@ -20,7 +20,7 @@ describe("Loom Monaco theme", () => {
     document.documentElement.style.setProperty("--code-selection", "rgba(1, 105, 204, 0.16)");
     document.documentElement.style.setProperty("--code-text", "#24292f");
 
-    const theme = createLoomMonacoThemeData();
+    const theme = createJARVISMonacoThemeData();
 
     expect(theme.inherit).toBe(true);
     expect(theme.colors?.["editor.selectionBackground"]).toBe("#0169cc29");

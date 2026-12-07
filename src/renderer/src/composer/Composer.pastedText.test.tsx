@@ -92,7 +92,7 @@ describe("Composer pasted text", () => {
 
   it("restores per-node cards even when the parent changes its draft in an effect", () => {
     const saved = insertTextFragment({ text: "instructions", fragments: [] }, 0, 0, source, "saved");
-    localStorage.setItem("loom:pasted-draft:second", JSON.stringify({ version: 1, ...saved }));
+    localStorage.setItem("Jarvis:pasted-draft:second", JSON.stringify({ version: 1, ...saved }));
     const { rerender } = render(<Harness nodeId="first" initialValue="first draft" />);
     rerender(<Harness nodeId="second" initialValue={fullDraft(saved)} />);
     expect((screen.getByPlaceholderText("Ask") as HTMLTextAreaElement).value).toBe("instructions");

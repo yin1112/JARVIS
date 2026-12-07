@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { editVisibleDraft, fullDraft, insertTextFragment, restorePastedDraft, type PastedDraft } from "./pastedDraft";
 
-const storageKey = (nodeId: string) => `loom:pasted-draft:${nodeId}`;
+const storageKey = (nodeId: string) => `Jarvis:pasted-draft:${nodeId}`;
 
 function readDraft(nodeId: string, value: string): PastedDraft {
   try { return restorePastedDraft(value, JSON.parse(localStorage.getItem(storageKey(nodeId)) ?? "null")); }

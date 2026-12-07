@@ -60,7 +60,7 @@ describe("normalizeToolEvent", () => {
 });
 
 describe("createToolLifecycleHook", () => {
-  it("emits stable Loom tool events", () => {
+  it("emits stable JARVIS tool events", () => {
     const emitted: Array<{ nodeId: string; type: string; payload?: unknown }> = [];
     const sink: EventSinkPort = { emit: (nodeId, type, payload) => emitted.push({ nodeId, type, payload }) };
     const hook = createToolLifecycleHook(sink);

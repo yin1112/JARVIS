@@ -164,15 +164,15 @@ describe("Message math", () => {
 });
 
 describe("Message error", () => {
-  it("uses the shared Loom button style for retry", () => {
+  it("uses the shared JARVIS button style for retry", () => {
     const onRetry = vi.fn();
     render(<Message role="error" text="API request failed" onRetry={onRetry} />);
 
     const retry = screen.getByRole("button", { name: "重试" });
-    expect(retry.className).toContain("rounded-loom-md");
-    expect(retry.className).toContain("border-loom-border-strong");
-    expect(retry.className).toContain("bg-loom-surface");
-    expect(retry.className).toContain("text-loom-text");
+    expect(retry.className).toContain("rounded-Jarvis-md");
+    expect(retry.className).toContain("border-Jarvis-border-strong");
+    expect(retry.className).toContain("bg-Jarvis-surface");
+    expect(retry.className).toContain("text-Jarvis-text");
     expect(retry.querySelector("svg")).toBeTruthy();
 
     fireEvent.click(retry);
@@ -300,14 +300,14 @@ describe("Message edit mode", () => {
     const textarea = screen.getByRole("textbox");
     const actions = container.querySelector(".m__edit-actions");
     expect(container.querySelector(".m--editing")).toBeTruthy();
-    expect(editor?.className).toContain("rounded-loom-md");
-    expect(editor?.className).toContain("bg-loom-surface-2");
+    expect(editor?.className).toContain("rounded-Jarvis-md");
+    expect(editor?.className).toContain("bg-Jarvis-surface-2");
     expect(container.querySelector(".m__edit-label")).toBeNull();
     expect(editor?.contains(textarea)).toBe(true);
     expect(editor?.contains(actions)).toBe(true);
     expect(container.querySelector(".m__bar")).toBeNull();
-    expect(screen.getByRole("button", { name: "取消" }).className).toContain("border-loom-border-strong");
-    expect(screen.getByRole("button", { name: "重发" }).className).toContain("bg-loom-accent");
+    expect(screen.getByRole("button", { name: "取消" }).className).toContain("border-Jarvis-border-strong");
+    expect(screen.getByRole("button", { name: "重发" }).className).toContain("bg-Jarvis-accent");
   });
 
   it("resends from the documented keyboard shortcut", () => {
@@ -393,7 +393,7 @@ describe("Message file references", () => {
     expect(container.querySelectorAll(".m__artifacts")).toHaveLength(1);
     expect(container.querySelectorAll(".m__artifact")).toHaveLength(4);
     expect(screen.getByLabelText("Generated files")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Preview file in Loom" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Preview file in JARVIS" })).toBeNull();
   });
 
   it("collapses long generated file lists and expands them on demand", () => {
@@ -513,9 +513,9 @@ describe("artifact opening regressions", () => {
 
 
 it("reports an unavailable artifact bridge", async () => {
-  render(<Message role="assistant" text="[file](loom-file://artifact/artifact_12345678)" />);
+  render(<Message role="assistant" text="[file](Jarvis-file://artifact/artifact_12345678)" />);
   fireEvent.click(screen.getByRole("link", { name: "file" }));
-  expect(await screen.findByRole("status")).toHaveProperty("textContent", "文件打开服务不可用，请重新启动 Loom。");
+  expect(await screen.findByRole("status")).toHaveProperty("textContent", "文件打开服务不可用，请重新启动 JARVIS。");
 });
 
 it("opens an encoded local link with spaces and parentheses", async () => {
@@ -532,7 +532,7 @@ it.each(["text", "image"] as const)("prefers Files for project %s artifacts from
   const action = vi.fn(async () => ({ ok: true, preview: project }));
   const onPreview = vi.fn();
   window.api = { artifacts: { action } } as any;
-  window.addEventListener("loom:preview-file", onPreview);
+  window.addEventListener("Jarvis:preview-file", onPreview);
   try {
     render(<Message role="assistant" text="`HiNeo.md`" artifacts={[{ id: "artifact_12345678", name: "HiNeo.md", displayPath: "/project/HiNeo.md", kind, operation: "created", status: "available", project }]} />);
     fireEvent.click(screen.getByRole("link", { name: "HiNeo.md" }));
@@ -546,6 +546,6 @@ it.each(["text", "image"] as const)("prefers Files for project %s artifacts from
     await act(async () => undefined);
     expect(action).toHaveBeenLastCalledWith({ id: "artifact_12345678", action: "reveal" });
   } finally {
-    window.removeEventListener("loom:preview-file", onPreview);
+    window.removeEventListener("Jarvis:preview-file", onPreview);
   }
 });

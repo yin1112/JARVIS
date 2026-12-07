@@ -1,10 +1,10 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { UserMessage } from "@earendil-works/pi-ai";
 
-export type LoomContextAttachmentKind = "file-context" | "skill-context" | "tool-result-reference";
+export type JARVISContextAttachmentKind = "file-context" | "skill-context" | "tool-result-reference";
 
 /** Stable, provider-neutral source identity for a post-compaction attachment. */
-export interface LoomContextAttachmentSource {
+export interface JARVISContextAttachmentSource {
   identity: string;
   path?: string;
   version?: string;
@@ -15,17 +15,17 @@ export interface LoomContextAttachmentSource {
   hash?: string;
 }
 
-export interface LoomContextAttachment {
+export interface JARVISContextAttachment {
   version: 1;
   /** Unknown string kinds are accepted at the persistence boundary for forward compatibility. */
-  kind: LoomContextAttachmentKind | (string & {});
+  kind: JARVISContextAttachmentKind | (string & {});
   id: string;
-  source: LoomContextAttachmentSource;
+  source: JARVISContextAttachmentSource;
   text: string;
   tokens: { tokens: number; exact: boolean };
 }
 
-export interface LoomContextAttachmentCandidate extends LoomContextAttachment {
+export interface JARVISContextAttachmentCandidate extends JARVISContextAttachment {
   /** Lower values are selected first. Callers should make this recency-aware and deterministic. */
   priority: number;
 }
@@ -41,14 +41,14 @@ export interface AttachmentPlanDiagnostics {
 }
 
 export interface AttachmentPlan {
-  attachments: LoomContextAttachment[];
+  attachments: JARVISContextAttachment[];
   diagnostics: AttachmentPlanDiagnostics;
 }
 
 export interface AttachmentBudget {
   maxTokens: number;
   maxItemTokens?: number;
-  tokenCounter?: (attachment: LoomContextAttachmentCandidate) => { tokens: number; exact: boolean };
+  tokenCounter?: (attachment: JARVISContextAttachmentCandidate) => { tokens: number; exact: boolean };
 }
 
 export const DEFAULT_POST_COMPACTION_ATTACHMENT_BUDGET_TOKENS = 12_000;
@@ -67,25 +67,25 @@ export interface EffectiveSkillAttachmentInput {
   current?: unknown;
 }
 
-const SUPPORTED_KINDS = new Set<LoomContextAttachmentKind>([
+const SUPPORTED_KINDS = new Set<JARVISContextAttachmentKind>([
   "file-context",
   "skill-context",
   "tool-result-reference",
 ]);
 
-export function isSupportedAttachmentKind(kind: unknown): kind is LoomContextAttachmentKind {
-  return typeof kind === "string" && SUPPORTED_KINDS.has(kind as LoomContextAttachmentKind);
+export function isSupportedAttachmentKind(kind: unknown): kind is JARVISContextAttachmentKind {
+  return typeof kind === "string" && SUPPORTED_KINDS.has(kind as JARVISContextAttachmentKind);
 }
 
 export function planContextAttachments(
-  candidates: LoomContextAttachmentCandidate[],
+  candidates: JARVISContextAttachmentCandidate[],
   budget: AttachmentBudget,
 ): AttachmentPlan {
   const maxTokens = Math.max(0, Math.floor(budget.maxTokens));
   const maxItemTokens = budget.maxItemTokens === undefined ? Number.POSITIVE_INFINITY : Math.max(0, Math.floor(budget.maxItemTokens));
   const sorted = [...candidates].sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));
   const seen = new Set<string>();
-  const attachments: LoomContextAttachment[] = [];
+  const attachments: JARVISContextAttachment[] = [];
   const omissions: AttachmentPlanDiagnostics["omissions"] = [];
   let tokensTotal = 0;
   let exact = true;
@@ -140,7 +140,7 @@ export function planContextAttachments(
 }
 
 /** Convert persisted attachments into synthetic provider-neutral user messages. */
-export function attachmentMessages(attachments: LoomContextAttachment[], now = 0): UserMessage[] {
+export function attachmentMessages(attachments: JARVISContextAttachment[], now = 0): UserMessage[] {
   return attachments
     .filter((attachment) => isSupportedAttachmentKind(attachment.kind) && isValidAttachment(attachment))
     .map((attachment) => ({
@@ -155,7 +155,7 @@ export function attachmentMessages(attachments: LoomContextAttachment[], now = 0
     }));
 }
 
-export function syntheticAttachmentTokenDiagnostic(attachment: LoomContextAttachment): { tokens: number; exact: boolean } {
+export function syntheticAttachmentTokenDiagnostic(attachment: JARVISContextAttachment): { tokens: number; exact: boolean } {
   const message = attachmentMessages([attachment])[0];
   return {
     tokens: message ? estimateAttachmentTokens(message.content as string) : 0,
@@ -166,10 +166,10 @@ export function syntheticAttachmentTokenDiagnostic(attachment: LoomContextAttach
 export function collectProjectFileAttachmentCandidates(
   messages: AgentMessage[],
   options: { maxChars?: number } = {},
-): LoomContextAttachmentCandidate[] {
+): JARVISContextAttachmentCandidate[] {
   const maxChars = Math.max(1, Math.floor(options.maxChars ?? 7_500));
   const calls = new Map<string, { name: string; args?: Record<string, unknown> }>();
-  const out: LoomContextAttachmentCandidate[] = [];
+  const out: JARVISContextAttachmentCandidate[] = [];
   for (const message of messages) {
     const anyMessage = message as any;
     if (anyMessage?.role === "assistant" && Array.isArray(anyMessage.toolCalls)) {
@@ -203,7 +203,7 @@ export function collectProjectFileAttachmentCandidates(
   return out;
 }
 
-export function collectSkillAttachmentCandidates(skills: EffectiveSkillAttachmentInput[]): LoomContextAttachmentCandidate[] {
+export function collectSkillAttachmentCandidates(skills: EffectiveSkillAttachmentInput[]): JARVISContextAttachmentCandidate[] {
   return skills.map((skill, index) => {
     const diagnostics = skill.diagnostics?.map((item) => `${item.code}: ${item.message}`).join("; ");
     const text = [
@@ -228,8 +228,8 @@ export function collectSkillAttachmentCandidates(skills: EffectiveSkillAttachmen
 export function collectToolResultReferenceCandidates(
   messages: AgentMessage[],
   referenceFor: (message: AgentMessage & { role: "toolResult" }) => string | undefined,
-): LoomContextAttachmentCandidate[] {
-  const out: LoomContextAttachmentCandidate[] = [];
+): JARVISContextAttachmentCandidate[] {
+  const out: JARVISContextAttachmentCandidate[] = [];
   for (let index = 0; index < messages.length; index += 1) {
     const message = messages[index] as any;
     if (message?.role !== "toolResult" || typeof message.toolCallId !== "string" || typeof message.toolName !== "string") continue;
@@ -250,9 +250,9 @@ export function collectToolResultReferenceCandidates(
 }
 
 export function filterAttachmentsCoveredByMessages(
-  attachments: LoomContextAttachment[],
+  attachments: JARVISContextAttachment[],
   messages: AgentMessage[],
-): LoomContextAttachment[] {
+): JARVISContextAttachment[] {
   const toolCallIds = new Set<string>();
   const paths = new Set<string>();
   for (const message of messages) {
@@ -271,7 +271,7 @@ export function filterAttachmentsCoveredByMessages(
   });
 }
 
-function isValidCandidate(candidate: LoomContextAttachmentCandidate): boolean {
+function isValidCandidate(candidate: JARVISContextAttachmentCandidate): boolean {
   return isValidAttachment(candidate) && Number.isFinite(candidate.priority);
 }
 
@@ -283,14 +283,14 @@ function isValidTokenDiagnostic(value: unknown): value is { tokens: number; exac
   );
 }
 
-function isValidAttachment(attachment: LoomContextAttachment): boolean {
+function isValidAttachment(attachment: JARVISContextAttachment): boolean {
   return attachment.version === 1 && typeof attachment.id === "string" && attachment.id.length > 0 &&
     typeof attachment.kind === "string" && typeof attachment.text === "string" &&
     Boolean(attachment.source && typeof attachment.source.identity === "string" && attachment.source.identity.length > 0) &&
     Boolean(attachment.tokens && Number.isFinite(attachment.tokens.tokens) && attachment.tokens.tokens >= 0 && typeof attachment.tokens.exact === "boolean");
 }
 
-function formatSource(source: LoomContextAttachmentSource): string {
+function formatSource(source: JARVISContextAttachmentSource): string {
   return [source.path, source.sourcePath, source.version, source.toolName, source.toolCallId, source.skillId, source.hash]
     .filter((part): part is string => Boolean(part))
     .join(" | ") || source.identity;

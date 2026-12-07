@@ -76,7 +76,7 @@ function toExternalAgentSession(row: ExternalAgentSessionRow): ExternalAgentSess
     cwd: row.cwd,
     ...(row.model ? { model: row.model } : {}),
     ...(row.title ? { title: row.title } : {}),
-    source: row.source === "history" ? "history" : "loom",
+    source: row.source === "history" ? "history" : "Jarvis",
     projectCwd: row.project_cwd || row.cwd,
     status: row.status as ExternalAgentSessionRecord["status"],
     createdAt: row.created_at,
@@ -917,5 +917,5 @@ export class SqliteStore implements Store {
 }
 
 export function dbPath(userDataDir: string): string {
-  return join(userDataDir, "loom.db");
+  return join(userDataDir, "Jarvis.db");
 }

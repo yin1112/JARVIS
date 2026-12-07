@@ -24,13 +24,13 @@ describe("Models.dev catalog cache", () => {
   });
 
   it("returns empty for a missing cache", async () => {
-    const home = await mkdtemp(join(tmpdir(), "loom-catalog-cache-"));
+    const home = await mkdtemp(join(tmpdir(), "Jarvis-catalog-cache-"));
     tempDirs.push(home);
     expect(readCatalogCache(join(home, "catalog", "models-dev.json"))).toEqual({});
   });
 
   it("writes and reads a valid snapshot", async () => {
-    const home = await mkdtemp(join(tmpdir(), "loom-catalog-cache-"));
+    const home = await mkdtemp(join(tmpdir(), "Jarvis-catalog-cache-"));
     tempDirs.push(home);
     const filePath = join(home, "catalog", "models-dev.json");
     writeCatalogCache(filePath, snapshot());
@@ -40,7 +40,7 @@ describe("Models.dev catalog cache", () => {
   });
 
   it("rejects malformed and unsupported cache data", async () => {
-    const home = await mkdtemp(join(tmpdir(), "loom-catalog-cache-"));
+    const home = await mkdtemp(join(tmpdir(), "Jarvis-catalog-cache-"));
     tempDirs.push(home);
     const filePath = join(home, "catalog", "models-dev.json");
     writeCatalogCache(filePath, snapshot());

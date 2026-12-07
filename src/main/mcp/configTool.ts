@@ -29,7 +29,7 @@ export function createMcpConfigTool(options: McpConfigToolOptions): AgentTool<{ 
   return {
     name: "mcp_save_config",
     label: "Save MCP configuration",
-    description: `Add or update one MCP server through Loom's validated ${options.scope === "project" ? "project" : "global"} MCP configuration store. Use secret/environment references instead of plaintext credentials. This changes the selected Loom MCP configuration and requires user approval.`,
+    description: `Add or update one MCP server through JARVIS's validated ${options.scope === "project" ? "project" : "global"} MCP configuration store. Use secret/environment references instead of plaintext credentials. This changes the selected JARVIS MCP configuration and requires user approval.`,
     parameters: Type.Object({
       config: Type.Record(Type.String(), Type.Unknown(), { description: "One MCP server configuration. It must include id, name, and a valid stdio or streamable-http transport." }),
     }),
@@ -43,7 +43,7 @@ export function createMcpConfigTool(options: McpConfigToolOptions): AgentTool<{ 
       }),
       preview: (args) => ({
         title: `Save MCP configuration: ${String(args.config.id ?? "unknown")}`,
-        description: `Loom will validate and write this server to ${options.targetPath}. Plaintext sensitive headers are rejected.`,
+        description: `JARVIS will validate and write this server to ${options.targetPath}. Plaintext sensitive headers are rejected.`,
         args: previewConfig(args.config),
       }),
     },

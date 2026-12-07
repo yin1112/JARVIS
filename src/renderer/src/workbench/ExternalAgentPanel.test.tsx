@@ -11,7 +11,7 @@ const placeholder = "随心输入…（Enter 发送，Shift+Enter 换行）";
 
 function session(id: string): ExternalAgentSessionDto {
   return {
-    id, tool: "claude", nativeSessionId: id, cwd: "/tmp", source: "loom", projectCwd: "/tmp", status: "ready",
+    id, tool: "claude", nativeSessionId: id, cwd: "/tmp", source: "Jarvis", projectCwd: "/tmp", status: "ready",
     createdAt: 1, updatedAt: 1,
     capabilities: { resume: true, fork: true, steer: true, subagents: true, usage: true, plan: true, modelSwitch: "live", images: true },
   };

@@ -1,4 +1,4 @@
-export const SIDEBAR_STORAGE_KEY = "loom:ui:sidebar-collapsed";
+export const SIDEBAR_STORAGE_KEY = "Jarvis:ui:sidebar-collapsed";
 
 export function readSidebarCollapsed(storage: Pick<Storage, "getItem">): boolean {
   try {

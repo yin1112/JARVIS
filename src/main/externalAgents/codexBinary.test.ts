@@ -26,7 +26,7 @@ function executableFiles(...files: string[]) {
 describe("findCodexBinary", () => {
   it("keeps an explicit path ahead of PATH and the Windows desktop app", async () => {
     const override = "D:\\Custom Codex\\codex.exe";
-    await expect(findCodexBinary({ platform: "win32", env: { ...windowsEnv, LOOM_CODEX_BINARY: ` ${override} ` } })).resolves.toBe(override);
+    await expect(findCodexBinary({ platform: "win32", env: { ...windowsEnv, JARVIS_CODEX_BINARY: ` ${override} ` } })).resolves.toBe(override);
     expect(io.stat).not.toHaveBeenCalled();
     expect(io.powershell).not.toHaveBeenCalled();
   });
@@ -34,8 +34,8 @@ describe("findCodexBinary", () => {
   it("resolves a configured command name on PATH without falling back to a different CLI", async () => {
     const custom = "D:\\bin\\codex-custom.exe";
     executableFiles(nativeBinary, custom, desktopBinary);
-    await expect(findCodexBinary({ platform: "win32", env: { ...windowsEnv, LOOM_CODEX_BINARY: "codex-custom" } })).resolves.toBe(custom);
-    await expect(findCodexBinary({ platform: "win32", env: { ...windowsEnv, LOOM_CODEX_BINARY: "missing" } })).resolves.toBeUndefined();
+    await expect(findCodexBinary({ platform: "win32", env: { ...windowsEnv, JARVIS_CODEX_BINARY: "codex-custom" } })).resolves.toBe(custom);
+    await expect(findCodexBinary({ platform: "win32", env: { ...windowsEnv, JARVIS_CODEX_BINARY: "missing" } })).resolves.toBeUndefined();
     expect(io.powershell).not.toHaveBeenCalled();
   });
 

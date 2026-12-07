@@ -12,7 +12,7 @@ afterEach(() => {
 
 describe("JsonStore canonical project contract", () => {
   it("normalizes loaded projects to sourceRoots", () => {
-    const dir = mkdtempSync(join(tmpdir(), "loom-json-project-"));
+    const dir = mkdtempSync(join(tmpdir(), "Jarvis-json-project-"));
     dirs.push(dir);
     const file = join(dir, "canvas-data.json");
     writeFileSync(
@@ -34,7 +34,7 @@ describe("JsonStore canonical project contract", () => {
   });
 
   it("deletes sessions for a deleted project", () => {
-    const dir = mkdtempSync(join(tmpdir(), "loom-json-cascade-"));
+    const dir = mkdtempSync(join(tmpdir(), "Jarvis-json-cascade-"));
     dirs.push(dir);
     const store = new JsonStore(join(dir, "canvas-data.json"));
     const first = store.createProject("First");

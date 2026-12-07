@@ -8,7 +8,7 @@ import { MemoryStore, defaultMemoryRoot } from "./storage";
 import type { MemoryRecord } from "./types";
 
 async function tempRoot() {
-  return mkdtemp(join(tmpdir(), "loom-memory-access-"));
+  return mkdtemp(join(tmpdir(), "Jarvis-memory-access-"));
 }
 
 function record(overrides: Partial<MemoryRecord> = {}): MemoryRecord {
@@ -128,7 +128,7 @@ describe("MemoryFileAccess", () => {
 
   it("uses platform-neutral logical roots while resolving native paths", async () => {
     const home = "/Users/neo";
-    expect(defaultMemoryRoot(home)).toBe(join(home, ".loom", "memory"));
-    expect(win32.relative("C:\\Users\\neo\\.loom\\memory", "C:\\Users\\neo\\.loom\\memory\\user\\a.md")).toBe(join("user", "a.md").replaceAll("/", "\\"));
+    expect(defaultMemoryRoot(home)).toBe(join(home, ".Jarvis", "memory"));
+    expect(win32.relative("C:\\Users\\neo\\.Jarvis\\memory", "C:\\Users\\neo\\.Jarvis\\memory\\user\\a.md")).toBe(join("user", "a.md").replaceAll("/", "\\"));
   });
 });

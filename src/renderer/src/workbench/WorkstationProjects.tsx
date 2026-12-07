@@ -10,7 +10,7 @@ import { cn } from "../ui/styles";
 import { useI18n } from "../i18n/I18nProvider";
 import { mergeProjectSessions, type ProjectSessionEntry } from "./externalAgentState";
 
-const EXPANSION_KEY = "loom:sidebar:expanded-workstation-projects";
+const EXPANSION_KEY = "Jarvis:sidebar:expanded-workstation-projects";
 const TOOL_LABEL: Record<ExternalAgentTool, string> = { claude: "Claude", codex: "Codex" };
 
 function readExpanded(): Set<string> {
@@ -134,10 +134,10 @@ export function WorkstationProjects({ ctx, onOpen }: { ctx: SurfaceCtx; onOpen: 
 
   return (
     <>
-      <div className="sb-label flex items-center px-[9px] pb-2 pt-loom-4 text-[12.5px] font-semibold text-loom-faint">
+      <div className="sb-label flex items-center px-[9px] pb-2 pt-Jarvis-4 text-[12.5px] font-semibold text-Jarvis-faint">
         项目
         <button
-          className="sb-add ml-auto grid size-5 cursor-pointer place-items-center rounded-loom-sm border-0 bg-transparent p-0 text-loom-muted hover:bg-loom-text/8 hover:text-loom-text"
+          className="sb-add ml-auto grid size-5 cursor-pointer place-items-center rounded-Jarvis-sm border-0 bg-transparent p-0 text-Jarvis-muted hover:bg-Jarvis-text/8 hover:text-Jarvis-text"
           aria-label="添加项目"
           onClick={() => void openAdd()}
         >
@@ -145,10 +145,10 @@ export function WorkstationProjects({ ctx, onOpen }: { ctx: SurfaceCtx; onOpen: 
         </button>
       </div>
 
-      {error && <div className="sb-hint px-[9px] pb-[6px] text-[11px] text-loom-err">{error}</div>}
+      {error && <div className="sb-hint px-[9px] pb-[6px] text-[11px] text-Jarvis-err">{error}</div>}
 
       {projects.length === 0 ? (
-        <div className="sb-hint px-[9px] pb-[6px] pt-[2px] text-[11px] text-loom-faint">
+        <div className="sb-hint px-[9px] pb-[6px] pt-[2px] text-[11px] text-Jarvis-faint">
           还没有工作站项目。添加一个 Claude / Codex 用过的目录。
         </div>
       ) : (
@@ -181,7 +181,7 @@ export function WorkstationProjects({ ctx, onOpen }: { ctx: SurfaceCtx; onOpen: 
                   </span>
                   <span className="min-w-0 flex-1 truncate">{project.name}</span>
                   {entries.length > 0 && (
-                    <span className="min-w-[18px] shrink-0 text-right text-[11px] tabular-nums text-loom-faint">{entries.length}</span>
+                    <span className="min-w-[18px] shrink-0 text-right text-[11px] tabular-nums text-Jarvis-faint">{entries.length}</span>
                   )}
                 </button>
               }
@@ -191,7 +191,7 @@ export function WorkstationProjects({ ctx, onOpen }: { ctx: SurfaceCtx; onOpen: 
                     <DropdownMenu.Trigger asChild>
                       <button
                         type="button"
-                        className="grid size-6 cursor-pointer place-items-center rounded-loom-sm border-0 bg-transparent p-0 text-loom-muted hover:bg-loom-text/8 hover:text-loom-text"
+                        className="grid size-6 cursor-pointer place-items-center rounded-Jarvis-sm border-0 bg-transparent p-0 text-Jarvis-muted hover:bg-Jarvis-text/8 hover:text-Jarvis-text"
                         aria-label={`${project.name} 操作`}
                       >
                         <MoreHorizontal size={14} />
@@ -217,7 +217,7 @@ export function WorkstationProjects({ ctx, onOpen }: { ctx: SurfaceCtx; onOpen: 
                   </DropdownMenu.Root>
                 </div>
                 {project.missing && (
-                  <div className="sb-hint px-[30px] pb-[4px] text-[11px] text-loom-warn">目录缺失</div>
+                  <div className="sb-hint px-[30px] pb-[4px] text-[11px] text-Jarvis-warn">目录缺失</div>
                 )}
               </>}
             >
@@ -259,9 +259,9 @@ export function WorkstationProjects({ ctx, onOpen }: { ctx: SurfaceCtx; onOpen: 
                       </span>
                     </button>
                   ))}
-                  {loadingHistory && <div className="sb-hint px-[30px] py-[4px] text-[11px] text-loom-faint">加载历史…</div>}
+                  {loadingHistory && <div className="sb-hint px-[30px] py-[4px] text-[11px] text-Jarvis-faint">加载历史…</div>}
                   {!loadingHistory && entries.length === 0 && (
-                    <div className="sb-hint px-[30px] py-[4px] text-[11px] text-loom-faint">暂无会话</div>
+                    <div className="sb-hint px-[30px] py-[4px] text-[11px] text-Jarvis-faint">暂无会话</div>
                   )}
                   </div>
                 </div>
@@ -284,24 +284,24 @@ export function WorkstationProjects({ ctx, onOpen }: { ctx: SurfaceCtx; onOpen: 
       />
 
       <Modal open={dialogOpen} onOpenChange={setDialogOpen} ariaLabel="添加工作站项目">
-        <div className="settings-modal__panel workstation-add-dialog flex flex-col gap-loom-3">
+        <div className="settings-modal__panel workstation-add-dialog flex flex-col gap-Jarvis-3">
           <div>
             <h3 className="text-[14px] font-semibold">添加工作站项目</h3>
-            <p className="mt-1 text-[11.5px] text-loom-muted">
+            <p className="mt-1 text-[11.5px] text-Jarvis-muted">
               来自本机 Claude 与 Codex 历史；只添加你选中的目录。
             </p>
           </div>
 
-          <div className="min-h-[120px] flex-1 overflow-y-auto rounded-loom-md border border-loom-border">
-            {loading && <div className="p-loom-4 text-[12px] text-loom-muted">正在扫描本机历史…</div>}
+          <div className="min-h-[120px] flex-1 overflow-y-auto rounded-Jarvis-md border border-Jarvis-border">
+            {loading && <div className="p-Jarvis-4 text-[12px] text-Jarvis-muted">正在扫描本机历史…</div>}
             {!loading && candidates?.length === 0 && (
-              <div className="p-loom-4 text-[12px] text-loom-muted">没有可添加的项目。</div>
+              <div className="p-Jarvis-4 text-[12px] text-Jarvis-muted">没有可添加的项目。</div>
             )}
             {!loading &&
               candidates?.map((candidate) => (
                 <label
                   key={candidate.cwd}
-                  className="flex cursor-pointer items-start gap-loom-2 border-b border-loom-border px-loom-3 py-loom-2 last:border-b-0 hover:bg-loom-text/4"
+                  className="flex cursor-pointer items-start gap-Jarvis-2 border-b border-Jarvis-border px-Jarvis-3 py-Jarvis-2 last:border-b-0 hover:bg-Jarvis-text/4"
                 >
                   <input
                     type="checkbox"
@@ -317,22 +317,22 @@ export function WorkstationProjects({ ctx, onOpen }: { ctx: SurfaceCtx; onOpen: 
                     }
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-loom-2 text-[12.5px] text-loom-text">
+                    <span className="flex items-center gap-Jarvis-2 text-[12.5px] text-Jarvis-text">
                       <strong className="truncate">{candidate.name}</strong>
-                      <span className="text-[11px] text-loom-faint">
+                      <span className="text-[11px] text-Jarvis-faint">
                         {candidate.tools.map((tool) => TOOL_LABEL[tool]).join(" · ")}
                       </span>
-                      <span className="ml-auto shrink-0 text-[11px] text-loom-faint">
+                      <span className="ml-auto shrink-0 text-[11px] text-Jarvis-faint">
                         {candidate.sessionCount} 个会话 · {relative(candidate.lastActiveAt)}
                       </span>
                     </span>
-                    <span className="block truncate text-[11px] text-loom-muted">{candidate.cwd}</span>
+                    <span className="block truncate text-[11px] text-Jarvis-muted">{candidate.cwd}</span>
                   </span>
                 </label>
               ))}
           </div>
 
-          <div className="flex items-center justify-end gap-loom-2">
+          <div className="flex items-center justify-end gap-Jarvis-2">
             <button type="button" className={buttonClassName("default")} onClick={() => setDialogOpen(false)}>
               取消
             </button>

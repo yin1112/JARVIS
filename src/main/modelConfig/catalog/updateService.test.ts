@@ -21,22 +21,22 @@ describe("Models.dev catalog update service", () => {
   });
 
   it("writes a valid refreshed snapshot and leaves models.json untouched", async () => {
-    const home = await mkdtemp(join(tmpdir(), "loom-catalog-update-"));
+    const home = await mkdtemp(join(tmpdir(), "Jarvis-catalog-update-"));
     tempDirs.push(home);
-    const modelsPath = join(home, ".loom", "agent", "models.json");
-    mkdirSync(join(home, ".loom", "agent"), { recursive: true });
+    const modelsPath = join(home, ".Jarvis", "agent", "models.json");
+    mkdirSync(join(home, ".Jarvis", "agent"), { recursive: true });
     writeFileSync(modelsPath, '{"providers":{"openai":{"apiKey":"secret"}}}', { encoding: "utf8", flag: "w" });
     const result = await refreshModelsDevCatalog({ homeDir: home, force: true, client: { fetch: vi.fn(async () => new Response(JSON.stringify(modelsDevFixture), { status: 200, headers: { etag: "new" } })) } });
     expect(result.status).toBe("updated");
     expect(result.modelCount).toBeGreaterThan(0);
-    expect(existsSync(join(home, ".loom", "agent", "catalog", "models-dev.json"))).toBe(true);
+    expect(existsSync(join(home, ".Jarvis", "agent", "catalog", "models-dev.json"))).toBe(true);
     expect(readFileSync(modelsPath, "utf8")).toContain("secret");
   });
 
   it("retains the previous snapshot on 304 or refresh failure", async () => {
-    const home = await mkdtemp(join(tmpdir(), "loom-catalog-update-"));
+    const home = await mkdtemp(join(tmpdir(), "Jarvis-catalog-update-"));
     tempDirs.push(home);
-    const cachePath = join(home, ".loom", "agent", "catalog", "models-dev.json");
+    const cachePath = join(home, ".Jarvis", "agent", "catalog", "models-dev.json");
     writeCatalogCache(cachePath, oldSnapshot());
     const notModified = await refreshModelsDevCatalog({ homeDir: home, force: true, client: { fetch: vi.fn(async () => new Response(null, { status: 304 })) } });
     expect(notModified.status).toBe("not-modified");
@@ -46,10 +46,10 @@ describe("Models.dev catalog update service", () => {
   });
 
   it("does not call the network for a fresh cache unless forced", async () => {
-    const home = await mkdtemp(join(tmpdir(), "loom-catalog-update-"));
+    const home = await mkdtemp(join(tmpdir(), "Jarvis-catalog-update-"));
     tempDirs.push(home);
     const fresh = { ...oldSnapshot(), fetchedAt: new Date().toISOString() };
-    writeCatalogCache(join(home, ".loom", "agent", "catalog", "models-dev.json"), fresh);
+    writeCatalogCache(join(home, ".Jarvis", "agent", "catalog", "models-dev.json"), fresh);
     const fetch = vi.fn();
     const result = await refreshModelsDevCatalog({ homeDir: home, client: { fetch } });
     expect(result.status).toBe("not-modified");

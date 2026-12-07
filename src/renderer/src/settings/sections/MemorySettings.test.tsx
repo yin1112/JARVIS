@@ -51,7 +51,7 @@ describe("MemorySettings", () => {
   it("keeps project scope while filtering and editing a record", async () => {
     const user = userEvent.setup();
     const api = installApi();
-    const project = { id: "project-1", name: "Loom", createdAt: 1, updatedAt: 1, pinned: false, order: 0 };
+    const project = { id: "project-1", name: "JARVIS", createdAt: 1, updatedAt: 1, pinned: false, order: 0 };
     render(<MemorySettings ctx={context({ projects: [project], activeProjectId: project.id })} />);
     await waitFor(() => expect(screen.getByText("A preference")).toBeTruthy());
     expect(api.list).toHaveBeenCalledWith({ projectId: "project-1", includeArchived: true });

@@ -89,7 +89,7 @@ export function ProjectSettingsDialog({
               <input type="checkbox" checked={showArchivedChildren} disabled={busy} onChange={(event) => setShowArchivedChildren(event.target.checked)} />
               <span>{t("projectSettings.showArchivedChildren")}</span>
             </label>
-            <small className="text-loom-faint">{t("projectSettings.showArchivedChildrenHelp")}</small>
+            <small className="text-Jarvis-faint">{t("projectSettings.showArchivedChildrenHelp")}</small>
             {error && <div className="project-source-error" role="alert">{error}</div>}
           </section>
         </div>

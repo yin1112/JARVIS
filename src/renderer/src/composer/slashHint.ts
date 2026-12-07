@@ -1,5 +1,5 @@
-const STORAGE_KEY = "loom:composer:slash-hint-dismissed";
-const EVENT_NAME = "loom:composer:slash-hint-dismissed";
+const STORAGE_KEY = "Jarvis:composer:slash-hint-dismissed";
+const EVENT_NAME = "Jarvis:composer:slash-hint-dismissed";
 
 let cached: boolean | null = null;
 

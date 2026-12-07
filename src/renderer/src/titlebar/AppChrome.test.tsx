@@ -29,7 +29,7 @@ function renderChrome(
   const onToggleSidebar = vi.fn();
   const onTransitionComplete = vi.fn();
   const view = render(
-    <TitlebarProvider defaultDescriptor={{ title: "研究 Transformer", subtitle: "/tmp/loom" }}>
+    <TitlebarProvider defaultDescriptor={{ title: "研究 Transformer", subtitle: "/tmp/Jarvis" }}>
       <AppChrome
         shell={shell}
         platform={platform}
@@ -58,7 +58,7 @@ function IntegratedChrome() {
     reducedMotion: false,
   });
   return (
-    <TitlebarProvider defaultDescriptor={{ title: "Loom" }}>
+    <TitlebarProvider defaultDescriptor={{ title: "JARVIS" }}>
       <AppChrome
         shell={controller.shell}
         platform="browser"
@@ -145,7 +145,7 @@ describe("adaptive AppChrome", () => {
     expect(screen.getByRole("button", { name: "打开工作台" }).getAttribute("aria-expanded")).toBe("false");
 
     rerender(
-      <TitlebarProvider defaultDescriptor={{ title: "研究 Transformer", subtitle: "/tmp/loom" }}>
+      <TitlebarProvider defaultDescriptor={{ title: "研究 Transformer", subtitle: "/tmp/Jarvis" }}>
         <AppChrome
           shell={expanded}
           platform="browser"
@@ -239,14 +239,14 @@ describe("adaptive AppChrome", () => {
       main: <section>主内容</section>,
     };
     const view = render(
-      <TitlebarProvider defaultDescriptor={{ title: "Loom" }}>
+      <TitlebarProvider defaultDescriptor={{ title: "JARVIS" }}>
         <AppChrome {...props} shell={expanded} />
       </TitlebarProvider>,
     );
     const first = screen.getByRole("button", { name: "折叠侧栏" });
 
     view.rerender(
-      <TitlebarProvider defaultDescriptor={{ title: "Loom" }}>
+      <TitlebarProvider defaultDescriptor={{ title: "JARVIS" }}>
         <AppChrome {...props} shell={{ phase: "collapsing", version: 1 }} />
       </TitlebarProvider>,
     );
@@ -322,7 +322,7 @@ describe("adaptive AppChrome", () => {
     expect(chrome.classList.contains("uses-content-surface")).toBe(false);
 
     rerender(
-      <TitlebarProvider defaultDescriptor={{ title: "Loom" }}>
+      <TitlebarProvider defaultDescriptor={{ title: "JARVIS" }}>
         <AppChrome
           shell={collapsed}
           platform="darwin"

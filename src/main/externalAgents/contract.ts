@@ -15,7 +15,7 @@ export interface ExternalAgentStartInput {
   model?: string;
   /** 恢复已有的 provider 原生会话；提供时 cwd/model 仅作展示与覆盖。 */
   resume?: string;
-  /** 从历史恢复时复用既有 Loom 会话 id，避免 UI 选中项跳走。 */
+  /** 从历史恢复时复用既有 JARVIS 会话 id，避免 UI 选中项跳走。 */
   sessionId?: string;
   /** 会话元数据由 registry 决定，driver 必须在首次 session 事件前写入。 */
   source?: ExternalAgentSessionSource;

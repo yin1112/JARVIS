@@ -1,4 +1,4 @@
-import { LoomCheckboxField, LoomSelect, LoomSelectItem } from "../ui/controls";
+import { JARVISCheckboxField, JARVISSelect, JARVISSelectItem } from "../ui/controls";
 import { useI18n } from "../i18n/I18nProvider";
 
 export function CustomModelForm({
@@ -39,21 +39,21 @@ export function CustomModelForm({
     <>
       <label className="field">
         <span>API type</span>
-        <LoomSelect value={api} onValueChange={onApiChange} placeholder={t("settings.chooseApiType")} ariaLabel="API type">
-          <LoomSelectItem value="openai-completions">openai-completions</LoomSelectItem>
-          <LoomSelectItem value="openai-responses">openai-responses</LoomSelectItem>
-          <LoomSelectItem value="anthropic-messages">anthropic-messages</LoomSelectItem>
-          <LoomSelectItem value="google-generative-ai">google-generative-ai</LoomSelectItem>
-          <LoomSelectItem value="mistral-conversations">mistral-conversations</LoomSelectItem>
-        </LoomSelect>
+        <JARVISSelect value={api} onValueChange={onApiChange} placeholder={t("settings.chooseApiType")} ariaLabel="API type">
+          <JARVISSelectItem value="openai-completions">openai-completions</JARVISSelectItem>
+          <JARVISSelectItem value="openai-responses">openai-responses</JARVISSelectItem>
+          <JARVISSelectItem value="anthropic-messages">anthropic-messages</JARVISSelectItem>
+          <JARVISSelectItem value="google-generative-ai">google-generative-ai</JARVISSelectItem>
+          <JARVISSelectItem value="mistral-conversations">mistral-conversations</JARVISSelectItem>
+        </JARVISSelect>
       </label>
       <label className="field"><span>Model</span><input value={modelId} onChange={(event) => onModelIdChange(event.target.value)} placeholder="gpt-5.2 / claude-sonnet-4-5 / llama" disabled={editing} /></label>
       <label className="field"><span>Model name</span><input value={modelName} onChange={(event) => onModelNameChange(event.target.value)} placeholder={t("settings.optionalDisplayName")} /></label>
       <label className="field"><span>Context window</span><input inputMode="numeric" value={contextWindow} onChange={(event) => onContextWindowChange(event.target.value)} /></label>
       <label className="field"><span>Max output</span><input inputMode="numeric" value={maxTokens} onChange={(event) => onMaxTokensChange(event.target.value)} /></label>
       <div className="settings-checks settings-grid__wide">
-        <LoomCheckboxField checked={reasoning} onCheckedChange={onReasoningChange} label={t("settings.supportsReasoning")} />
-        <LoomCheckboxField checked={images} onCheckedChange={onImagesChange} label={t("settings.supportsImages")} />
+        <JARVISCheckboxField checked={reasoning} onCheckedChange={onReasoningChange} label={t("settings.supportsReasoning")} />
+        <JARVISCheckboxField checked={images} onCheckedChange={onImagesChange} label={t("settings.supportsImages")} />
       </div>
     </>
   );

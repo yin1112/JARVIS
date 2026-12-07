@@ -1,4 +1,4 @@
-# Loom — 个人 agent 思考工作台
+# JARVIS — 个人 agent 思考工作台
 
 Electron + React + React Flow 桌面应用；agent 大脑 = pi-mono。三个界面：对话 / 无限分支画布 / 本地 agent 工作站。北极星：**一个「严肃的思考工具」**。
 

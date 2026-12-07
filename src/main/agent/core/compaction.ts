@@ -3,10 +3,10 @@ import type { Message } from "@earendil-works/pi-ai";
 import { estimateMessageTokensUnbounded } from "./budget";
 import { isLlmMessage, roleOf, textOf } from "./context";
 import {
-  createLoomFrozenBranchSummary,
-  type LoomContextCheckpointMessage,
-  type LoomFrozenBranchSummaryMessage,
-  type LoomSourceRange,
+  createJARVISFrozenBranchSummary,
+  type JARVISContextCheckpointMessage,
+  type JARVISFrozenBranchSummaryMessage,
+  type JARVISSourceRange,
 } from "./messages";
 
 export interface TurnSafeCutOptions {
@@ -33,12 +33,12 @@ export type TurnSafeCutPlan =
       retainedFromSeq: number;
       retainedTokenCount: number;
       splitTurn: {
-        sourceTurn: LoomSourceRange;
-        retainedSuffix: LoomSourceRange;
+        sourceTurn: JARVISSourceRange;
+        retainedSuffix: JARVISSourceRange;
       };
     };
 
-interface TurnRange extends LoomSourceRange {
+interface TurnRange extends JARVISSourceRange {
   tokens: number;
 }
 
@@ -70,13 +70,13 @@ export interface SerializedToolActivity {
 }
 
 export interface SerializedCheckpointTranscript {
-  range: LoomSourceRange;
+  range: JARVISSourceRange;
   items: SerializedCheckpointMessage[];
   toolActivity: SerializedToolActivity[];
   truncated: boolean;
 }
 
-export interface TranscriptSerializationOptions extends LoomSourceRange {
+export interface TranscriptSerializationOptions extends JARVISSourceRange {
   maxMessageChars?: number;
   maxToolActivityChars?: number;
 }
@@ -106,7 +106,7 @@ export type FrozenBranchPlan =
   | {
       kind: "frozen-summary";
       rawSnapshot?: undefined;
-      frozenSummary: LoomFrozenBranchSummaryMessage;
+      frozenSummary: JARVISFrozenBranchSummaryMessage;
       diagnostics: { before: { tokens: number; exact: boolean }; after: { tokens: number; exact: boolean } };
     };
 
@@ -166,7 +166,7 @@ export function planTurnSafeCut(messages: AgentMessage[], options: TurnSafeCutOp
 
 export function checkpointSummarySystemPrompt(): string {
   return [
-    "Summarize the compacted Loom node transcript into the fixed sections below.",
+    "Summarize the compacted JARVIS node transcript into the fixed sections below.",
     "Preserve exact paths, identifiers, errors, pending approvals, and relevant tool/file activity.",
     "Do not invent facts. Keep the output bounded and model-readable.",
     "",
@@ -220,9 +220,9 @@ export function serializeTranscriptForCheckpoint(
 }
 
 export function buildCheckpointSummaryInput(input: {
-  previousCheckpoint?: LoomContextCheckpointMessage;
+  previousCheckpoint?: JARVISContextCheckpointMessage;
   messages: AgentMessage[];
-  range: LoomSourceRange;
+  range: JARVISSourceRange;
   maxMessageChars?: number;
   maxToolActivityChars?: number;
 }): CheckpointSummaryInput {
@@ -275,7 +275,7 @@ export function planFrozenBranchContext(input: FrozenBranchPlanInput): FrozenBra
     "## Critical Context",
     serialized.toolActivity.map((item) => `- ${item.toolName} ${item.toolCallId}: ${item.text}`).join("\n") || "- No bounded tool activity captured.",
   ].join("\n");
-  const frozenSummary = createLoomFrozenBranchSummary({
+  const frozenSummary = createJARVISFrozenBranchSummary({
     id: `frozen:${input.childNodeId}:${input.now}`,
     childNodeId: input.childNodeId,
     createdAt: input.now,

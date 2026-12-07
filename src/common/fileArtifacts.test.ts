@@ -24,7 +24,7 @@ describe("file artifact contracts", () => {
     expect(() => parseArtifactActionRequest({ id: "artifact_12345678", action: "open", path: "/tmp/file" })).toThrow();
   });
 
-  it("creates a Loom-owned link and hides internal record paths from public refs", () => {
+  it("creates a JARVIS-owned link and hides internal record paths from public refs", () => {
     const records = parseFileArtifactRecords([{
       id: "artifact_12345678",
       name: "report.pdf",
@@ -35,6 +35,6 @@ describe("file artifact contracts", () => {
       version: "v1",
     }]);
     expect(records[0]).not.toHaveProperty("absolutePath");
-    expect(artifactLink(records[0])).toBe("https://loom.local/artifact/artifact_12345678");
+    expect(artifactLink(records[0])).toBe("https://Jarvis.local/artifact/artifact_12345678");
   });
 });

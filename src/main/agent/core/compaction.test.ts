@@ -8,7 +8,7 @@ import {
   planTurnSafeCut,
   serializeTranscriptForCheckpoint,
 } from "./compaction";
-import { createLoomContextCheckpoint } from "./messages";
+import { createJARVISContextCheckpoint } from "./messages";
 
 const user = (text: string): AgentMessage => ({ role: "user", content: text, timestamp: 0 }) as AgentMessage;
 const assistant = (text: string): AgentMessage => ({ role: "assistant", content: text, timestamp: 0 }) as unknown as AgentMessage;
@@ -105,7 +105,7 @@ describe("checkpoint summary serialization", () => {
   });
 
   it("builds a structured iterative checkpoint input with previous summary", () => {
-    const previous = createLoomContextCheckpoint({
+    const previous = createJARVISContextCheckpoint({
       id: "cp-1",
       nodeId: "n1",
       createdAt: 1,
@@ -164,7 +164,7 @@ describe("planFrozenBranchContext", () => {
 
     expect(plan.kind).toBe("frozen-summary");
     expect(plan.frozenSummary).toMatchObject({
-      role: "loomFrozenBranchSummary",
+      role: "JarvisFrozenBranchSummary",
       childNodeId: "child",
       source: { parentNodeId: "parent", fromSeq: 0, toSeq: 3 },
       retainedContext: [{ role: "user", content: "u2" }, { role: "assistant", content: "a2" }],

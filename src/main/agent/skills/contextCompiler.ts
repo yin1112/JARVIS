@@ -60,7 +60,7 @@ export function compileSkillContext(input: {
     };
   }
   const body = [
-    "Loom active skills for this branch:",
+    "JARVIS active skills for this branch:",
     ...skills.map((skill) => [
       `- ${skill.name} (${skill.id})`,
       `  description: ${skill.description}`,
@@ -71,7 +71,7 @@ export function compileSkillContext(input: {
   ].join("\n");
   const mode = input.capabilities.midConversationSystemMessages ? "system" : "structured-user";
   return {
-    messages: [mode === "system" ? systemMsg(body, now) : userMsg(`[Loom skill context]\n${body}`, now)],
+    messages: [mode === "system" ? systemMsg(body, now) : userMsg(`[JARVIS skill context]\n${body}`, now)],
     diagnostics: { eventIds, cacheKey, firstDivergence: "skill-context-tail", mode },
   };
 }

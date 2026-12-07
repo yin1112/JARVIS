@@ -57,7 +57,7 @@ async function findWindowsDesktopBinary(env: NodeJS.ProcessEnv): Promise<string 
 export async function findCodexBinary({ platform, env }: Pick<NodeJS.Process, "platform" | "env"> = process): Promise<string | undefined> {
   const windows = platform === "win32";
   const path = windows ? win32 : posix;
-  const override = env.LOOM_CODEX_BINARY?.trim();
+  const override = env.JARVIS_CODEX_BINARY?.trim();
   if (override) {
     if (path.basename(override) !== override) return path.resolve(override);
     return findOnPath(override, env, windows);

@@ -25,7 +25,7 @@ describe("i18n locale helpers", () => {
   });
 
   it("interpolates named values without changing missing placeholders", () => {
-    expect(interpolate("删除项目「{name}」？", { name: "Loom" })).toBe("删除项目「Loom」？");
+    expect(interpolate("删除项目「{name}」？", { name: "JARVIS" })).toBe("删除项目「JARVIS」？");
     expect(interpolate("{count} items · {missing}", { count: 2 })).toBe("2 items · {missing}");
   });
 

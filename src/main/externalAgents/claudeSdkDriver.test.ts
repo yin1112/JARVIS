@@ -80,7 +80,7 @@ describe("ClaudeSdkDriver", () => {
   });
 
   it("uses the unpacked native executable for both model probes and session startup", async () => {
-    const executable = "C:\\Loom\\resources\\app.asar.unpacked\\claude.exe";
+    const executable = "C:\\JARVIS\\resources\\app.asar.unpacked\\claude.exe";
     const query = vi.fn<ClaudeSdkModule["query"]>(() => ({
       supportedModels: async () => [{ value: "sonnet", displayName: "Sonnet" }],
       interrupt: async () => {},

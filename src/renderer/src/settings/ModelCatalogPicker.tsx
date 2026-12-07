@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
 import { useI18n } from "../i18n/I18nProvider";
-import { LoomCheckbox } from "../ui/controls";
+import { JARVISCheckbox } from "../ui/controls";
 import type { RendererModel } from "./modelCatalogState";
 
 export function ModelCatalogPicker({
@@ -61,7 +61,7 @@ export function ModelCatalogPicker({
             const checked = selectedIds.includes(model.id);
             return (
               <label key={model.id} className={`model-option ${checked ? "selected" : ""}`} aria-selected={checked}>
-                <LoomCheckbox id={`model-option-${model.id}`} checked={checked} onCheckedChange={() => onToggle(model.id)} ariaLabel={model.name} />
+                <JARVISCheckbox id={`model-option-${model.id}`} checked={checked} onCheckedChange={() => onToggle(model.id)} ariaLabel={model.name} />
                 <span className="model-option__main"><strong>{model.name}</strong><em>{model.id}</em></span>
                 <span className="model-option__tags">
                   <span>{model.api}</span>

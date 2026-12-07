@@ -84,7 +84,7 @@ export function WindowControlsChrome({
       )}
       <button
         ref={toggleRef}
-        className="titlebar-button window-sidebar-toggle chrome-no-drag grid size-7 place-items-center rounded-loom-sm border-0 bg-transparent p-0 text-loom-muted hover:bg-loom-text/7 hover:text-loom-text"
+        className="titlebar-button window-sidebar-toggle chrome-no-drag grid size-7 place-items-center rounded-Jarvis-sm border-0 bg-transparent p-0 text-Jarvis-muted hover:bg-Jarvis-text/7 hover:text-Jarvis-text"
         type="button"
         onClick={() => {
           if (!transitioning) onToggleSidebar();
@@ -163,10 +163,10 @@ export function AppChrome({
   const sidebarMounted = shell.phase !== "collapsed";
   const shellRef = useRef<HTMLDivElement>(null);
   const [sidebarWidth, setSidebarWidth] = useState(() => {
-    return readStoredPanelWidth("loom:ui:sidebar-width", 244, 200, 420);
+    return readStoredPanelWidth("Jarvis:ui:sidebar-width", 244, 200, 420);
   });
   const [workbenchWidth, setWorkbenchWidth] = useState(() => {
-    return readStoredPanelWidth("loom:ui:workbench-width", 380, WORKBENCH_MIN_WIDTH, WORKBENCH_MAX_WIDTH);
+    return readStoredPanelWidth("Jarvis:ui:workbench-width", 380, WORKBENCH_MIN_WIDTH, WORKBENCH_MAX_WIDTH);
   });
   // macOS 窗口态：116px 预留红绿灯 + 开关（开关 left:80 + 28 + 8）；全屏后红绿灯消失，塌回到只容纳左移开关的 44px（与非 mac 同宽）。
   const workbenchMounted = right !== undefined;
@@ -192,8 +192,8 @@ export function AppChrome({
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onEnd);
       shellRef.current?.classList.remove("is-resizing");
-      if (isSidebar) { setSidebarWidth(latest); localStorage.setItem("loom:ui:sidebar-width", String(latest)); }
-      else { setWorkbenchWidth(latest); localStorage.setItem("loom:ui:workbench-width", String(latest)); }
+      if (isSidebar) { setSidebarWidth(latest); localStorage.setItem("Jarvis:ui:sidebar-width", String(latest)); }
+      else { setWorkbenchWidth(latest); localStorage.setItem("Jarvis:ui:workbench-width", String(latest)); }
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onEnd);
@@ -271,7 +271,7 @@ export function AppChrome({
         </aside>
       )}
       <section className="content-column">
-        <AppTitlebar collapsed={shell.phase === "collapsed"} platform={platform} trailing={onToggleWorkbench && <button className="titlebar-button workbench-toggle grid size-7 place-items-center rounded-loom-sm border-0 bg-transparent p-0 text-loom-muted hover:bg-loom-text/7 hover:text-loom-text" type="button" aria-label={workbenchOpen ? t("layout.closeWorkbench") : t("layout.openWorkbench")} aria-expanded={workbenchOpen} onClick={onToggleWorkbench}><PanelRight size={16} /></button>} />
+        <AppTitlebar collapsed={shell.phase === "collapsed"} platform={platform} trailing={onToggleWorkbench && <button className="titlebar-button workbench-toggle grid size-7 place-items-center rounded-Jarvis-sm border-0 bg-transparent p-0 text-Jarvis-muted hover:bg-Jarvis-text/7 hover:text-Jarvis-text" type="button" aria-label={workbenchOpen ? t("layout.closeWorkbench") : t("layout.openWorkbench")} aria-expanded={workbenchOpen} onClick={onToggleWorkbench}><PanelRight size={16} /></button>} />
         <main className="main">{main}</main>
       </section>
       {workbenchMounted && (

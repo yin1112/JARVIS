@@ -1,5 +1,5 @@
 import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
-import type { AgentTool as LoomAgentTool, ReadonlyAgentTool, ToolResult } from "../core/tool";
+import type { AgentTool as JARVISAgentTool, ReadonlyAgentTool, ToolResult } from "../core/tool";
 import { normalizeToolError } from "../core/tool";
 
 const errorClassifications = new WeakMap<object, boolean>();
@@ -21,7 +21,7 @@ export function consumePiErrorClassification(result: AgentToolResult<unknown>): 
   return classification;
 }
 
-export function adaptAgentToolToPi(tool: LoomAgentTool): AgentTool<any> {
+export function adaptAgentToolToPi(tool: JARVISAgentTool): AgentTool<any> {
   return {
     name: tool.name,
     label: tool.label,
@@ -46,7 +46,7 @@ export function adaptAgentToolToPi(tool: LoomAgentTool): AgentTool<any> {
 
 export const adaptReadonlyToolToPi = adaptAgentToolToPi;
 
-export function adaptAgentToolsToPi(tools: LoomAgentTool[]): AgentTool<any>[] {
+export function adaptAgentToolsToPi(tools: JARVISAgentTool[]): AgentTool<any>[] {
   return tools.map(adaptAgentToolToPi);
 }
 

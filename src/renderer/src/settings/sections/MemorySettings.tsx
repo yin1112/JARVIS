@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo } from "react";
 import type { SurfaceCtx } from "../../surfaces";
 import { useI18n } from "../../i18n/I18nProvider";
-import { LoomCheckboxField } from "../../ui/controls";
+import { JARVISCheckboxField } from "../../ui/controls";
 import { SettingsSaveBar } from "../components/SettingsSection";
 import { useSettingsDraft } from "../hooks/useSettingsDraft";
 import { MemoryManagementPanel } from "../../memory/MemoryPanel";
@@ -25,15 +25,15 @@ export function MemorySettings({ ctx }: { ctx: SurfaceCtx }) {
   if (!ctx.settings) return null;
 
   return (
-    <div className="grid min-w-0 gap-loom-6">
+    <div className="grid min-w-0 gap-Jarvis-6">
       <section aria-labelledby="memory-config-title">
         <div className="settings-domain-head">
           <div className="settings-toolbar__copy"><h2 id="memory-config-title">{t("settings.memoryConfig")}</h2><p>{t("settings.memoryHelp")}</p></div>
         </div>
         <div className="settings-memory-options">
-          <LoomCheckboxField checked={draft.draft.enabled} onCheckedChange={(enabled) => draft.setDraft((current) => ({ ...current, enabled }))} label={t("settings.enableMemory")} />
-          <LoomCheckboxField checked={draft.draft.backgroundExtraction} onCheckedChange={(backgroundExtraction) => draft.setDraft((current) => ({ ...current, backgroundExtraction }))} disabled={!draft.draft.enabled} label={t("settings.extractCandidates")} description={<em className="src">{t("settings.memoryDefaultOff")}</em>} />
-          <LoomCheckboxField checked={draft.draft.autoDream} onCheckedChange={(autoDream) => draft.setDraft((current) => ({ ...current, autoDream }))} disabled={!draft.draft.enabled} label={t("settings.allowAutoDream")} />
+          <JARVISCheckboxField checked={draft.draft.enabled} onCheckedChange={(enabled) => draft.setDraft((current) => ({ ...current, enabled }))} label={t("settings.enableMemory")} />
+          <JARVISCheckboxField checked={draft.draft.backgroundExtraction} onCheckedChange={(backgroundExtraction) => draft.setDraft((current) => ({ ...current, backgroundExtraction }))} disabled={!draft.draft.enabled} label={t("settings.extractCandidates")} description={<em className="src">{t("settings.memoryDefaultOff")}</em>} />
+          <JARVISCheckboxField checked={draft.draft.autoDream} onCheckedChange={(autoDream) => draft.setDraft((current) => ({ ...current, autoDream }))} disabled={!draft.draft.enabled} label={t("settings.allowAutoDream")} />
         </div>
         <SettingsSaveBar {...draft} onSave={draft.save} onDiscard={draft.discard} />
       </section>

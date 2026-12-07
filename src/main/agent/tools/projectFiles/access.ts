@@ -330,7 +330,7 @@ export async function withFileMutationQueue<T>(canonicalKey: string, operation: 
 export async function atomicReplaceUtf8(targetPath: string, content: string, signal?: AbortSignal): Promise<void> {
   abortIfNeeded(signal);
   const directory = dirname(targetPath);
-  const tempPath = join(directory, `.loom-${basename(targetPath)}-${randomUUID()}.tmp`);
+  const tempPath = join(directory, `.Jarvis-${basename(targetPath)}-${randomUUID()}.tmp`);
   const handle = await fs.open(tempPath, constants.O_CREAT | constants.O_EXCL | constants.O_WRONLY, 0o666);
   let closed = false;
   try {

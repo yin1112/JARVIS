@@ -96,7 +96,7 @@ export function isLiveStatus(status: ExternalAgentSessionStatus): boolean {
   return LIVE_STATUSES.includes(status);
 }
 
-/** 同一原生会话只保留一条；Loom 记录优先，运行中优先。 */
+/** 同一原生会话只保留一条；JARVIS 记录优先，运行中优先。 */
 export function mergeProjectSessions(
   sessions: ExternalAgentSessionDto[],
   history: ExternalAgentHistorySession[],

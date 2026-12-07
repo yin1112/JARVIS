@@ -5,7 +5,7 @@ import type { SurfaceCtx } from "../surfaces";
 import { ConfirmDialog, Modal, ModalPanel } from "../ui/dialogs";
 import { EmptyState } from "../ui/EmptyState";
 import { Notice } from "../ui/Notice";
-import { LoomField, LoomSelect, LoomSelectGroup, LoomSelectItem } from "../ui/controls";
+import { JARVISField, JARVISSelect, JARVISSelectGroup, JARVISSelectItem } from "../ui/controls";
 import { buttonClassName, iconButtonClassName } from "../ui/styles";
 import { useI18n } from "../i18n/I18nProvider";
 import { CustomModelForm } from "./CustomModelForm";
@@ -332,21 +332,21 @@ export function ModelSettingsPanel({ ctx, settings, selectedModel, selectedThink
         </div>
 
         <div className="model-config__block">
-          <LoomField label={t("settings.defaultModel")} hint={`${availableModels.length} ${t("settings.configuredModels")}`}>
-            <LoomSelect value={selectedModel || "__auto__"} onValueChange={(value) => onDefaultModelChange(value === "__auto__" ? "" : value)} disabled={availableModels.length === 0} placeholder={availableModels.length === 0 ? t("settings.noAvailableModels") : t("settings.autoFirstModel")} ariaLabel={t("settings.defaultModel")}>
-              <LoomSelectItem value="__auto__">{availableModels.length === 0 ? t("settings.noAvailableModels") : t("settings.autoFirstModel")}</LoomSelectItem>
+          <JARVISField label={t("settings.defaultModel")} hint={`${availableModels.length} ${t("settings.configuredModels")}`}>
+            <JARVISSelect value={selectedModel || "__auto__"} onValueChange={(value) => onDefaultModelChange(value === "__auto__" ? "" : value)} disabled={availableModels.length === 0} placeholder={availableModels.length === 0 ? t("settings.noAvailableModels") : t("settings.autoFirstModel")} ariaLabel={t("settings.defaultModel")}>
+              <JARVISSelectItem value="__auto__">{availableModels.length === 0 ? t("settings.noAvailableModels") : t("settings.autoFirstModel")}</JARVISSelectItem>
               {configured.map((provider) => {
                 const models = provider.models.filter((model) => model.available);
                 if (models.length === 0) return null;
-                return <LoomSelectGroup key={provider.id} label={provider.name}>{models.map((model) => <LoomSelectItem key={`${provider.id}/${model.id}`} value={`${provider.id}/${model.id}`}>{model.name} · {model.capabilities.contextWindow.toLocaleString()} ctx · {model.capabilities.maxOutputTokens.toLocaleString()} out</LoomSelectItem>)}</LoomSelectGroup>;
+                return <JARVISSelectGroup key={provider.id} label={provider.name}>{models.map((model) => <JARVISSelectItem key={`${provider.id}/${model.id}`} value={`${provider.id}/${model.id}`}>{model.name} · {model.capabilities.contextWindow.toLocaleString()} ctx · {model.capabilities.maxOutputTokens.toLocaleString()} out</JARVISSelectItem>)}</JARVISSelectGroup>;
               })}
-            </LoomSelect>
-          </LoomField>
-          <LoomField label={t("settings.defaultThinkingLevel")} hint={t("settings.defaultThinkingLevelHint")}>
-            <LoomSelect value={selectedThinkingLevel} onValueChange={(value) => onDefaultThinkingLevelChange(value as ThinkingLevel)} disabled={!defaultModel} placeholder={t("settings.defaultThinkingLevel")} ariaLabel={t("settings.defaultThinkingLevel")}>
-              {thinkingLevels.map((level) => <LoomSelectItem key={level} value={level}>{t(`settings.thinkingLevel.${level}`)}</LoomSelectItem>)}
-            </LoomSelect>
-          </LoomField>
+            </JARVISSelect>
+          </JARVISField>
+          <JARVISField label={t("settings.defaultThinkingLevel")} hint={t("settings.defaultThinkingLevelHint")}>
+            <JARVISSelect value={selectedThinkingLevel} onValueChange={(value) => onDefaultThinkingLevelChange(value as ThinkingLevel)} disabled={!defaultModel} placeholder={t("settings.defaultThinkingLevel")} ariaLabel={t("settings.defaultThinkingLevel")}>
+              {thinkingLevels.map((level) => <JARVISSelectItem key={level} value={level}>{t(`settings.thinkingLevel.${level}`)}</JARVISSelectItem>)}
+            </JARVISSelect>
+          </JARVISField>
           {availableModels.length === 0 && <Notice tone="ok">{t("settings.successfulModelsOnly")}</Notice>}
         </div>
         {settings.legacyKeyPresent && <Notice>{t("settings.legacyKey")}</Notice>}
@@ -361,13 +361,13 @@ export function ModelSettingsPanel({ ctx, settings, selectedModel, selectedThink
         >
           {providerOptions.length === 0 && <EmptyState compact title={t("settings.noProvider")} body={t("settings.emptyRegistry")} />}
           <div className="settings-grid">
-            <LoomField label="Provider">
+            <JARVISField label="Provider">
               <ModelProviderPicker providers={providerOptions} value={providerId} onChange={selectProvider} disabled={providerOptions.length === 0 || Boolean(editingModel) || authBusy} placeholder={t("settings.chooseProvider")} ariaLabel="Provider" />
-            </LoomField>
+            </JARVISField>
             <ModelAuthenticationFields baseUrl={baseUrl} apiKey={apiKey} onBaseUrlChange={setBaseUrl} onApiKeyChange={setApiKey} authMethods={selectedProvider?.authMethods} configuredAuthTypes={selectedProvider?.configuredAuthTypes} authBusy={authBusy} authMessage={authMessage} onLogin={() => void loginSubscription()} onLogout={() => void logoutSubscription()} />
             {useRegistryModel ? (
               <>
-                {editingModel ? <LoomField label={t("settings.modelConfig")} className="model-static"><div className="model-static__value"><strong>{selectedModelOption?.name ?? modelId}</strong><em>{selectedModelOption?.id ?? modelId}</em></div></LoomField> : <ModelCatalogPicker models={providerModelOptions} selectedIds={selectedModelIds} onToggle={(nextId) => setRegistryModelSelection(selectedModelIds.includes(nextId) ? selectedModelIds.filter((id) => id !== nextId) : [...selectedModelIds, nextId])} onSelectAll={() => setRegistryModelSelection(providerModelOptions.map((model) => model.id))} onClear={() => setRegistryModelSelection([])} onAddCustom={openCustomModelForm} editing={Boolean(editingModel)} selectAllLabel={t("settings.selectAll")} clearLabel={t("settings.clear")} addCustomLabel={t("settings.addCustomModel")} />}
+                {editingModel ? <JARVISField label={t("settings.modelConfig")} className="model-static"><div className="model-static__value"><strong>{selectedModelOption?.name ?? modelId}</strong><em>{selectedModelOption?.id ?? modelId}</em></div></JARVISField> : <ModelCatalogPicker models={providerModelOptions} selectedIds={selectedModelIds} onToggle={(nextId) => setRegistryModelSelection(selectedModelIds.includes(nextId) ? selectedModelIds.filter((id) => id !== nextId) : [...selectedModelIds, nextId])} onSelectAll={() => setRegistryModelSelection(providerModelOptions.map((model) => model.id))} onClear={() => setRegistryModelSelection([])} onAddCustom={openCustomModelForm} editing={Boolean(editingModel)} selectAllLabel={t("settings.selectAll")} clearLabel={t("settings.clear")} addCustomLabel={t("settings.addCustomModel")} />}
               </>
             ) : (
               <>

@@ -5,7 +5,7 @@ import type { CanvasNodeDto, ProjectMeta, SessionMeta, SettingsPayload } from ".
 import { publishNodeUpdate, subscribeNodeUpdates } from "./canvas/nodeUpdates";
 import { IconMoon, IconPlus, IconSun } from "./icons";
 import { DEFAULT_ROOT_TITLE, DEFAULT_BRANCH_TITLE } from "../../common/titleDefaults";
-import loomIconUrl from "../../../build/icon.png";
+import JarvisIconUrl from "../../../build/icon.png";
 import { SURFACES, type SurfaceCtx } from "./surfaces";
 import { ConfirmDialog, RenameDialog, Tip } from "./ui/dialogs";
 import { cn } from "./ui/styles";
@@ -15,8 +15,8 @@ import { localizedNodeTitle, localizedSessionTitle } from "./i18n/titleLabels";
 import { SettingsNav } from "./settings/SettingsNav";
 import { ProjectSettingsDialog } from "./project/ProjectSettingsDialog";
 
-const SIDEBAR_PROJECT_EXPANSION_KEY = "loom:sidebar:expanded-projects";
-const SIDEBAR_SESSION_EXPANSION_KEY = "loom:sidebar:expanded-sessions";
+const SIDEBAR_PROJECT_EXPANSION_KEY = "Jarvis:sidebar:expanded-projects";
+const SIDEBAR_SESSION_EXPANSION_KEY = "Jarvis:sidebar:expanded-sessions";
 
 function readStoredSet(key: string): Set<string> {
   try {
@@ -114,13 +114,13 @@ function SidebarSessionRow({
   return (
     <div className={`sb-session-row sb-session-header ${active ? "active" : ""} ${archived ? "is-archived" : ""}`}>
       <button
-        className="sb-session-toggle grid h-7 w-5 shrink-0 cursor-pointer place-items-center border-0 bg-transparent p-0 text-loom-faint"
+        className="sb-session-toggle grid h-7 w-5 shrink-0 cursor-pointer place-items-center border-0 bg-transparent p-0 text-Jarvis-faint"
         aria-label={`${expanded ? t("nav.collapse") : t("nav.expand")}${displayTitle}`}
         onClick={onToggle}
       >
         {expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
       </button>
-      <button className="sb-session-title min-w-0 flex-1 cursor-pointer overflow-hidden border-0 bg-transparent px-[2px] py-1 text-left text-[11px] text-loom-muted" onClick={onClick} aria-label={displayTitle}>
+      <button className="sb-session-title min-w-0 flex-1 cursor-pointer overflow-hidden border-0 bg-transparent px-[2px] py-1 text-left text-[11px] text-Jarvis-muted" onClick={onClick} aria-label={displayTitle}>
         <span className={archived ? "line-through" : undefined}>{displayTitle}</span>
       </button>
       {actions}
@@ -327,9 +327,9 @@ export default function Sidebar({
       <Fragment key={w.id}>
         <div
           className={cn(
-            "sb-project relative flex min-h-[38px] w-full min-w-0 items-center gap-[7px] rounded-loom-sm px-[9px] py-[6px] text-[12.5px] text-loom-muted",
-            "cursor-pointer hover:bg-loom-text/6 hover:text-loom-text",
-            isProjectSelected && "active bg-loom-text/9 text-loom-text",
+            "sb-project relative flex min-h-[38px] w-full min-w-0 items-center gap-[7px] rounded-Jarvis-sm px-[9px] py-[6px] text-[12.5px] text-Jarvis-muted",
+            "cursor-pointer hover:bg-Jarvis-text/6 hover:text-Jarvis-text",
+            isProjectSelected && "active bg-Jarvis-text/9 text-Jarvis-text",
           )}
           onClick={() => {
             toggleProject(w.id);
@@ -345,7 +345,7 @@ export default function Sidebar({
           <span className="project-actions">
             <Tip label={t("nav.newRoot")}>
               <button
-                className="grid size-6 cursor-pointer place-items-center rounded-loom-sm border-0 bg-transparent p-0 text-loom-muted hover:bg-loom-text/8 hover:text-loom-text"
+                className="grid size-6 cursor-pointer place-items-center rounded-Jarvis-sm border-0 bg-transparent p-0 text-Jarvis-muted hover:bg-Jarvis-text/8 hover:text-Jarvis-text"
                 aria-label={t("nav.newRoot")}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -357,7 +357,7 @@ export default function Sidebar({
             </Tip>
             <Tip label={w.pinned ? t("nav.unpin") : t("nav.pin")}>
               <button
-                className="grid size-6 cursor-pointer place-items-center rounded-loom-sm border-0 bg-transparent p-0 text-loom-muted hover:bg-loom-text/8 hover:text-loom-text"
+                className="grid size-6 cursor-pointer place-items-center rounded-Jarvis-sm border-0 bg-transparent p-0 text-Jarvis-muted hover:bg-Jarvis-text/8 hover:text-Jarvis-text"
                 aria-label={w.pinned ? t("nav.unpin") : t("nav.pin")}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -369,7 +369,7 @@ export default function Sidebar({
             </Tip>
             <Tip label={t("projectSettings.action")}>
               <button
-                className="grid size-6 cursor-pointer place-items-center rounded-loom-sm border-0 bg-transparent p-0 text-loom-muted hover:bg-loom-text/8 hover:text-loom-text"
+                className="grid size-6 cursor-pointer place-items-center rounded-Jarvis-sm border-0 bg-transparent p-0 text-Jarvis-muted hover:bg-Jarvis-text/8 hover:text-Jarvis-text"
                 aria-label={t("projectSettings.action")}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -381,7 +381,7 @@ export default function Sidebar({
             </Tip>
             <Tip label={t("nav.rename")}>
               <button
-                className="grid size-6 cursor-pointer place-items-center rounded-loom-sm border-0 bg-transparent p-0 text-loom-muted hover:bg-loom-text/8 hover:text-loom-text"
+                className="grid size-6 cursor-pointer place-items-center rounded-Jarvis-sm border-0 bg-transparent p-0 text-Jarvis-muted hover:bg-Jarvis-text/8 hover:text-Jarvis-text"
                 aria-label={t("nav.rename")}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -393,7 +393,7 @@ export default function Sidebar({
             </Tip>
             <Tip label={t("nav.delete")}>
               <button
-                className="grid size-6 cursor-pointer place-items-center rounded-loom-sm border-0 bg-transparent p-0 text-loom-muted hover:bg-loom-text/8 hover:text-loom-text"
+                className="grid size-6 cursor-pointer place-items-center rounded-Jarvis-sm border-0 bg-transparent p-0 text-Jarvis-muted hover:bg-Jarvis-text/8 hover:text-Jarvis-text"
                 aria-label={t("nav.delete")}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -408,7 +408,7 @@ export default function Sidebar({
         <div className={`sb-collapse ${isProjectExpanded ? "open" : ""}`} aria-hidden={!isProjectExpanded}>
           <div className="sb-collapse-inner sb-project-children">
             {ctx.activeProjectId === w.id && projectSessions.length === 0 && (
-              <div className="sb-hint px-[9px] pb-[6px] pt-[2px] text-[11px] text-loom-faint">{t("nav.sessionCanvasHint")}</div>
+              <div className="sb-hint px-[9px] pb-[6px] pt-[2px] text-[11px] text-Jarvis-faint">{t("nav.sessionCanvasHint")}</div>
             )}
             {projectSessions.map((session) => {
               const rows = outlineRows((nodeIdsBySessionId[session.id] ?? [])
@@ -483,7 +483,7 @@ export default function Sidebar({
     return (
       <Tip label={t("nav.collapseGroup", { label })}>
       <button
-        className="sb-section-toggle grid size-5 cursor-pointer place-items-center rounded-loom-sm border-0 bg-transparent p-0 text-loom-muted hover:bg-loom-text/8 hover:text-loom-text [&>svg]:h-[15px] [&>svg]:w-[15px] [&>svg]:stroke-[1.5]"
+        className="sb-section-toggle grid size-5 cursor-pointer place-items-center rounded-Jarvis-sm border-0 bg-transparent p-0 text-Jarvis-muted hover:bg-Jarvis-text/8 hover:text-Jarvis-text [&>svg]:h-[15px] [&>svg]:w-[15px] [&>svg]:stroke-[1.5]"
         aria-label={t("nav.collapseGroup", { label })}
         onClick={() => {
           setProjectExpanded((current) => new Set([...current].filter((id) => !projectIds.has(id))));
@@ -497,15 +497,15 @@ export default function Sidebar({
 
   return (
     <div className="sidebar flex h-full min-w-0 flex-1 flex-col gap-[2px] overflow-hidden px-[10px] pb-[10px] pt-[6px]">
-      <div className="sb-head flex flex-none items-center gap-[9px] px-loom-2 pb-loom-3 pt-loom-2">
-        <span className="sb-mark grid size-7 flex-none place-items-center overflow-hidden rounded-loom-md border border-loom-border bg-loom-surface/80">
-          <img className="block size-[23px] object-contain" src={loomIconUrl} alt="JARVIS" draggable={false} />
+      <div className="sb-head flex flex-none items-center gap-[9px] px-Jarvis-2 pb-Jarvis-3 pt-Jarvis-2">
+        <span className="sb-mark grid size-7 flex-none place-items-center overflow-hidden rounded-Jarvis-md border border-Jarvis-border bg-Jarvis-surface/80">
+          <img className="block size-[23px] object-contain" src={JarvisIconUrl} alt="JARVIS" draggable={false} />
         </span>
         <span className="sb-word text-[13.5px] font-semibold">
-          JARVIS<small className="ml-[5px] text-[11px] font-normal text-loom-faint">{t("nav.brandTagline")}</small>
+          JARVIS<small className="ml-[5px] text-[11px] font-normal text-Jarvis-faint">{t("nav.brandTagline")}</small>
         </span>
         <Tip label={t("nav.toggleTheme")}>
-          <button className="theme-toggle ml-auto grid size-[26px] flex-none cursor-pointer place-items-center rounded-loom-sm border-0 bg-transparent p-0 text-loom-faint hover:bg-loom-text/8 hover:text-loom-text" onClick={toggleTheme}>
+          <button className="theme-toggle ml-auto grid size-[26px] flex-none cursor-pointer place-items-center rounded-Jarvis-sm border-0 bg-transparent p-0 text-Jarvis-faint hover:bg-Jarvis-text/8 hover:text-Jarvis-text" onClick={toggleTheme}>
             {theme === "light" ? <IconMoon /> : <IconSun />}
           </button>
         </Tip>
@@ -517,43 +517,43 @@ export default function Sidebar({
           <div
             key={s.id}
             className={cn(
-              "sb-item flex cursor-pointer select-none items-center gap-loom-2 rounded-loom-sm px-[9px] py-[7px] text-[12.5px] text-loom-muted hover:bg-loom-text/6 hover:text-loom-text [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 [&>svg]:stroke-current",
-              activeSurface === s.id && "active bg-loom-text/8 font-medium text-loom-text",
+              "sb-item flex cursor-pointer select-none items-center gap-Jarvis-2 rounded-Jarvis-sm px-[9px] py-[7px] text-[12.5px] text-Jarvis-muted hover:bg-Jarvis-text/6 hover:text-Jarvis-text [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 [&>svg]:stroke-current",
+              activeSurface === s.id && "active bg-Jarvis-text/8 font-medium text-Jarvis-text",
             )}
             onClick={() => setSurface(s.id)}
           >
             <s.icon />
             {s.translationKey ? t(s.translationKey) : s.label}
-            {badge != null && <span className="badge-num ml-auto font-loom-mono text-[10px] text-loom-accent">{badge}</span>}
+            {badge != null && <span className="badge-num ml-auto font-Jarvis-mono text-[10px] text-Jarvis-accent">{badge}</span>}
           </div>
         );
       })}
 
       {activeSurface === "project" && (
-        <div className="sb-tree-scroll min-h-0 min-w-0 w-full flex-1 overflow-auto pb-loom-2" data-testid="project-tree-scroll">
+        <div className="sb-tree-scroll min-h-0 min-w-0 w-full flex-1 overflow-auto pb-Jarvis-2" data-testid="project-tree-scroll">
           {pinnedProjects.length > 0 && (
             <>
-              <div className="sb-label flex items-center px-[9px] pb-2 pt-loom-4 text-[12.5px] font-semibold text-loom-faint">
+              <div className="sb-label flex items-center px-[9px] pb-2 pt-Jarvis-4 text-[12.5px] font-semibold text-Jarvis-faint">
                 {t("nav.pinned")}
-                <span className="sb-section-actions ml-auto inline-flex items-center gap-loom-1">
+                <span className="sb-section-actions ml-auto inline-flex items-center gap-Jarvis-1">
                   {collapseProjectsButton(pinnedProjects, t("nav.pinned"))}
                 </span>
               </div>
               {pinnedProjects.map(renderProject)}
             </>
           )}
-          <div className="sb-label flex items-center px-[9px] pb-2 pt-loom-4 text-[12.5px] font-semibold text-loom-faint">
+          <div className="sb-label flex items-center px-[9px] pb-2 pt-Jarvis-4 text-[12.5px] font-semibold text-Jarvis-faint">
             {t("nav.regularProjects")}
-            <span className="sb-section-actions ml-auto inline-flex items-center gap-loom-1">
+            <span className="sb-section-actions ml-auto inline-flex items-center gap-Jarvis-1">
               {collapseProjectsButton(regularProjects, t("nav.regularProjects"))}
               <Tip label={t("nav.newProject")}>
-                <button className="sb-add ml-0 grid size-5 cursor-pointer place-items-center rounded-loom-sm border-0 bg-transparent p-0 text-loom-muted hover:bg-loom-text/8 hover:text-loom-text [&>svg]:h-4 [&>svg]:w-4" aria-label={t("nav.newProject")} onClick={onOpenCreateProject}>
+                <button className="sb-add ml-0 grid size-5 cursor-pointer place-items-center rounded-Jarvis-sm border-0 bg-transparent p-0 text-Jarvis-muted hover:bg-Jarvis-text/8 hover:text-Jarvis-text [&>svg]:h-4 [&>svg]:w-4" aria-label={t("nav.newProject")} onClick={onOpenCreateProject}>
                   <IconPlus size={16} strokeWidth={1.5} />
                 </button>
               </Tip>
             </span>
           </div>
-          {projects.length === 0 && <div className="sb-hint px-[9px] pb-[6px] pt-[2px] text-[11px] text-loom-faint">{t("nav.noProjects")}</div>}
+          {projects.length === 0 && <div className="sb-hint px-[9px] pb-[6px] pt-[2px] text-[11px] text-Jarvis-faint">{t("nav.noProjects")}</div>}
           {regularProjects.map(renderProject)}
         </div>
       )}

@@ -172,7 +172,7 @@ export function createProjectFileTools(sourceRoots: string[], options: ProjectFi
   const listFiles: ReadonlyAgentTool<{ root?: string; path?: string; maxEntries?: number }, unknown> = {
     name: "project_list_files",
     label: "List Project Files",
-    description: "List direct files and folders inside one source root of the current Loom Project.",
+    description: "List direct files and folders inside one source root of the current JARVIS Project.",
     parameters: Type.Object({
       root: Type.Optional(Type.String({ description: "One configured Project source root. Defaults to the first." })),
       path: Type.Optional(Type.String({ description: "Relative directory path inside the selected source root." })),
@@ -296,7 +296,7 @@ export function createProjectFileTools(sourceRoots: string[], options: ProjectFi
   const findFiles: ReadonlyAgentTool<{ root?: string; path?: string; pattern: string; limit?: number }, unknown> = {
     name: "project_find_files",
     label: "Find Project Files",
-    description: "Find files by glob pattern inside the current Loom Project source root.",
+    description: "Find files by glob pattern inside the current JARVIS Project source root.",
     parameters: Type.Object({
       root: Type.Optional(Type.String({ description: "One configured Project source root. Defaults to the first." })),
       path: Type.Optional(Type.String({ description: "Relative directory or file path to search." })),

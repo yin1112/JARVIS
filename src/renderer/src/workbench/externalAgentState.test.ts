@@ -11,7 +11,7 @@ const session: ExternalAgentSessionDto = {
   tool: "claude",
   nativeSessionId: "n1",
   cwd: "/tmp/project",
-  source: "loom",
+  source: "Jarvis",
   projectCwd: "/tmp/project",
   status: "ready",
   createdAt: 1,

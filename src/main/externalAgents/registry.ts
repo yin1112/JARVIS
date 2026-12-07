@@ -75,7 +75,7 @@ export class ExternalAgentRegistry {
     return [...this.drivers.values()].flatMap((driver) => driver.managedPids());
   }
 
-  /** hook 事件是否属于 Loom 已托管的原生会话。 */
+  /** hook 事件是否属于 JARVIS 已托管的原生会话。 */
   hasNativeSession(tool: ExternalAgentTool, nativeSessionId: string): boolean {
     return [...this.sessions.values()].some(
       (record) => record.tool === tool && record.nativeSessionId === nativeSessionId,

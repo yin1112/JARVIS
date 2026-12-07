@@ -1,4 +1,4 @@
-# HARNESS — Loom agent 洋葱架构与规划
+# HARNESS — JARVIS agent 洋葱架构与规划
 
 > pi 大脑之上的**应用运行时层**的设计总图。范围 = 给 pi Agent 装工具/权限/压缩/记忆/steering，把「分支聊天」升级成「真 agent」。
 > 不含：renderer 视图、P5 的 ACP 外部 agent 编排（另一条独立轨）。
@@ -81,7 +81,7 @@ src/main/
       sqliteStore.ts         ·  StorePort（挪现有 store/）
       ipcEventSink.ts        ·  EventSinkPort ← webContents.send
       approvalDialog.ts      ·  ApprovalPort ← IPC 弹窗（H2）
-      piTools.ts             ·  Loom neutral tool → pi AgentTool
+      piTools.ts             ·  JARVIS neutral tool → pi AgentTool
       gbrainMemory.ts        ·  MemoryPort ← gbrain CLI（H4）
     tools/                   ← 具体 agent tools catalog：now/ calc/ webfetch/ websearch/ bash/
   canvas.ts                  ← 瘦身：只剩 IPC 编排（把 handler 转给 ② 服务）
@@ -106,7 +106,7 @@ src/main/
 
 H3 已落成一条可运行的 checkpoint 压缩链路：
 
-- ① `core/messages.ts` 定义 versioned Loom derived messages：`loomContextCheckpoint`、`loomSplitTurnContext`、`loomFrozenBranchSummary`。原始 transcript 保持 append-only，checkpoint 只作为投影材料。
+- ① `core/messages.ts` 定义 versioned JARVIS derived messages：`JarvisContextCheckpoint`、`JarvisSplitTurnContext`、`JarvisFrozenBranchSummary`。原始 transcript 保持 append-only，checkpoint 只作为投影材料。
 - ① `core/budget.ts` / `core/compaction.ts` 负责 token accounting、final request budget allocation、turn-safe cut planning、checkpoint summary input serialization；工具调用/result 配对和 oversized split-turn 都有纯函数回归测试。
 - ② `app/compactionService.ts` 负责计划、summarize、持久化、trace/event 生命周期；只有 summary 成功且 abort guard 通过后才 append checkpoint。
 - ② `app/session.ts` 在 completed turn 后做 threshold compaction，在新 prompt 前做 preflight compaction；context overflow 只 retry 一次，第二次 overflow 以 bounded error 结束。
@@ -117,26 +117,26 @@ H3 已落成一条可运行的 checkpoint 压缩链路：
 
 ## 4.1 类型分层规范：原子 → 分子 → 材料
 
-Loom 遵循 pi-coding-agent 的类型构造方式，但不把 pi 类型误当成业务模型。每层只解决本层的问题，向外组合，不能反向泄漏：
+JARVIS 遵循 pi-coding-agent 的类型构造方式，但不把 pi 类型误当成业务模型。每层只解决本层的问题，向外组合，不能反向泄漏：
 
 | 层级 | 所属 | 代表类型 | 规则 |
 |---|---|---|---|
 | **原子** | `pi-ai` | `Message`、`UserMessage`、`AssistantMessage`、`ToolResultMessage`、内容块、`Usage`、`Model` | provider 可理解的最小协议。任何送进 `convertToLlm` 的值必须是完整 `Message`，不得自造只含 `role/content` 的近似结构。 |
 | **分子** | `pi-agent-core` | `AgentMessage`、`AgentTool`、`AgentEvent`、`BeforeToolCallContext`、`AfterToolCallResult` | agent 运行时组合出的协议。工具/事件/转写在此层表达；`AgentMessage` 是原子消息和业务消息的联合。 |
-| **材料** | Loom `agent/core` | `CanvasNodeModel`、`Seed`、`LoomUiMessage`、上下文/预算/权限规则 | Loom 的业务语义。自定义转写通过 `CustomAgentMessages` 声明合并注册，并在 `convertToLlm` 明确转换或过滤。 |
+| **材料** | JARVIS `agent/core` | `CanvasNodeModel`、`Seed`、`JARVISUiMessage`、上下文/预算/权限规则 | JARVIS 的业务语义。自定义转写通过 `CustomAgentMessages` 声明合并注册，并在 `convertToLlm` 明确转换或过滤。 |
 
 落地约束：
 
 - ① `core` 只可 `import type` 引用 pi 类型；不得调用 pi 值、Electron、sqlite 或适配器。
 - ② `app` 可使用分子类型编排生命周期，但通过 ③ 端口驱动运行时，不能构造 `Agent` 或 provider。
-- ③ `ports` 可以引用稳定的 pi 类型作为跨层数据契约；接口字段表达 Loom 需要的最小能力，不透传 pi 实例。
-- ④ `adapters/piEngine.ts` 是 pi 运行时值唯一入口；在此完成 pi 分子和 Loom 中性 Hook 上下文的双向映射。
-- `convertToLlm` 是材料降级为原子的唯一出口：保留 `Message`，转换需要送达模型的 Loom 消息，过滤纯 UI 消息；返回安全回退而非抛错。
+- ③ `ports` 可以引用稳定的 pi 类型作为跨层数据契约；接口字段表达 JARVIS 需要的最小能力，不透传 pi 实例。
+- ④ `adapters/piEngine.ts` 是 pi 运行时值唯一入口；在此完成 pi 分子和 JARVIS 中性 Hook 上下文的双向映射。
+- `convertToLlm` 是材料降级为原子的唯一出口：保留 `Message`，转换需要送达模型的 JARVIS 消息，过滤纯 UI 消息；返回安全回退而非抛错。
 - Hook 覆写必须覆盖 pi 的完整字段语义。当前 `ResultOverride` 与 `AfterToolCallResult` 对齐：`content`、`details`、`isError`、`usage`、`terminate`，均按字段替换、无深合并。
 
 ## 4.2 Hook 代码规范
 
-`src/main/agent/hooks/` 是 Loom agent runtime hook 的唯一实现目录，采用 Claude Code 式“hook catalog”组织方式。这里的 hook 指 pi agent runtime 的四个接缝：`onToolCall`、`onToolResult`、`onContextTransform`、`onEvent`；不要和工作站里 Claude Code hooks / Codex notify 的外部活动采集混用。
+`src/main/agent/hooks/` 是 JARVIS agent runtime hook 的唯一实现目录，采用 Claude Code 式“hook catalog”组织方式。这里的 hook 指 pi agent runtime 的四个接缝：`onToolCall`、`onToolResult`、`onContextTransform`、`onEvent`；不要和工作站里 Claude Code hooks / Codex notify 的外部活动采集混用。
 
 目录约定：
 
@@ -187,7 +187,7 @@ src/main/agent/tools/
 - `app/toolRuntime.ts` 放 registry/runtime：注册、查找、执行编排、重复名校验、错误归一化。
 - `hooks/tools/` 放工具权限和结果策略：permission gate、result sanitizer、脱敏/截断策略。危险判断不写在具体工具里。
 - `hooks/events/` 放工具观测：tool lifecycle、usage、计时。
-- `adapters/piTools.ts` 放唯一 pi 适配：Loom neutral tool → pi `AgentTool`。
+- `adapters/piTools.ts` 放唯一 pi 适配：JARVIS neutral tool → pi `AgentTool`。
 - `app/session.ts` 只从 `tools/index.ts` 拿默认工具列表并注册；不得 import 具体工具子目录做临时拼装。
 
 具体工具实现规则：

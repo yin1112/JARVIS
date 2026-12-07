@@ -180,7 +180,7 @@ export class ClaudeSdkDriver implements AgentProtocolDriver {
         cwd: input.cwd,
         ...(input.model ? { model: input.model, modelSource: "selected" as const } : {}),
         ...(input.title ? { title: input.title } : {}),
-        source: input.source ?? "loom",
+        source: input.source ?? "Jarvis",
         projectCwd: input.projectCwd ?? input.cwd,
         status: "starting",
         createdAt: Date.now(),

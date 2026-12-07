@@ -81,7 +81,7 @@ export class CodexAppServerDriver implements AgentProtocolDriver {
       cwd: input.cwd,
       ...(input.model ? { model: input.model } : {}),
       ...(input.title ? { title: input.title } : {}),
-      source: input.source ?? "loom",
+      source: input.source ?? "Jarvis",
       projectCwd: input.projectCwd ?? normalizeCwd(input.cwd),
       status: "starting",
       createdAt: Date.now(),
@@ -120,7 +120,7 @@ export class CodexAppServerDriver implements AgentProtocolDriver {
 
     try {
       await state.rpc.request("initialize", {
-        clientInfo: { name: "jarvis", title: "JARVIS", version: "0.1.0" },
+        clientInfo: { name: "Jarvis", title: "JARVIS", version: "0.1.0" },
         capabilities: { experimentalApi: true },
       });
       state.rpc.notify("initialized");
@@ -491,15 +491,15 @@ export class CodexAppServerDriver implements AgentProtocolDriver {
 }
 
 async function codexEnvironment(network?: NetworkRuntime): Promise<NodeJS.ProcessEnv> {
-  // 外部 Codex 必须使用用户自己的登录与 CODEX_HOME，不透传 Loom 聊天侧的覆盖项。
+  // 外部 Codex 必须使用用户自己的登录与 CODEX_HOME，不透传 JARVIS 聊天侧的覆盖项。
   const proxy = network ? await network.proxyEnvironmentFor("https://chatgpt.com/backend-api/codex/responses") : {};
   return { ...process.env, ...proxy };
 }
 
 async function resolveValidatedCodexBinary(): Promise<string> {
   const binary = await findCodexBinary();
-  const requested = binary ?? (process.env.LOOM_CODEX_BINARY?.trim() || "codex");
-  const missing = `找不到可用的 Codex CLI（${requested}）。请先安装 Codex 或在环境变量 LOOM_CODEX_BINARY 中指定路径。`;
+  const requested = binary ?? (process.env.JARVIS_CODEX_BINARY?.trim() || "codex");
+  const missing = `找不到可用的 Codex CLI（${requested}）。请先安装 Codex 或在环境变量 JARVIS_CODEX_BINARY 中指定路径。`;
   if (!binary) throw new Error(missing);
   let output: string;
   try {
@@ -510,7 +510,7 @@ async function resolveValidatedCodexBinary(): Promise<string> {
   }
   const match = output.match(/(\d+)\.(\d+)\.(\d+)/);
   if (match && Number(match[1]) === 0 && Number(match[2]) < MIN_CODEX_MINOR) {
-    throw new Error(`Codex ${match[0]} 过旧，Loom 需要 0.${MIN_CODEX_MINOR} 或更新的版本。请先升级 Codex。`);
+    throw new Error(`Codex ${match[0]} 过旧，JARVIS 需要 0.${MIN_CODEX_MINOR} 或更新的版本。请先升级 Codex。`);
   }
   return binary;
 }
@@ -554,9 +554,9 @@ function hintFor(text: string): string | undefined {
   if (lower.includes("not logged in") || lower.includes("login") || lower.includes("unauthorized") || lower.includes("auth")) {
     return "请先在终端完成 codex login，然后重试。";
   }
-  if (lower.includes("enoent")) return "未找到 codex 可执行文件，请检查安装或 LOOM_CODEX_BINARY。";
+  if (lower.includes("enoent")) return "未找到 codex 可执行文件，请检查安装或 JARVIS_CODEX_BINARY。";
   if (lower.includes("protocol") || lower.includes("method not found")) {
-    return "当前 Codex 版本与 Loom 的 app-server 协议不兼容，请升级 Codex。";
+    return "当前 Codex 版本与 JARVIS 的 app-server 协议不兼容，请升级 Codex。";
   }
   if (lower.includes("active writer") || lower.includes("already has")) {
     return "该 Codex 会话正在另一个进程中运行，请先关闭那个会话再重试。";
@@ -586,7 +586,7 @@ async function withCodexAppServer<T>(cwd: string, network: NetworkRuntime | unde
   });
   try {
     await rpc.request("initialize", {
-      clientInfo: { name: "jarvis", title: "JARVIS", version: "0.1.0" },
+      clientInfo: { name: "Jarvis", title: "JARVIS", version: "0.1.0" },
       capabilities: { experimentalApi: true },
     });
     rpc.notify("initialized");

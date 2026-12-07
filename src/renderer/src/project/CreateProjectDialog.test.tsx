@@ -20,9 +20,9 @@ describe("CreateProjectDialog", () => {
 
     const dialog = screen.getByRole("dialog", { name: "创建项目" });
     const name = screen.getByLabelText("项目名称");
-    const description = screen.getByText("为工作内容命名，并按需授权 Loom 访问项目目录。");
+    const description = screen.getByText("为工作内容命名，并按需授权 JARVIS 访问项目目录。");
     const picker = screen.getByRole("button", { name: "添加项目目录" });
-    const help = screen.getByText("允许 Loom 在此目录中读取和编辑文件");
+    const help = screen.getByText("允许 JARVIS 在此目录中读取和编辑文件");
 
     expect(screen.getByText("项目目录（可选）")).toBeTruthy();
     expect(dialog.getAttribute("aria-describedby")?.split(" ")).toContain(description.id);

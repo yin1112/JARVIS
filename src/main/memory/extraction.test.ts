@@ -12,7 +12,7 @@ describe("memory extraction", () => {
   });
 
   it("does not invoke a natural-language heuristic when extraction is not configured", async () => {
-    const root = await mkdtemp(join(tmpdir(), "loom-extract-"));
+    const root = await mkdtemp(join(tmpdir(), "Jarvis-extract-"));
     const service = new MemoryExtractionService(new MemoryStore({ rootDir: root }));
     const input = { sessionId: "s1", nodeId: "n1", projectId: "p1", userText: "以后请使用中文回答。" };
     const first = await service.afterTurn(input);
@@ -24,7 +24,7 @@ describe("memory extraction", () => {
   });
 
   it("lets a restricted extractor create a candidate", async () => {
-    const root = await mkdtemp(join(tmpdir(), "loom-extract-"));
+    const root = await mkdtemp(join(tmpdir(), "Jarvis-extract-"));
     const service = new MemoryExtractionService(new MemoryStore({ rootDir: root }), {
       run: async () => [{ type: "user", scope: { kind: "user" }, description: "Language", content: "Use English when asked.", confidence: 0.8 }],
     });
@@ -34,7 +34,7 @@ describe("memory extraction", () => {
   });
 
   it("skips a turn already written by the primary agent", async () => {
-    const root = await mkdtemp(join(tmpdir(), "loom-extract-"));
+    const root = await mkdtemp(join(tmpdir(), "Jarvis-extract-"));
     let calls = 0;
     const service = new MemoryExtractionService(new MemoryStore({ rootDir: root }), {
       run: async () => { calls += 1; return []; },
@@ -45,7 +45,7 @@ describe("memory extraction", () => {
   });
 
   it("turns a hanging restricted extractor into a non-fatal diagnostic", async () => {
-    const root = await mkdtemp(join(tmpdir(), "loom-extract-"));
+    const root = await mkdtemp(join(tmpdir(), "Jarvis-extract-"));
     const service = new MemoryExtractionService(new MemoryStore({ rootDir: root }), {
       run: async () => new Promise(() => undefined),
     }, { maxDurationMs: 5 });

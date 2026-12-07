@@ -5,7 +5,7 @@ import { MemoryStore } from "./storage";
 
 describe("memory system prompt", () => {
   it("documents roots, durable-memory guidance, and write truthfulness", () => {
-    const prompt = buildMemoryPrompt(new MemoryFileAccess(new MemoryStore({ rootDir: "/tmp/loom-memory" }), "project-a").descriptors());
+    const prompt = buildMemoryPrompt(new MemoryFileAccess(new MemoryStore({ rootDir: "/tmp/Jarvis-memory" }), "project-a").descriptors());
     expect(prompt).toContain("memory:user");
     expect(prompt).toContain("memory:project");
     expect(prompt).toContain("memory:candidates");

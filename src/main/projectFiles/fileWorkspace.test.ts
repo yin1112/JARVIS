@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 function projectRoot(): { root: string; project: Project } {
-  const root = mkdtempSync(join(tmpdir(), "loom-file-workspace-"));
+  const root = mkdtempSync(join(tmpdir(), "Jarvis-file-workspace-"));
   directories.push(root);
   mkdirSync(join(root, "src"));
   writeFileSync(join(root, "src", "App.tsx"), "export default function App() { return null; }\n", "utf8");
@@ -59,7 +59,7 @@ describe("ProjectFileWorkspace", () => {
 
   it("rejects traversal and escaping symlinks", async () => {
     const { root, project } = projectRoot();
-    const outside = mkdtempSync(join(tmpdir(), "loom-file-workspace-outside-"));
+    const outside = mkdtempSync(join(tmpdir(), "Jarvis-file-workspace-outside-"));
     directories.push(outside);
     writeFileSync(join(outside, "secret.txt"), "secret", "utf8");
     symlinkSync(join(outside, "secret.txt"), join(root, "src", "escape.txt"));

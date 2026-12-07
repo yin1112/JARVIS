@@ -2,16 +2,16 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LoomField, LoomSearchableSelect, LoomSelect, LoomSelectItem } from "./controls";
+import { JARVISField, JARVISSearchableSelect, JARVISSelect, JARVISSelectItem } from "./controls";
 
 afterEach(cleanup);
 
-describe("LoomField", () => {
+describe("JARVISField", () => {
   it("renders a labeled field with a hint", () => {
     render(
-      <LoomField label="Name" hint="Optional">
+      <JARVISField label="Name" hint="Optional">
         <input aria-label="Name" />
-      </LoomField>,
+      </JARVISField>,
     );
 
     expect(screen.getByText("Name")).toBeTruthy();
@@ -20,15 +20,15 @@ describe("LoomField", () => {
   });
 });
 
-describe("LoomSelect", () => {
+describe("JARVISSelect", () => {
   it("selects an option through the shared primitive", async () => {
     const onValueChange = vi.fn();
     const user = userEvent.setup();
     render(
-      <LoomSelect value="a" onValueChange={onValueChange} placeholder="Choose" ariaLabel="Choice">
-        <LoomSelectItem value="a">Option A</LoomSelectItem>
-        <LoomSelectItem value="b">Option B</LoomSelectItem>
-      </LoomSelect>,
+      <JARVISSelect value="a" onValueChange={onValueChange} placeholder="Choose" ariaLabel="Choice">
+        <JARVISSelectItem value="a">Option A</JARVISSelectItem>
+        <JARVISSelectItem value="b">Option B</JARVISSelectItem>
+      </JARVISSelect>,
     );
 
     await user.click(screen.getByRole("combobox", { name: "Choice" }));
@@ -39,21 +39,21 @@ describe("LoomSelect", () => {
 
   it("keeps the trigger disabled when requested", () => {
     render(
-      <LoomSelect value="a" onValueChange={vi.fn()} placeholder="Choose" ariaLabel="Choice" disabled>
-        <LoomSelectItem value="a">Option A</LoomSelectItem>
-      </LoomSelect>,
+      <JARVISSelect value="a" onValueChange={vi.fn()} placeholder="Choose" ariaLabel="Choice" disabled>
+        <JARVISSelectItem value="a">Option A</JARVISSelectItem>
+      </JARVISSelect>,
     );
 
     expect(screen.getByRole("combobox", { name: "Choice" }).hasAttribute("disabled")).toBe(true);
   });
 });
 
-describe("LoomSearchableSelect", () => {
+describe("JARVISSearchableSelect", () => {
   it("confirms an option from the visible results using the keyboard", async () => {
     const onValueChange = vi.fn();
     const user = userEvent.setup();
     render(
-      <LoomSearchableSelect
+      <JARVISSearchableSelect
         value="old"
         onValueChange={onValueChange}
         options={[{ value: "old", label: "Old option" }, { value: "new", label: "New option" }]}

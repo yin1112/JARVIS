@@ -51,7 +51,7 @@ export class MemoryStore {
     try {
       await fs.access(indexPath);
     } catch {
-      await this.atomicWrite(indexPath, "# Loom Memory\n\n> This index is generated from Markdown memory files.\n");
+      await this.atomicWrite(indexPath, "# JARVIS Memory\n\n> This index is generated from Markdown memory files.\n");
     }
     const statePath = this.confinedPath(MEMORY_STATE_FILE);
     try {
@@ -335,7 +335,7 @@ export class MemoryStore {
     const active = scan.records
       .filter((record) => record.status === "active" || record.status === "stale" || record.status === "conflicted")
       .sort((a, b) => a.type.localeCompare(b.type) || a.description.localeCompare(b.description) || a.id.localeCompare(b.id));
-    const lines = ["# Loom Memory", "", "> This index is generated from Markdown memory files.", ""];
+    const lines = ["# JARVIS Memory", "", "> This index is generated from Markdown memory files.", ""];
     for (const record of active) {
       const scope = record.scope.kind === "project" ? `project:${record.scope.projectId}` : "user";
       lines.push(`- [${record.type}] ${record.id} — ${record.description} (${scope}, ${record.status})`);
@@ -414,5 +414,5 @@ export class MemoryStore {
 }
 
 export function defaultMemoryRoot(homeDir: string, configuredRoot?: string): string {
-  return configuredRoot?.trim() || join(homeDir, ".loom", "memory");
+  return configuredRoot?.trim() || join(homeDir, ".Jarvis", "memory");
 }

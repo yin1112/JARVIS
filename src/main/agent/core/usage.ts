@@ -3,7 +3,7 @@ import { readUsageFacts, type LlmUsage, type UsageSource } from "../../../common
 export type { LlmUsage, LlmCost, UsageSource } from "../../../common/telemetry";
 
 /**
- * Normalize Pi usage and legacy Loom usage. The function is deliberately
+ * Normalize Pi usage and legacy JARVIS usage. The function is deliberately
  * defensive because persisted messages can outlive a provider package version.
  */
 export function normalizeLlmUsage(value: unknown, options: { source?: UsageSource; exact?: boolean } = {}): LlmUsage | undefined {

@@ -56,7 +56,7 @@ describe("database migrations", () => {
     expect(externalProjectColumns).toEqual(expect.arrayContaining(["cwd", "name", "created_at", "last_seen_at"]));
   });
 
-  it("resets a legacy database once instead of migrating old Loom records", () => {
+  it("resets a legacy database once instead of migrating old JARVIS records", () => {
     const db = new Database(":memory:");
     db.exec(`
       CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT);
@@ -165,7 +165,7 @@ describe("database migrations", () => {
 
     expect(
       db.prepare("SELECT title, source, project_cwd FROM external_agent_sessions WHERE id = 's1'").get(),
-    ).toEqual({ title: null, source: "loom", project_cwd: "/tmp/project" });
+    ).toEqual({ title: null, source: "Jarvis", project_cwd: "/tmp/project" });
   });
 
   it("upgrades an existing canonical database without deleting records", () => {

@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import {
-  createLoomContextCheckpoint,
-  createLoomFrozenBranchSummary,
-  createLoomSplitTurnContext,
-  isLoomContextCheckpoint,
-  isLoomFrozenBranchSummary,
-  isLoomSplitTurnContext,
-  serializeLoomDerivedMessage,
+  createJARVISContextCheckpoint,
+  createJARVISFrozenBranchSummary,
+  createJARVISSplitTurnContext,
+  isJARVISContextCheckpoint,
+  isJARVISFrozenBranchSummary,
+  isJARVISSplitTurnContext,
+  serializeJARVISDerivedMessage,
 } from "./messages";
-import type { LoomContextAttachment } from "./attachments";
+import type { JARVISContextAttachment } from "./attachments";
 
-describe("Loom derived context messages", () => {
+describe("JARVIS derived context messages", () => {
   it("round-trips versioned context checkpoints through serialization", () => {
-    const checkpoint = createLoomContextCheckpoint({
+    const checkpoint = createJARVISContextCheckpoint({
       id: "cp-1",
       nodeId: "n1",
       createdAt: 100,
@@ -28,14 +28,14 @@ describe("Loom derived context messages", () => {
       summaryUsage: { inputTokens: 1200, outputTokens: 300, totalTokens: 1500, exact: true },
     });
 
-    const serialized = serializeLoomDerivedMessage(checkpoint as AgentMessage);
+    const serialized = serializeJARVISDerivedMessage(checkpoint as AgentMessage);
 
-    expect(isLoomContextCheckpoint(serialized)).toBe(true);
-    expect(serialized).toMatchObject({ role: "loomContextCheckpoint", version: 1, nodeId: "n1" });
+    expect(isJARVISContextCheckpoint(serialized)).toBe(true);
+    expect(serialized).toMatchObject({ role: "JarvisContextCheckpoint", version: 1, nodeId: "n1" });
   });
 
   it("accepts optional attachments and remains compatible with unknown future kinds", () => {
-    const attachment: LoomContextAttachment = {
+    const attachment: JARVISContextAttachment = {
       version: 1,
       kind: "file-context",
       id: "file:src/app.ts:2",
@@ -43,7 +43,7 @@ describe("Loom derived context messages", () => {
       text: "const answer = 42;",
       tokens: { tokens: 5, exact: false },
     };
-    const checkpoint = createLoomContextCheckpoint({
+    const checkpoint = createJARVISContextCheckpoint({
       id: "cp-attachments",
       nodeId: "n1",
       createdAt: 100,
@@ -59,11 +59,11 @@ describe("Loom derived context messages", () => {
       attachments: [attachment, { ...attachment, id: "future", kind: "future-kind" as never }],
     });
 
-    expect(isLoomContextCheckpoint(serializeLoomDerivedMessage(checkpoint as AgentMessage))).toBe(true);
+    expect(isJARVISContextCheckpoint(serializeJARVISDerivedMessage(checkpoint as AgentMessage))).toBe(true);
   });
 
   it("accepts split-turn context and immutable frozen branch summaries", () => {
-    const split = createLoomSplitTurnContext({
+    const split = createJARVISSplitTurnContext({
       id: "split-1",
       nodeId: "n1",
       createdAt: 101,
@@ -72,7 +72,7 @@ describe("Loom derived context messages", () => {
       summary: "Earlier part of an oversized turn.",
       truncated: true,
     });
-    const frozen = createLoomFrozenBranchSummary({
+    const frozen = createJARVISFrozenBranchSummary({
       id: "fb-1",
       childNodeId: "n2",
       createdAt: 102,
@@ -82,13 +82,13 @@ describe("Loom derived context messages", () => {
       diagnostics: { before: { tokens: 64000, exact: false }, after: { tokens: 6000, exact: false } },
     });
 
-    expect(isLoomSplitTurnContext(split as AgentMessage)).toBe(true);
-    expect(isLoomFrozenBranchSummary(frozen as AgentMessage)).toBe(true);
+    expect(isJARVISSplitTurnContext(split as AgentMessage)).toBe(true);
+    expect(isJARVISFrozenBranchSummary(frozen as AgentMessage)).toBe(true);
   });
 
   it("rejects malformed legacy/custom payloads without throwing", () => {
-    expect(isLoomContextCheckpoint({ role: "loomContextCheckpoint", version: 99 } as unknown as AgentMessage)).toBe(false);
-    expect(isLoomSplitTurnContext({ role: "loomSplitTurnContext", version: 1, summary: "" } as AgentMessage)).toBe(false);
-    expect(isLoomFrozenBranchSummary({ role: "loomFrozenBranchSummary", version: 1, retainedContext: "bad" } as unknown as AgentMessage)).toBe(false);
+    expect(isJARVISContextCheckpoint({ role: "JarvisContextCheckpoint", version: 99 } as unknown as AgentMessage)).toBe(false);
+    expect(isJARVISSplitTurnContext({ role: "JarvisSplitTurnContext", version: 1, summary: "" } as AgentMessage)).toBe(false);
+    expect(isJARVISFrozenBranchSummary({ role: "JarvisFrozenBranchSummary", version: 1, retainedContext: "bad" } as unknown as AgentMessage)).toBe(false);
   });
 });

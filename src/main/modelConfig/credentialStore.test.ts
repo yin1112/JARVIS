@@ -14,7 +14,7 @@ describe("model credential store", () => {
   });
 
   it("persists OAuth credentials without exposing them through list", async () => {
-    const home = await mkdtemp(join(tmpdir(), "loom-home-"));
+    const home = await mkdtemp(join(tmpdir(), "Jarvis-home-"));
     tempDirs.push(home);
     const store = createJsonCredentialStore(home);
     await store.modify("anthropic", async () => ({ type: "oauth", refresh: "refresh-token", access: "access-token", expires: Date.now() + 60_000 }));
@@ -26,7 +26,7 @@ describe("model credential store", () => {
   });
 
   it("serializes concurrent writes for the same provider and supports logout", async () => {
-    const home = await mkdtemp(join(tmpdir(), "loom-home-"));
+    const home = await mkdtemp(join(tmpdir(), "Jarvis-home-"));
     tempDirs.push(home);
     const store = createJsonCredentialStore(home);
     await Promise.all([

@@ -11,13 +11,13 @@ import type { CatalogSnapshot } from "./catalog/types";
 const tempDirs: string[] = [];
 
 async function tempHome() {
-  const dir = await mkdtemp(join(tmpdir(), "loom-models-"));
+  const dir = await mkdtemp(join(tmpdir(), "Jarvis-models-"));
   tempDirs.push(dir);
   return dir;
 }
 
 function writeModelsJson(home: string, value: unknown) {
-  const dir = join(home, ".loom", "agent");
+  const dir = join(home, ".Jarvis", "agent");
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "models.json"), JSON.stringify(value, null, 2));
 }
@@ -25,10 +25,10 @@ function writeModelsJson(home: string, value: unknown) {
 describe("model registry", () => {
   afterEach(async () => {
     for (const dir of tempDirs.splice(0)) await rm(dir, { recursive: true, force: true });
-    delete process.env.LOOM_PROVIDER_KEY;
+    delete process.env.JARVIS_PROVIDER_KEY;
   });
 
-  it("adapts Pi built-in providers and model capabilities without a Loom-owned catalog", async () => {
+  it("adapts Pi built-in providers and model capabilities without a JARVIS-owned catalog", async () => {
     const catalog = await loadBuiltinModelCatalog();
 
     const anthropic = catalog.providers.find((provider) => provider.id === "anthropic");
@@ -54,7 +54,7 @@ describe("model registry", () => {
       providers: {
         anthropic: {
           baseUrl: "https://anthropic-proxy.test",
-          apiKey: "$LOOM_PROVIDER_KEY",
+          apiKey: "$JARVIS_PROVIDER_KEY",
           models: {
             "local-sonnet": {
               name: "Local Sonnet",
@@ -76,7 +76,7 @@ describe("model registry", () => {
         },
       },
     });
-    process.env.LOOM_PROVIDER_KEY = "secret";
+    process.env.JARVIS_PROVIDER_KEY = "secret";
 
     const registry = await ModelRegistry.load({ homeDir: home });
     const builtin = registry.requireModel({ providerId: "anthropic", modelId: "claude-sonnet-4-5" });
@@ -98,15 +98,15 @@ describe("model registry", () => {
     writeModelsJson(home, {
       providers: {
         anthropic: {
-          apiKey: "literal-$LOOM_PROVIDER_KEY-${LOOM_PROVIDER_KEY}-$$-$!",
+          apiKey: "literal-$JARVIS_PROVIDER_KEY-${JARVIS_PROVIDER_KEY}-$$-$!",
           headers: {
-            "x-api-key": "$LOOM_PROVIDER_KEY",
+            "x-api-key": "$JARVIS_PROVIDER_KEY",
             "x-label": "not-secret",
           },
         },
       },
     });
-    process.env.LOOM_PROVIDER_KEY = "resolved";
+    process.env.JARVIS_PROVIDER_KEY = "resolved";
 
     const registry = await ModelRegistry.load({ homeDir: home });
     const resolved = registry.requireProviderSecret("anthropic");
@@ -123,7 +123,7 @@ describe("model registry", () => {
     const home = await tempHome();
     writeModelsJson(home, {
       providers: {
-        anthropic: { apiKey: "$MISSING_LOOM_KEY" },
+        anthropic: { apiKey: "$MISSING_JARVIS_KEY" },
         openai: { apiKey: "!security find-generic-password -w" },
       },
     });
@@ -205,7 +205,7 @@ describe("model registry", () => {
         },
       ],
     };
-    writeCatalogCache(join(home, ".loom", "agent", "catalog", "models-dev.json"), cache);
+    writeCatalogCache(join(home, ".Jarvis", "agent", "catalog", "models-dev.json"), cache);
     writeModelsJson(home, {
       providers: {
         "catalog-provider": {
@@ -250,7 +250,7 @@ describe("model registry", () => {
         }],
       }],
     };
-    writeCatalogCache(join(home, ".loom", "agent", "catalog", "models-dev.json"), cache);
+    writeCatalogCache(join(home, ".Jarvis", "agent", "catalog", "models-dev.json"), cache);
     const registry = await ModelRegistry.load({ homeDir: home });
     const model = registry.requireModel({ providerId: "unknown-provider", modelId: "unknown-model" });
     expect(model.available).toBe(false);

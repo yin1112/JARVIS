@@ -40,7 +40,7 @@ describe("Memory management view", () => {
         remember,
       },
     };
-    render(<MemoryManagementPanel project={{ id: "project-1", name: "Loom", createdAt: 1, updatedAt: 1, pinned: false, order: 0 }} />);
+    render(<MemoryManagementPanel project={{ id: "project-1", name: "JARVIS", createdAt: 1, updatedAt: 1, pinned: false, order: 0 }} />);
     await waitFor(() => expect(screen.getByText("Use Chinese")).toBeTruthy());
     expect(screen.getAllByText("candidate").length).toBeGreaterThan(0);
     expect(screen.getByRole("tab", { name: "全部 1" })).toBeTruthy();

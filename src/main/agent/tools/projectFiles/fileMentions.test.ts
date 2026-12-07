@@ -11,12 +11,12 @@ afterEach(() => {
 });
 
 function project() {
-  const root = mkdtempSync(join(tmpdir(), "loom-file-mentions-"));
+  const root = mkdtempSync(join(tmpdir(), "Jarvis-file-mentions-"));
   dirs.push(root);
   mkdirSync(join(root, "src"));
   mkdirSync(join(root, "node_modules"));
-  writeFileSync(join(root, "README.md"), "# Loom\n", "utf-8");
-  writeFileSync(join(root, "src", "index.ts"), "export const loom = true;\n", "utf-8");
+  writeFileSync(join(root, "README.md"), "# JARVIS\n", "utf-8");
+  writeFileSync(join(root, "src", "index.ts"), "export const Jarvis = true;\n", "utf-8");
   writeFileSync(join(root, "node_modules", "hidden.ts"), "hidden\n", "utf-8");
   return root;
 }
@@ -58,7 +58,7 @@ describe("project file mentions", () => {
 
   it("resolves text files but reports binary, missing, and escaping mentions individually", async () => {
     const root = project();
-    const outside = mkdtempSync(join(tmpdir(), "loom-file-mentions-outside-"));
+    const outside = mkdtempSync(join(tmpdir(), "Jarvis-file-mentions-outside-"));
     dirs.push(outside);
     writeFileSync(join(outside, "secret.txt"), "secret\n", "utf-8");
     writeFileSync(join(root, "binary.bin"), Buffer.from([0, 1, 2]));
@@ -75,7 +75,7 @@ describe("project file mentions", () => {
     );
 
     expect(result.files).toEqual([
-      expect.objectContaining({ root: "project:0", path: "src/index.ts", content: expect.stringContaining("loom") }),
+      expect.objectContaining({ root: "project:0", path: "src/index.ts", content: expect.stringContaining("Jarvis") }),
     ]);
     expect(result.errors).toEqual(
       expect.arrayContaining([

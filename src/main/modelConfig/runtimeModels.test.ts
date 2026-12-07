@@ -16,7 +16,7 @@ const directNetwork: NetworkRuntime = {
 const tempDirs: string[] = [];
 
 function writeModelsJson(home: string, value: unknown) {
-  const dir = join(home, ".loom", "agent");
+  const dir = join(home, ".Jarvis", "agent");
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "models.json"), JSON.stringify(value, null, 2));
 }
@@ -27,7 +27,7 @@ describe("runtime model construction", () => {
   });
 
   it("creates Pi runtime providers from registry models and resolved file auth", async () => {
-    const home = await mkdtemp(join(tmpdir(), "loom-home-"));
+    const home = await mkdtemp(join(tmpdir(), "Jarvis-home-"));
     tempDirs.push(home);
     writeModelsJson(home, {
       providers: {

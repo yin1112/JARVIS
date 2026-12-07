@@ -75,7 +75,7 @@ export default function App() {
   const [externalHistoryLoading, setExternalHistoryLoading] = useState<Record<string, boolean>>({});
   const externalHistoryInflight = useRef(new Set<string>());
   const [fullscreen, setFullscreen] = useState(false);
-  const [workbenchOpen, setWorkbenchOpen] = useState(() => localStorage.getItem("loom:workbench:open") === "1");
+  const [workbenchOpen, setWorkbenchOpen] = useState(() => localStorage.getItem("Jarvis:workbench:open") === "1");
   const sidebarToggleRef = useRef<HTMLButtonElement>(null);
   const sidebarContentRef = useRef<HTMLDivElement>(null);
   const shellController = useAppShellController({
@@ -549,7 +549,7 @@ export default function App() {
   const Active = SURFACES.find((s) => s.id === activeSurface) ?? SURFACES[0];
   const defaultTitlebar = useMemo(() => ({ title: Active.translationKey ? t(Active.translationKey) : Active.label }), [Active.label, Active.translationKey, t]);
   const platform = window.api?.platform ?? "browser";
-  useEffect(() => localStorage.setItem("loom:workbench:open", workbenchOpen ? "1" : "0"), [workbenchOpen]);
+  useEffect(() => localStorage.setItem("Jarvis:workbench:open", workbenchOpen ? "1" : "0"), [workbenchOpen]);
 
   return (
     <TitlebarProvider defaultDescriptor={defaultTitlebar}>

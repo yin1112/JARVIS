@@ -37,10 +37,10 @@ export function SettingsNav({
   }
 
   return (
-    <nav className="settings-nav min-h-0 min-w-0 flex-1 overflow-y-auto px-loom-2 pb-loom-3" aria-label={t("settings.navigation")}>
+    <nav className="settings-nav min-h-0 min-w-0 flex-1 overflow-y-auto px-Jarvis-2 pb-Jarvis-3" aria-label={t("settings.navigation")}>
       {SETTINGS_NAV_GROUPS.map((group) => (
         <div className="settings-nav__group" key={group.id}>
-          <div className="settings-nav__group-label px-loom-2 pb-loom-1 pt-loom-4 font-loom-mono text-[10px] uppercase tracking-[0.06em] text-loom-faint">
+          <div className="settings-nav__group-label px-Jarvis-2 pb-Jarvis-1 pt-Jarvis-4 font-Jarvis-mono text-[10px] uppercase tracking-[0.06em] text-Jarvis-faint">
             {t(group.labelKey)}
           </div>
           <div className="grid gap-px">
@@ -54,10 +54,10 @@ export function SettingsNav({
                   ref={(node) => { buttons.current[index] = node; }}
                   type="button"
                   className={cn(
-                    "settings-nav__item group flex min-h-[34px] w-full cursor-pointer items-center gap-loom-2 rounded-loom-sm border border-transparent px-loom-2 text-left text-[12px] text-loom-muted",
-                    "transition-[color,border-color] duration-150 ease-loom hover:text-loom-text",
-                    "focus-visible:outline-2 focus-visible:outline-loom-accent focus-visible:outline-offset-1",
-                    active && "active font-medium text-loom-text",
+                    "settings-nav__item group flex min-h-[34px] w-full cursor-pointer items-center gap-Jarvis-2 rounded-Jarvis-sm border border-transparent px-Jarvis-2 text-left text-[12px] text-Jarvis-muted",
+                    "transition-[color,border-color] duration-150 ease-Jarvis hover:text-Jarvis-text",
+                    "focus-visible:outline-2 focus-visible:outline-Jarvis-accent focus-visible:outline-offset-1",
+                    active && "active font-medium text-Jarvis-text",
                   )}
                   aria-current={active ? "page" : undefined}
                   onClick={() => onValueChange(section.id)}

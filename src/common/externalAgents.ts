@@ -11,7 +11,7 @@ export type ExternalAgentSessionStatus =
   | "stopped"
   | "error";
 
-export type ExternalAgentSessionSource = "loom" | "history";
+export type ExternalAgentSessionSource = "Jarvis" | "history";
 
 export type ExternalAgentModelSource = "default" | "selected" | "reported";
 

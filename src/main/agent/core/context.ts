@@ -11,8 +11,8 @@ import {
   syntheticAttachmentTokenDiagnostic,
 } from "./attachments";
 import {
-  isLoomContextCheckpoint,
-  type LoomContextCheckpointMessage,
+  isJARVISContextCheckpoint,
+  type JARVISContextCheckpointMessage,
 } from "./messages";
 
 // ---------------------------------------------------------------------------
@@ -70,7 +70,7 @@ export function seedMessage(seed: Seed, now = 0): UserMessage {
   return userMsg(`（分叉定位背景）用户从下列片段创建了一个新话题。仅将其作为背景；等待该话题中的下一条用户输入后再响应。\n「${seed.text}」`, now);
 }
 
-export function checkpointContextMessage(checkpoint: LoomContextCheckpointMessage, now = 0): UserMessage {
+export function checkpointContextMessage(checkpoint: JARVISContextCheckpointMessage, now = 0): UserMessage {
   return userMsg(
     [
       "（上下文 checkpoint）以下是本节点较早对话的结构化摘要。原始 transcript 仍保留，当前请求只投影摘要和未覆盖的最近消息。",
@@ -82,7 +82,7 @@ export function checkpointContextMessage(checkpoint: LoomContextCheckpointMessag
   );
 }
 
-export function checkpointAttachmentMessages(checkpoint: LoomContextCheckpointMessage, uncoveredMessages: AgentMessage[] = [], now = 0): Message[] {
+export function checkpointAttachmentMessages(checkpoint: JARVISContextCheckpointMessage, uncoveredMessages: AgentMessage[] = [], now = 0): Message[] {
   if (!checkpoint.attachments || checkpoint.attachments.length === 0) return [];
   const candidates = filterAttachmentsCoveredByMessages(checkpoint.attachments, uncoveredMessages)
     .filter((attachment) => isSupportedAttachmentKind(attachment.kind))
@@ -150,10 +150,10 @@ function projectOwnMessages(ownMessages: AgentMessage[], now: number): Message[]
   ];
 }
 
-function newestValidCheckpoint(messages: AgentMessage[]): LoomContextCheckpointMessage | undefined {
+function newestValidCheckpoint(messages: AgentMessage[]): JARVISContextCheckpointMessage | undefined {
   for (let i = messages.length - 1; i >= 0; i--) {
     const msg = messages[i];
-    if (isLoomContextCheckpoint(msg) && msg.invalidatedAt === undefined) return msg;
+    if (isJARVISContextCheckpoint(msg) && msg.invalidatedAt === undefined) return msg;
   }
   return undefined;
 }

@@ -488,7 +488,7 @@
   }
 }
 @container composer (max-width: 450px) {
-  /* 窄列隐藏 Loom 模型入口；工作站的会话模型只能在这里切换。 */
+  /* 窄列隐藏 JARVIS 模型入口；工作站的会话模型只能在这里切换。 */
   .model-switcher-root:not(.composer-wrap--external *) {
     display: none;
   }
@@ -638,13 +638,13 @@
 .react-flow__node.is-resizing .card {
   box-shadow: var(--shadow-float);
 }
-.loom-canvas.is-resizing .card,
-.loom-canvas.is-resizing .card:hover,
-.loom-canvas.is-resizing .react-flow__node.selected .card {
+.Jarvis-canvas.is-resizing .card,
+.Jarvis-canvas.is-resizing .card:hover,
+.Jarvis-canvas.is-resizing .react-flow__node.selected .card {
   transition: none;
   box-shadow: none;
 }
-.loom-canvas.is-resizing .card__body {
+.Jarvis-canvas.is-resizing .card__body {
   contain: layout paint;
 }
 .card__resize-preview {
@@ -673,8 +673,8 @@
 }
 /* 拖拽时保留索引卡片的轮廓和标题，暂时跳过消息/Composer 的绘制；
    位置更新仍由 React Flow 实时处理，松手后内容立即恢复。 */
-.loom-canvas.is-resizing,
-.loom-canvas.is-resizing * {
+.Jarvis-canvas.is-resizing,
+.Jarvis-canvas.is-resizing * {
   user-select: none !important;
   -webkit-user-select: none !important;
 }
@@ -2575,9 +2575,9 @@
   border-radius: var(--r-md);
 }
 @media (prefers-reduced-motion: reduce) {
-  .loom-canvas *,
-  .loom-canvas *::before,
-  .loom-canvas *::after {
+  .Jarvis-canvas *,
+  .Jarvis-canvas *::before,
+  .Jarvis-canvas *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;

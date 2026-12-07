@@ -58,7 +58,7 @@ describe("MCP settings form", () => {
 
   it("keeps environment references as an advanced option", () => {
     const form = { ...emptyMcpForm(), id: "remote", name: "Remote", transport: "streamable-http" as const, url: "https://mcp.example.com/mcp", bearerTokenEnv: "MCP_BEARER_TOKEN" };
-    expect(mcpFormToConfig({ ...form, headers: [{ key: "X-Client", value: "loom" }], bearerTokenEnv: "MCP_BEARER_TOKEN" }).transport).toMatchObject({ headers: { Authorization: { source: "environment", name: "MCP_BEARER_TOKEN" } } });
+    expect(mcpFormToConfig({ ...form, headers: [{ key: "X-Client", value: "Jarvis" }], bearerTokenEnv: "MCP_BEARER_TOKEN" }).transport).toMatchObject({ headers: { Authorization: { source: "environment", name: "MCP_BEARER_TOKEN" } } });
     const inlineReference = { ...form, headers: [{ key: "Authorization", value: "MCP_BEARER_TOKEN" }] };
     expect(validateMcpForm(inlineReference)).toBeUndefined();
     expect(mcpFormToConfig(inlineReference).transport).toMatchObject({ headers: { Authorization: { source: "environment", name: "MCP_BEARER_TOKEN" } } });

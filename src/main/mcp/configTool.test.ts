@@ -22,7 +22,7 @@ function setup() {
   const sink: EventSinkPort = { emit: (nodeId, type, payload) => events.push({ nodeId, type, payload }) };
   const approvals = createApprovalBroker({ events: sink, clock: { now: () => 1 } });
   const saved: unknown[] = [];
-  const tool = createMcpConfigTool({ targetPath: "/home/neo/.loom/mcp.json", saveConfig: async (input) => { saved.push(input); return config; } });
+  const tool = createMcpConfigTool({ targetPath: "/home/neo/.Jarvis/mcp.json", saveConfig: async (input) => { saved.push(input); return config; } });
   const gate = createApprovalGate({ approvals, policies: createApprovalPolicyStore(), getTool: () => tool, setAwaitingApproval: () => true, setRunning: () => true });
   return { events, approvals, saved, tool, gate };
 }

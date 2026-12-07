@@ -12,9 +12,9 @@ afterEach(() => {
 
 describe("SqliteStore metrics", () => {
   it("round-trips terminal telemetry metrics after reopening", () => {
-    const dir = mkdtempSync(join(tmpdir(), "loom-metrics-"));
+    const dir = mkdtempSync(join(tmpdir(), "Jarvis-metrics-"));
     dirs.push(dir);
-    const file = join(dir, "loom.db");
+    const file = join(dir, "Jarvis.db");
     const first = new SqliteStore(file);
     const project = first.createProject("Project");
     const session = first.ensureDefaultSession(project.id);
@@ -102,9 +102,9 @@ describe("SqliteStore metrics", () => {
   });
 
   it("uses only measured TTFT samples for the average and does not double-count nested durations", () => {
-    const dir = mkdtempSync(join(tmpdir(), "loom-metrics-"));
+    const dir = mkdtempSync(join(tmpdir(), "Jarvis-metrics-"));
     dirs.push(dir);
-    const store = new SqliteStore(join(dir, "loom.db"));
+    const store = new SqliteStore(join(dir, "Jarvis.db"));
     const project = store.createProject("Project");
     const session = store.ensureDefaultSession(project.id);
     const node = store.createNode({ sessionId: session.id, title: "Root" });

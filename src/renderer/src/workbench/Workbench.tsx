@@ -48,13 +48,13 @@ const WORKBENCH_PAGES: Record<WorkbenchPageId, { label: string; icon: typeof Act
 
 function restoredTabs(): WorkbenchPageId[] {
   try {
-    const raw = localStorage.getItem("loom:workbench:tabs");
+    const raw = localStorage.getItem("Jarvis:workbench:tabs");
     if (raw !== null) {
       const saved = JSON.parse(raw);
       if (Array.isArray(saved) && saved.every((item): item is WorkbenchPageId => item === "trace" || item === "files")) return [...new Set(saved)];
     }
   } catch { /* fall back to legacy preference */ }
-  return localStorage.getItem("loom:workbench:trace") === "1" ? ["trace"] : [];
+  return localStorage.getItem("Jarvis:workbench:trace") === "1" ? ["trace"] : [];
 }
 
 function parsePreviewRequest(value: unknown): FileWorkspaceRequest | null {
@@ -148,7 +148,7 @@ function textFromTraceMessage(message: any) {
 }
 
 function isSkillMessage(message: any) {
-  return message?.role === "user" && typeof message?.content === "string" && message.content.startsWith("[Loom skill context]");
+  return message?.role === "user" && typeof message?.content === "string" && message.content.startsWith("[JARVIS skill context]");
 }
 
 function CopyButton({ value, label }: { value: unknown; label: string }) {
@@ -419,8 +419,8 @@ export function Workbench({ nodeId, projectId = null }: { nodeId: string | null;
     setHasNewActivity(false);
   };
   useEffect(() => {
-    localStorage.setItem("loom:workbench:tabs", JSON.stringify(tabs));
-    localStorage.setItem("loom:workbench:trace", tabs.length ? "1" : "0");
+    localStorage.setItem("Jarvis:workbench:tabs", JSON.stringify(tabs));
+    localStorage.setItem("Jarvis:workbench:trace", tabs.length ? "1" : "0");
   }, [tabs]);
   useEffect(() => {
     if (menuWasOpenRef.current && !menuOpen) addRef.current?.focus();
@@ -435,8 +435,8 @@ export function Workbench({ nodeId, projectId = null }: { nodeId: string | null;
       setSelectedTab("files");
       setMenuOpen(false);
     };
-    window.addEventListener("loom:preview-file", onPreviewFile);
-    return () => window.removeEventListener("loom:preview-file", onPreviewFile);
+    window.addEventListener("Jarvis:preview-file", onPreviewFile);
+    return () => window.removeEventListener("Jarvis:preview-file", onPreviewFile);
   }, []);
   useEffect(() => {
     if (!nodeId || !tabs.includes("trace") || !window.api) {
@@ -473,46 +473,46 @@ export function Workbench({ nodeId, projectId = null }: { nodeId: string | null;
     }
     return () => { dead = true; off(); };
   }, [nodeId, tabs]);
-  if (!tabs.length) return <div className="grid h-full place-items-center p-loom-4"><div className="grid w-[min(100%,360px)] gap-loom-1" role="menu" aria-label={t("workbench.openPage")}>{(Object.keys(WORKBENCH_PAGES) as WorkbenchPageId[]).map((page) => { const PageIcon = WORKBENCH_PAGES[page].icon; return <button type="button" key={page} className="flex w-full cursor-pointer items-center gap-loom-3 rounded-loom-md border-0 bg-transparent p-loom-3 text-left text-[13px] font-medium text-loom-text hover:bg-loom-surface-2" role="menuitem" onClick={() => open(page)}><PageIcon size={18} /><span className="flex-1">{WORKBENCH_PAGES[page].label}</span>{page === "trace" && <kbd className="rounded-loom-pill bg-loom-surface-2 px-[7px] py-[2px] font-loom-mono text-[10px] text-loom-muted">⌘R</kbd>}</button>; })}</div></div>;
+  if (!tabs.length) return <div className="grid h-full place-items-center p-Jarvis-4"><div className="grid w-[min(100%,360px)] gap-Jarvis-1" role="menu" aria-label={t("workbench.openPage")}>{(Object.keys(WORKBENCH_PAGES) as WorkbenchPageId[]).map((page) => { const PageIcon = WORKBENCH_PAGES[page].icon; return <button type="button" key={page} className="flex w-full cursor-pointer items-center gap-Jarvis-3 rounded-Jarvis-md border-0 bg-transparent p-Jarvis-3 text-left text-[13px] font-medium text-Jarvis-text hover:bg-Jarvis-surface-2" role="menuitem" onClick={() => open(page)}><PageIcon size={18} /><span className="flex-1">{WORKBENCH_PAGES[page].label}</span>{page === "trace" && <kbd className="rounded-Jarvis-pill bg-Jarvis-surface-2 px-[7px] py-[2px] font-Jarvis-mono text-[10px] text-Jarvis-muted">⌘R</kbd>}</button>; })}</div></div>;
   return <Tabs.Root className="flex h-full min-w-0 flex-col" value={selectedTab ?? tabs[0]} onValueChange={(value) => setSelectedTab(value as WorkbenchPageId)}>
-    <Tabs.List className="flex min-h-11 flex-none items-center gap-loom-2 overflow-x-auto border-b border-loom-border p-loom-2" aria-label={t("workbench.pages")}>
+    <Tabs.List className="flex min-h-11 flex-none items-center gap-Jarvis-2 overflow-x-auto border-b border-Jarvis-border p-Jarvis-2" aria-label={t("workbench.pages")}>
       {tabs.map((page) => {
         const PageIcon = WORKBENCH_PAGES[page].icon;
         const isSelected = selectedTab === page;
         return <div className={cn(
-          "inline-flex min-w-0 max-w-[180px] items-center gap-loom-1 rounded-loom-md border px-2 py-1.5 text-[12px] transition-[background-color,border-color,color] duration-150 ease-loom",
+          "inline-flex min-w-0 max-w-[180px] items-center gap-Jarvis-1 rounded-Jarvis-md border px-2 py-1.5 text-[12px] transition-[background-color,border-color,color] duration-150 ease-Jarvis",
           isSelected
-            ? "border-loom-border bg-loom-surface-2 text-loom-text"
-            : "border-transparent bg-transparent text-loom-muted hover:bg-loom-surface-2",
+            ? "border-Jarvis-border bg-Jarvis-surface-2 text-Jarvis-text"
+            : "border-transparent bg-transparent text-Jarvis-muted hover:bg-Jarvis-surface-2",
         )} key={page}>
-          <Tabs.Trigger value={page} className="inline-flex min-w-0 cursor-pointer items-center gap-loom-2 border-0 bg-transparent p-0 text-left text-inherit outline-none focus-visible:outline-2 focus-visible:outline-loom-accent focus-visible:outline-offset-1">
+          <Tabs.Trigger value={page} className="inline-flex min-w-0 cursor-pointer items-center gap-Jarvis-2 border-0 bg-transparent p-0 text-left text-inherit outline-none focus-visible:outline-2 focus-visible:outline-Jarvis-accent focus-visible:outline-offset-1">
             <PageIcon size={14} /><span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{WORKBENCH_PAGES[page].label}</span>
           </Tabs.Trigger>
-          <button type="button" className="cursor-pointer rounded-loom-sm border-0 bg-transparent p-[2px] text-loom-muted hover:bg-loom-surface-2 hover:text-loom-text focus-visible:outline focus-visible:outline-loom-accent" aria-label={`${t("dialog.close")} ${WORKBENCH_PAGES[page].label}`} onClick={(event) => { event.stopPropagation(); close(page); }}><X size={13} /></button>
+          <button type="button" className="cursor-pointer rounded-Jarvis-sm border-0 bg-transparent p-[2px] text-Jarvis-muted hover:bg-Jarvis-surface-2 hover:text-Jarvis-text focus-visible:outline focus-visible:outline-Jarvis-accent" aria-label={`${t("dialog.close")} ${WORKBENCH_PAGES[page].label}`} onClick={(event) => { event.stopPropagation(); close(page); }}><X size={13} /></button>
         </div>;
       })}
       <DropdownMenu.Root open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenu.Trigger asChild>
-          <button ref={addRef} type="button" className="grid h-7 w-7 cursor-pointer place-items-center rounded-loom-sm border-0 bg-transparent p-[2px] text-loom-muted hover:bg-loom-surface-2 hover:text-loom-text focus-visible:outline focus-visible:outline-loom-accent" aria-label={t("workbench.open")}><Plus size={16} /></button>
+          <button ref={addRef} type="button" className="grid h-7 w-7 cursor-pointer place-items-center rounded-Jarvis-sm border-0 bg-transparent p-[2px] text-Jarvis-muted hover:bg-Jarvis-surface-2 hover:text-Jarvis-text focus-visible:outline focus-visible:outline-Jarvis-accent" aria-label={t("workbench.open")}><Plus size={16} /></button>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal container={document.getElementById("app-overlay-root") ?? undefined}>
-          <DropdownMenu.Content className="z-[220] min-w-40 rounded-loom-md border border-loom-border bg-loom-surface p-loom-1 shadow-loom-float" sideOffset={4} align="end" collisionPadding={8} onCloseAutoFocus={(event) => { event.preventDefault(); addRef.current?.focus(); }}>
+          <DropdownMenu.Content className="z-[220] min-w-40 rounded-Jarvis-md border border-Jarvis-border bg-Jarvis-surface p-Jarvis-1 shadow-Jarvis-float" sideOffset={4} align="end" collisionPadding={8} onCloseAutoFocus={(event) => { event.preventDefault(); addRef.current?.focus(); }}>
             {(Object.keys(WORKBENCH_PAGES) as WorkbenchPageId[]).map((page) => {
               const PageIcon = WORKBENCH_PAGES[page].icon;
-              return <DropdownMenu.Item className="flex cursor-pointer items-center gap-loom-2 rounded-loom-sm p-loom-2 text-loom-muted outline-none data-[highlighted]:bg-loom-surface-2 data-[highlighted]:text-loom-text" key={page} onSelect={() => open(page)}><PageIcon size={14} />{WORKBENCH_PAGES[page].label}</DropdownMenu.Item>;
+              return <DropdownMenu.Item className="flex cursor-pointer items-center gap-Jarvis-2 rounded-Jarvis-sm p-Jarvis-2 text-Jarvis-muted outline-none data-[highlighted]:bg-Jarvis-surface-2 data-[highlighted]:text-Jarvis-text" key={page} onSelect={() => open(page)}><PageIcon size={14} />{WORKBENCH_PAGES[page].label}</DropdownMenu.Item>;
             })}
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
     </Tabs.List>
     <Tabs.Content value="files" className="min-h-0 min-w-0 flex-1" aria-label="Files"><FilesPage projectId={projectId} previewRequest={filePreviewRequest} /></Tabs.Content>
-    <Tabs.Content value="trace" className="min-h-0 min-w-0 flex-1 overflow-auto p-loom-3 [&_p]:text-[12px] [&_p]:leading-[1.6] [&_p]:text-loom-muted" aria-label="Trace" onScroll={(event) => {
+    <Tabs.Content value="trace" className="min-h-0 min-w-0 flex-1 overflow-auto p-Jarvis-3 [&_p]:text-[12px] [&_p]:leading-[1.6] [&_p]:text-Jarvis-muted" aria-label="Trace" onScroll={(event) => {
       const element = event.currentTarget;
       const atNewest = element.scrollTop <= 24;
       readingHistoryRef.current = !atNewest;
       if (atNewest) setHasNewActivity(false);
     }}>
-      {hasNewActivity && <button className="sticky top-0 z-[1] mb-loom-2 cursor-pointer rounded-loom-sm border border-loom-border bg-loom-surface px-loom-2 py-loom-1 font-loom-ui text-[10px] text-loom-text focus-visible:outline focus-visible:outline-loom-accent" onClick={() => { inspectorRef.current?.scrollTo({ top: 0, behavior: "smooth" }); readingHistoryRef.current = false; setHasNewActivity(false); }}>{t("workbench.newTrace")}</button>}
+      {hasNewActivity && <button className="sticky top-0 z-[1] mb-Jarvis-2 cursor-pointer rounded-Jarvis-sm border border-Jarvis-border bg-Jarvis-surface px-Jarvis-2 py-Jarvis-1 font-Jarvis-ui text-[10px] text-Jarvis-text focus-visible:outline focus-visible:outline-Jarvis-accent" onClick={() => { inspectorRef.current?.scrollTo({ top: 0, behavior: "smooth" }); readingHistoryRef.current = false; setHasNewActivity(false); }}>{t("workbench.newTrace")}</button>}
       {metrics && <section className="trace-section trace-metrics-summary" aria-label={t("workbench.usage")}>
         <div className="trace-section-heading"><div><h3>{t("workbench.usage")}</h3><p>{t("workbench.history")}</p></div><span className="trace-metrics-summary__scope">LIFETIME</span></div>
         <div className="trace-metrics-summary__hero">

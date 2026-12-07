@@ -87,13 +87,13 @@ export function selectionContextPrompt(value: unknown): SelectionContextPromptRe
   }
 
   const text = [
-    "<loom-selection-context>",
+    "<Jarvis-selection-context>",
     ...notes.map((note, index) => [
       `[${index + 1}] 选中文本：`,
       note.text,
       note.annotation ? `注释：${note.annotation}` : "注释：无",
     ].join("\n")),
-    "</loom-selection-context>",
+    "</Jarvis-selection-context>",
   ].join("\n\n");
   return { ok: true, notes, text };
 }

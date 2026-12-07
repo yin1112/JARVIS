@@ -2563,12 +2563,12 @@ button.activity-session-card {
   align-items: center;
   gap: 12px;
 }
-.loom-searchable-select__content {
+.Jarvis-searchable-select__content {
   display: flex;
   max-height: min(420px, 60vh);
   flex-direction: column;
 }
-.loom-searchable-select__list {
+.Jarvis-searchable-select__list {
   min-height: 0;
   max-height: min(360px, 50vh);
   overflow-y: auto;
@@ -2577,13 +2577,13 @@ button.activity-session-card {
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
 }
-.loom-searchable-select__list button {
+.Jarvis-searchable-select__list button {
   appearance: none;
   -webkit-appearance: none;
   border-style: solid;
   border-width: 0;
 }
-.loom-searchable-select__list button:hover { background: var(--surface-2); }
+.Jarvis-searchable-select__list button:hover { background: var(--surface-2); }
 @media (max-width: 720px) {
   .settings-grid { grid-template-columns: 1fr; }
   .model-option { grid-template-columns: auto minmax(0, 1fr); }

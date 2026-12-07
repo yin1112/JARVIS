@@ -101,7 +101,7 @@ export default function ChatView({
   const [stopPending, setStopPending] = useState(false);
   const [thinking, setThinking] = useState(false);
   const [turn, setTurn] = useState<TurnCanvasEventPayload | null>(null);
-  const [input, setInput] = useState(() => localStorage.getItem(`loom:draft:${nodeId}`) ?? "");
+  const [input, setInput] = useState(() => localStorage.getItem(`Jarvis:draft:${nodeId}`) ?? "");
   const todoPlan = useWorkspaceStore((state) => selectNodeTodoPlan(state, nodeId));
   const pendingApproval = useWorkspaceStore((state) => selectNodeApproval(state, nodeId));
   const approval = pendingApproval ? { ...pendingApproval, scope: pendingApproval.defaultScope } : null;
@@ -125,7 +125,7 @@ export default function ChatView({
   const [selectionNoteCaptureOpen, setSelectionNoteCaptureOpen] = useState(false);
   const [selectionNotes, setSelectionNotes] = useState<SelectionContextNote[]>(() => {
     try {
-      return normalizeSelectionContextNotes(JSON.parse(localStorage.getItem(`loom:selection-notes:${nodeId}`) ?? "[]"));
+      return normalizeSelectionContextNotes(JSON.parse(localStorage.getItem(`Jarvis:selection-notes:${nodeId}`) ?? "[]"));
     } catch {
       return [];
     }
@@ -224,7 +224,7 @@ export default function ChatView({
   }, [liveTurn]);
 
   useEffect(() => {
-    setInput(localStorage.getItem(`loom:draft:${nodeId}`) ?? "");
+    setInput(localStorage.getItem(`Jarvis:draft:${nodeId}`) ?? "");
     setBusy(false);
     setStopPending(false);
     setThinking(false);
@@ -233,7 +233,7 @@ export default function ChatView({
       selectionNotesNodeRef.current = nodeId;
       skipSelectionNotesSaveRef.current = true;
       try {
-        setSelectionNotes(normalizeSelectionContextNotes(JSON.parse(localStorage.getItem(`loom:selection-notes:${nodeId}`) ?? "[]")));
+        setSelectionNotes(normalizeSelectionContextNotes(JSON.parse(localStorage.getItem(`Jarvis:selection-notes:${nodeId}`) ?? "[]")));
       } catch {
         setSelectionNotes([]);
       }
@@ -256,7 +256,7 @@ export default function ChatView({
   }, [focusMessageSeq, nodeId, msgs]);
 
   useEffect(() => {
-    localStorage.setItem(`loom:draft:${nodeId}`, input);
+    localStorage.setItem(`Jarvis:draft:${nodeId}`, input);
   }, [nodeId, input]);
 
   useEffect(() => {
@@ -264,7 +264,7 @@ export default function ChatView({
       skipSelectionNotesSaveRef.current = false;
       return;
     }
-    localStorage.setItem(`loom:selection-notes:${nodeId}`, JSON.stringify(selectionNotes));
+    localStorage.setItem(`Jarvis:selection-notes:${nodeId}`, JSON.stringify(selectionNotes));
   }, [nodeId, selectionNotes]);
 
   useEffect(() => {
@@ -385,7 +385,7 @@ export default function ChatView({
     setMsgs((m) => [...m, { id: optimisticId, role: "user", text, images, fileMentions: mentions, selectionNotes: submittedSelectionNotes }]);
     setInput("");
     setDraftSkills([]);
-    localStorage.removeItem(`loom:draft:${nodeId}`);
+    localStorage.removeItem(`Jarvis:draft:${nodeId}`);
     if (!window.api) {
       setMsgs((m) => [...m, { id: idRef.current++, role: "error", text: t("chat.browserPreview") }]);
       return { ok: false };

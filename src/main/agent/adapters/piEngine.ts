@@ -117,7 +117,7 @@ export interface PiEngineDeps {
   getNodeInit: (nodeId: string) => NodeInit | undefined;
   /** 创建引擎时读取可用工具（中性契约，由 app 层提供）。 */
   getTools: (nodeId: string) => AgentTool[];
-  /** 当前节点项目根目录；用于读取项目 .loom/settings.json。 */
+  /** 当前节点项目根目录；用于读取项目 .Jarvis/settings.json。 */
   getProjectRoot?: (nodeId: string) => string | undefined;
   /** hook 分发器：pi 的 before/afterToolCall/transformContext/事件转发至此。 */
   dispatcher: HookDispatcher;
@@ -140,7 +140,7 @@ export function createPiEngine(deps: PiEngineDeps): EngineFactory {
     return [
       fileStamp(modelsJsonPath(home)),
       fileStamp(globalSettingsPath(home)),
-      fileStamp(projectRoot ? join(projectRoot, ".loom", "settings.json") : undefined),
+      fileStamp(projectRoot ? join(projectRoot, ".Jarvis", "settings.json") : undefined),
     ].join("|");
   }
 

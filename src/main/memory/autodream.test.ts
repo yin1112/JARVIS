@@ -16,7 +16,7 @@ describe("AutoDream", () => {
   });
 
   it("runs observable phases without deleting memory", async () => {
-    const root = await mkdtemp(join(tmpdir(), "loom-dream-"));
+    const root = await mkdtemp(join(tmpdir(), "Jarvis-dream-"));
     let now = AUTODREAM_MIN_INTERVAL_MS * 2 + 20 * 60_000;
     const store = new MemoryStore({ rootDir: root, now: () => now });
     await store.writeOperationalState({ version: 1, newSessions: AUTODREAM_MIN_SESSIONS });

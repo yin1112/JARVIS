@@ -5,10 +5,10 @@ import {
   collectSkillAttachmentCandidates,
   collectToolResultReferenceCandidates,
   planContextAttachments,
-  type LoomContextAttachmentCandidate,
+  type JARVISContextAttachmentCandidate,
 } from "./attachments";
 
-function candidate(input: Partial<LoomContextAttachmentCandidate> & Pick<LoomContextAttachmentCandidate, "id" | "kind" | "text">): LoomContextAttachmentCandidate {
+function candidate(input: Partial<JARVISContextAttachmentCandidate> & Pick<JARVISContextAttachmentCandidate, "id" | "kind" | "text">): JARVISContextAttachmentCandidate {
   return {
     version: 1,
     id: input.id,

@@ -15,7 +15,7 @@ afterEach(() => {
 });
 
 function projectRoot() {
-  const root = mkdtempSync(join(tmpdir(), "loom-project-files-"));
+  const root = mkdtempSync(join(tmpdir(), "Jarvis-project-files-"));
   dirs.push(root);
   mkdirSync(join(root, "src"));
   mkdirSync(join(root, "node_modules"));
@@ -165,7 +165,7 @@ describe("project coding tools", () => {
 
   it("rejects path traversal and escaping symbolic links", async () => {
     const root = projectRoot();
-    const outside = mkdtempSync(join(tmpdir(), "loom-project-outside-"));
+    const outside = mkdtempSync(join(tmpdir(), "Jarvis-project-outside-"));
     dirs.push(outside);
     writeFileSync(join(outside, "secret.txt"), "secret", "utf-8");
     symlinkSync(join(outside, "secret.txt"), join(root, "src", "outside-link"));
@@ -179,7 +179,7 @@ describe("project coding tools", () => {
 
   it("reads a user-provided external absolute path only in full-access mode", async () => {
     const root = projectRoot();
-    const outside = mkdtempSync(join(tmpdir(), "loom-project-external-read-"));
+    const outside = mkdtempSync(join(tmpdir(), "Jarvis-project-external-read-"));
     dirs.push(outside);
     const target = join(outside, "memory.ts");
     writeFileSync(target, "export const memory = true;\n", "utf-8");
@@ -196,7 +196,7 @@ describe("project coding tools", () => {
   });
 
   it("keeps read available for an empty Project in full-access mode", async () => {
-    const outside = mkdtempSync(join(tmpdir(), "loom-empty-project-external-read-"));
+    const outside = mkdtempSync(join(tmpdir(), "Jarvis-empty-project-external-read-"));
     dirs.push(outside);
     const target = join(outside, "README.md");
     writeFileSync(target, "external context\n", "utf-8");
@@ -211,7 +211,7 @@ describe("project coding tools", () => {
 
   it("selects only an explicitly configured second root", async () => {
     const first = projectRoot();
-    const second = mkdtempSync(join(tmpdir(), "loom-project-second-"));
+    const second = mkdtempSync(join(tmpdir(), "Jarvis-project-second-"));
     dirs.push(second);
     writeFileSync(join(second, "second.ts"), "export const second = true;", "utf-8");
     const find = createProjectFileTools([first, second]).find((candidate) => candidate.name === "project_find_files")!;
@@ -296,7 +296,7 @@ describe("project coding tools", () => {
   });
 
   it("keeps the new memory-file version visible after an edit", async () => {
-    const memoryRoot = mkdtempSync(join(tmpdir(), "loom-memory-tool-"));
+    const memoryRoot = mkdtempSync(join(tmpdir(), "Jarvis-memory-tool-"));
     dirs.push(memoryRoot);
     const memory = new MemoryFileAccess(new MemoryStore({ rootDir: memoryRoot }), "project-a");
     const path = "project/memory_tool.md";
@@ -342,7 +342,7 @@ describe("project coding tools", () => {
 
   it("creates, overwrites, and edits an external file in full-access mode", async () => {
     const root = projectRoot();
-    const outside = mkdtempSync(join(tmpdir(), "loom-project-external-write-"));
+    const outside = mkdtempSync(join(tmpdir(), "Jarvis-project-external-write-"));
     dirs.push(outside);
     const target = join(outside, "notes.md");
     const options = { getSandboxMode: () => "danger-full-access" as const };
@@ -359,14 +359,14 @@ describe("project coding tools", () => {
     const firstVersion = (await read.execute({ toolCallId: "t-external-version-1", args: { path: target } })).details as { version: string };
     const overwritten = await write.execute({
       toolCallId: "t-external-overwrite",
-      args: { path: target, content: "hello Loom\n", overwrite: true, expectedVersion: firstVersion.version },
+      args: { path: target, content: "hello JARVIS\n", overwrite: true, expectedVersion: firstVersion.version },
     });
     expect(overwritten.details).toMatchObject({ root: "external", operation: "overwrite" });
 
     const secondVersion = (await read.execute({ toolCallId: "t-external-version-2", args: { path: target } })).details as { version: string };
     const edited = await edit.execute({
       toolCallId: "t-external-edit",
-      args: { path: target, oldText: "hello Loom", newText: "hello world", expectedVersion: secondVersion.version },
+      args: { path: target, oldText: "hello JARVIS", newText: "hello world", expectedVersion: secondVersion.version },
     });
     expect(edited.details).toMatchObject({ path: realpathSync(target), root: "external", replacements: 1 });
     expect(readFileSync(target, "utf-8")).toBe("hello world\n");
@@ -394,7 +394,7 @@ describe("project coding tools", () => {
 
   it("uses configured writable roots for external file capability targets", async () => {
     const root = projectRoot();
-    const outside = mkdtempSync(join(tmpdir(), "loom-project-writable-root-"));
+    const outside = mkdtempSync(join(tmpdir(), "Jarvis-project-writable-root-"));
     dirs.push(outside);
     const target = join(outside, "notes.md");
     const options = { getSandboxMode: () => "workspace-write" as const, getWritableRoots: () => [outside] };
@@ -408,8 +408,8 @@ describe("project coding tools", () => {
 
   it("rejects unsafe or unguarded external mutations", async () => {
     const root = projectRoot();
-    const outside = mkdtempSync(join(tmpdir(), "loom-project-external-mutation-boundary-"));
-    const other = mkdtempSync(join(tmpdir(), "loom-project-external-mutation-other-"));
+    const outside = mkdtempSync(join(tmpdir(), "Jarvis-project-external-mutation-boundary-"));
+    const other = mkdtempSync(join(tmpdir(), "Jarvis-project-external-mutation-other-"));
     dirs.push(outside, other);
     const target = join(outside, "notes.md");
     writeFileSync(target, "original\n", "utf-8");
@@ -455,7 +455,7 @@ describe("project coding tools", () => {
 
   it("rejects mutation boundaries, missing parents, symlinks, invalid UTF-8, and missing matches", async () => {
     const root = projectRoot();
-    const outside = mkdtempSync(join(tmpdir(), "loom-project-outside-"));
+    const outside = mkdtempSync(join(tmpdir(), "Jarvis-project-outside-"));
     dirs.push(outside);
     writeFileSync(join(outside, "secret.txt"), "secret", "utf-8");
     symlinkSync(join(outside, "secret.txt"), join(root, "src", "outside-link"));

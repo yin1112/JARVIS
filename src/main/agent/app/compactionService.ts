@@ -5,7 +5,7 @@ import {
   DEFAULT_POST_COMPACTION_ATTACHMENT_ITEM_TOKENS,
   planContextAttachments,
   syntheticAttachmentTokenDiagnostic,
-  type LoomContextAttachmentCandidate,
+  type JARVISContextAttachmentCandidate,
   type AttachmentPlan,
 } from "../core/attachments";
 import { estimateMessageTokensUnbounded, estTokens, type ContextBudgetAllocation, type ContextModelMetadata } from "../core/budget";
@@ -16,16 +16,16 @@ import {
   type TurnSafeCutPlan,
 } from "../core/compaction";
 import {
-  createLoomContextCheckpoint,
-  type LoomCompactionReason,
-  type LoomContextCheckpointMessage,
-  type LoomUsageDiagnostic,
+  createJARVISContextCheckpoint,
+  type JARVISCompactionReason,
+  type JARVISContextCheckpointMessage,
+  type JARVISUsageDiagnostic,
 } from "../core/messages";
 import { normalizeLlmUsage } from "../core/usage";
 
 export interface CompactionSummaryResult {
   summary: string;
-  usage?: LoomUsageDiagnostic;
+  usage?: JARVISUsageDiagnostic;
 }
 
 export interface CompactionServiceDeps {
@@ -44,16 +44,16 @@ export interface CompactionServiceDeps {
 export interface PlanNodeCompactionInput {
   nodeId: string;
   turnId?: string;
-  trigger: LoomCompactionReason;
+  trigger: JARVISCompactionReason;
   messages: AgentMessage[];
   tailBudgetTokens: number;
   tokenCounter?: (msg: AgentMessage, index: number) => number;
   /** Original node transcript offset for a checkpoint-uncovered tail. */
   sourceOffset?: number;
-  previousCheckpoint?: LoomContextCheckpointMessage;
+  previousCheckpoint?: JARVISContextCheckpointMessage;
   model?: ContextModelMetadata;
   budget?: ContextBudgetAllocation;
-  attachmentCandidates?: LoomContextAttachmentCandidate[];
+  attachmentCandidates?: JARVISContextAttachmentCandidate[];
   attachmentBudgetTokens?: number;
 }
 
@@ -63,7 +63,7 @@ export interface CompactNodeInput extends PlanNodeCompactionInput {
 }
 
 export type CompactNodeResult =
-  | { ok: true; checkpoint: LoomContextCheckpointMessage }
+  | { ok: true; checkpoint: JARVISContextCheckpointMessage }
   | { ok: false; reason: "not_needed" | "aborted" | "empty_summary" | "failed" | "unavailable" | "fixed_context_overflow"; error?: string };
 
 export interface CompactionService {
@@ -73,7 +73,7 @@ export interface CompactionService {
 
 export interface CompactionLifecycleEventPayload {
   state: "planned" | "succeeded" | "failed" | "aborted";
-  trigger: LoomCompactionReason;
+  trigger: JARVISCompactionReason;
   at: number;
   kind?: TurnSafeCutPlan["kind"];
   compactThroughSeq?: number;
@@ -82,9 +82,9 @@ export interface CompactionLifecycleEventPayload {
   checkpointId?: string;
   coverage?: { fromSeq: number; toSeq: number };
   retainedTail?: { fromSeq: number; toSeq: number };
-  diagnostics?: LoomContextCheckpointMessage["diagnostics"];
-  attachments?: LoomContextCheckpointMessage["diagnostics"]["attachments"];
-  summaryUsage?: LoomUsageDiagnostic;
+  diagnostics?: JARVISContextCheckpointMessage["diagnostics"];
+  attachments?: JARVISContextCheckpointMessage["diagnostics"]["attachments"];
+  summaryUsage?: JARVISUsageDiagnostic;
   reason?: string;
   error?: string;
 }
@@ -168,7 +168,7 @@ export function createCompactionService(deps: CompactionServiceDeps): Compaction
         } as const;
         const beforeTokens = input.messages.reduce((sum, msg) => sum + estimateMessageTokensUnbounded(msg), 0);
         const afterTokens = plan.retainedTokenCount + estTokens(summary.length) + attachmentPlan.diagnostics.tokens;
-        const checkpoint = createLoomContextCheckpoint({
+        const checkpoint = createJARVISContextCheckpoint({
           id: deps.ids.message(),
           nodeId: input.nodeId,
           createdAt: deps.clock.now(),

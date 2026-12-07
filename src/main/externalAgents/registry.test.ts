@@ -42,7 +42,7 @@ class FakeDriver implements AgentProtocolDriver {
       nativeSessionId: input.resume ?? `native-${this.records.size + 1}`,
       cwd: input.cwd,
       ...(input.title ? { title: input.title } : {}),
-      source: input.source ?? "loom",
+      source: input.source ?? "Jarvis",
       projectCwd: input.projectCwd ?? input.cwd,
       status: "ready",
       createdAt: Date.now(),
@@ -185,7 +185,7 @@ describe("ExternalAgentRegistry", () => {
           tool: "claude",
           nativeSessionId: "native-old",
           cwd: "/tmp/project",
-          source: "loom",
+          source: "Jarvis",
           projectCwd: "/tmp/project",
           status: "thinking",
           createdAt: 1,
@@ -263,7 +263,7 @@ describe("ExternalAgentRegistry", () => {
     expect(registry.list()).toHaveLength(1);
   });
 
-  it("resumes a stopped history session with the same Loom id on first prompt", async () => {
+  it("resumes a stopped history session with the same JARVIS id on first prompt", async () => {
     let registry!: ExternalAgentRegistry;
     const driver = new FakeDriver((event) => registry.handleDriverEvent(event), "claude");
     registry = new ExternalAgentRegistry(fakeStore(), [driver]);

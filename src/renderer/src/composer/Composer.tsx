@@ -453,9 +453,9 @@ export function Composer({
   }
 
   return (
-    <div className={`composer-wrap nodrag flex w-full flex-col gap-loom-1 box-border${external ? " composer-wrap--external" : ""}`}>
+    <div className={`composer-wrap nodrag flex w-full flex-col gap-Jarvis-1 box-border${external ? " composer-wrap--external" : ""}`}>
       {topAccessory}
-      <div className="composer-box relative flex w-full flex-col gap-loom-1 box-border rounded-loom-lg border border-loom-border bg-loom-surface px-3 py-loom-1 shadow-loom-composer focus-within:border-loom-accent focus-within:shadow-[0_0_0_1px_var(--accent-soft),var(--shadow-composer)]">
+      <div className="composer-box relative flex w-full flex-col gap-Jarvis-1 box-border rounded-Jarvis-lg border border-Jarvis-border bg-Jarvis-surface px-3 py-Jarvis-1 shadow-Jarvis-composer focus-within:border-Jarvis-accent focus-within:shadow-[0_0_0_1px_var(--accent-soft),var(--shadow-composer)]">
         {!external && <SlashPalette
           ref={slashRef}
           value={slashOpen ? visibleValue : ""}
@@ -664,8 +664,8 @@ export function Composer({
             </Popover.Content>
           </Popover.Portal>
         </Popover.Root>
-        {!external && showSlashHint && <div className="composer-hint mt-[-2px] select-none font-loom-mono text-[10px] text-loom-faint">{t("composer.openCommand")}</div>}
-        {commandError && <div className="composer-command-error text-[11px] leading-[1.35] text-loom-err" role="alert">{commandError}</div>}
+        {!external && showSlashHint && <div className="composer-hint mt-[-2px] select-none font-Jarvis-mono text-[10px] text-Jarvis-faint">{t("composer.openCommand")}</div>}
+        {commandError && <div className="composer-command-error text-[11px] leading-[1.35] text-Jarvis-err" role="alert">{commandError}</div>}
         {(inputOverflows || visibleValue.includes("\n") || pastedDraft.draft.fragments.length > 0) && (
           <div className="composer-draft-tools">
             <span>{t("composer.characterCount", { count: value.length.toLocaleString() })}</span>
@@ -687,7 +687,7 @@ export function Composer({
           } : undefined}
           accessory={!editingFragment ? <PastedTextCards fragments={pastedDraft.draft.fragments} disabled={busy} onEdit={openEditor} onRemove={pastedDraft.removeFragment} /> : undefined}
         />
-        <div className="composer-bar flex min-w-0 items-center gap-loom-2">
+        <div className="composer-bar flex min-w-0 items-center gap-Jarvis-2">
           {allowImages && (
             <>
               <input

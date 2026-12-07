@@ -1,4 +1,4 @@
-# Design System — Loom（个人 agent 思考工作台）
+# Design System — JARVIS（个人 agent 思考工作台）
 
 > **视觉语言的单一入口。** 任何视觉/UI 决策前先读本文件。
 > 实现规则（样式分层、组件、类名、i18n、a11y、测试）见 [UI.md](UI.md)。
@@ -95,7 +95,7 @@
 | 2026-07-14 | 建立设计系统 | /design-consultation：竞品研究 + Codex/Claude 双外部声音综合 |
 | 2026-07-14 | 弃紫 `#8c7aff`，accent 曾定石墨青绿 `#2f6f68` | 紫落在 Linear/Reflect 薰衣草的 AI 套路正中心，与「严肃思考工具」相悖 |
 | 2026-07-14 | accent 由石墨青绿改为**靛青**再定为 **Codex 蓝** `#0169cc`（暗 `#339cff`）；中性去暖调 | 用户参考 OpenAI Codex 配色；干净、专业、与"严肃思考工具"同频 |
-| 2026-07-14 | **产品定名 Loom**（织机/线/分支，呼应分支画布） | 用户拍板 |
+| 2026-07-14 | **产品定名 JARVIS**（织机/线/分支，呼应分支画布） | 用户拍板 |
 | 2026-07-14 | 图标统一 lucide-react；组件只用两层 token | 最佳实践、可维护 |
 | 2026-07-14 | 白为主 + 半透明侧栏 + 不花里胡哨 | 用户定；北极星=冷静克制 |
 | 2026-07-14 | 双层 token（primitive→semantic），组件只认语义层 | 便于调色、易实现明暗、样式集中可维护 |
@@ -105,9 +105,9 @@
 | 2026-07-16 | 节点选中改为**均匀 accent 光晕**（覆盖原「绝不发光」），并关闭 React Flow 节点 focus 描边 | 用户明确要「之前的蓝色阴影」、不要蓝色线框 |
 | 2026-07-16 | 标题栏加 **macOS Finder 式颜色标签**（新增 `--label-*` token，存 `nodes.meta.color`）；去掉原装饰色块；模型名 ellipsis 收窄让位标题 | 用户：装饰块无用→改成有用的颜色分组；标题栏拥挤需理顺层级 |
 | 2026-07-16 | 标题栏改**两行**（标题 / 小字模型·token）；折叠按钮重设计为幽灵图标移至最右；**移除 persona 齿轮**；选中「蓝框」真凶=NodeResizer `.line` 被 RF 同名样式后加载盖过，抬特异性修掉，只留柔和光晕 | 用户逐条指出；持续精简标题栏、恢复蓝色阴影而非线框 |
-| 2026-08-02 | 交互式组件优先使用 Radix primitives，并在 `src/renderer/src/ui/` 做产品语义封装；禁止手写 Radix 已覆盖的 overlay、portal、focus、dismiss、ARIA 逻辑 | 保持无障碍与交互行为的最佳实践，同时让本地组件库只负责 Loom 的语义 API 与 token 化视觉 |
-| 2026-08-29 | MCP 默认支持在 APP 内直接填写 API Key 并保存为本地配置；环境变量保留为高级选项；移除 Loom 专属 managed credential / Electron safeStorage UI 与持久化 | 添加体验与模型配置一致；不引入额外凭据托管系统；敏感值不通过安全投影回传 renderer |
+| 2026-08-02 | 交互式组件优先使用 Radix primitives，并在 `src/renderer/src/ui/` 做产品语义封装；禁止手写 Radix 已覆盖的 overlay、portal、focus、dismiss、ARIA 逻辑 | 保持无障碍与交互行为的最佳实践，同时让本地组件库只负责 JARVIS 的语义 API 与 token 化视觉 |
+| 2026-08-29 | MCP 默认支持在 APP 内直接填写 API Key 并保存为本地配置；环境变量保留为高级选项；移除 JARVIS 专属 managed credential / Electron safeStorage UI 与持久化 | 添加体验与模型配置一致；不引入额外凭据托管系统；敏感值不通过安全投影回传 renderer |
 | 2026-11-19 | 规范拆分为 `DESIGN.md`（视觉语言）+ `UI.md`（实现范式）；token 值以 `src/renderer/src/tokens.css` 为唯一源，DESIGN 不再复制色值 | 旧文档把 `prototype/` 当参考实现，已与 app 漂移（`--accent-line` 缺失等） |
 | 2026-11-19 | 新 CSS 类名采用功能前缀 + BEM，禁止新增全局泛名 | 现有 `.field`/`.card`/`.icon-btn` 等全局类容易撞名 |
-| 2026-11-19 | 组件库收口：`ui/` 只放产品无关 primitive；业务弹窗在 feature 目录复用 `Modal`；新增 `ModalPanel` / `LoomField` / `Disclosure` / `EmptyState` / `Notice` | 共用弹窗开合、表单和反馈样式，业务状态留在各自功能 |
+| 2026-11-19 | 组件库收口：`ui/` 只放产品无关 primitive；业务弹窗在 feature 目录复用 `Modal`；新增 `ModalPanel` / `JARVISField` / `Disclosure` / `EmptyState` / `Notice` | 共用弹窗开合、表单和反馈样式，业务状态留在各自功能 |
 | 2026-11-19 | 主按钮按主题配对前景色和强调色；画布保留选中光晕并为键盘焦点加细虚线 | 保证主操作可读，键盘导航时能辨认当前焦点 |

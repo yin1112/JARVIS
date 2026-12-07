@@ -81,7 +81,7 @@ export function createMcpToolProvider(options: McpToolProviderOptions): McpToolP
       if (snapshot) return [...snapshot];
       const servers = await options.resolveServers(nodeId);
       const scopedConfigTool = projectContext ? createMcpConfigTool({
-        targetPath: `${projectContext.projectRoot}/.loom/mcp.json`,
+        targetPath: `${projectContext.projectRoot}/.Jarvis/mcp.json`,
         scope: "project",
         saveConfig: (input) => saveConfig(input, projectContext),
       }) : configTool;

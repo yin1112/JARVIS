@@ -7,40 +7,40 @@ import {
 } from "./styles";
 
 const selectTriggerClassName = cn(
-  "inline-flex min-h-[44px] w-full min-w-0 cursor-pointer items-center justify-between gap-loom-3",
-  "rounded-loom-md border border-loom-border bg-loom-surface-2 px-3",
-  "text-left font-loom-ui text-[13px] text-loom-text outline-none",
+  "inline-flex min-h-[44px] w-full min-w-0 cursor-pointer items-center justify-between gap-Jarvis-3",
+  "rounded-Jarvis-md border border-Jarvis-border bg-Jarvis-surface-2 px-3",
+  "text-left font-Jarvis-ui text-[13px] text-Jarvis-text outline-none",
   interactiveTransition,
-  "hover:border-loom-border-strong hover:bg-loom-surface",
-  "focus-visible:border-loom-accent focus-visible:shadow-[0_0_0_3px_var(--accent-soft)]",
-  "data-[disabled]:cursor-not-allowed data-[disabled]:text-loom-faint data-[disabled]:opacity-70",
+  "hover:border-Jarvis-border-strong hover:bg-Jarvis-surface",
+  "focus-visible:border-Jarvis-accent focus-visible:shadow-[0_0_0_3px_var(--accent-soft)]",
+  "data-[disabled]:cursor-not-allowed data-[disabled]:text-Jarvis-faint data-[disabled]:opacity-70",
 );
 
 const selectContentClassName = cn(
   "z-[220] max-h-[min(320px,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)]",
-  "overflow-hidden rounded-loom-md border border-loom-border-strong bg-loom-surface shadow-loom-float",
+  "overflow-hidden rounded-Jarvis-md border border-Jarvis-border-strong bg-Jarvis-surface shadow-Jarvis-float",
   "motion-safe:animate-[dlg-fade-in_140ms_var(--panel-motion-curve)]",
 );
 
 const selectItemClassName = cn(
-  "relative flex min-h-[36px] cursor-pointer items-center rounded-loom-sm px-[10px] pr-8",
-  "text-[12.5px] text-loom-text outline-none",
-  "data-[highlighted]:bg-loom-surface-2 data-[disabled]:cursor-not-allowed data-[disabled]:text-loom-faint",
+  "relative flex min-h-[36px] cursor-pointer items-center rounded-Jarvis-sm px-[10px] pr-8",
+  "text-[12.5px] text-Jarvis-text outline-none",
+  "data-[highlighted]:bg-Jarvis-surface-2 data-[disabled]:cursor-not-allowed data-[disabled]:text-Jarvis-faint",
 );
 
-const checkboxFieldClassName = "flex min-h-[40px] items-start gap-loom-3 text-loom-text";
+const checkboxFieldClassName = "flex min-h-[40px] items-start gap-Jarvis-3 text-Jarvis-text";
 const checkboxClassName = cn(
-  "mt-px grid h-5 w-5 shrink-0 cursor-pointer place-items-center rounded-loom-sm",
-  "border border-loom-border-strong bg-loom-surface text-loom-on-accent outline-none",
-  "hover:border-loom-accent focus-visible:border-loom-accent focus-visible:shadow-[0_0_0_3px_var(--accent-soft)]",
-  "data-[state=checked]:border-loom-accent data-[state=checked]:bg-loom-accent",
+  "mt-px grid h-5 w-5 shrink-0 cursor-pointer place-items-center rounded-Jarvis-sm",
+  "border border-Jarvis-border-strong bg-Jarvis-surface text-Jarvis-on-accent outline-none",
+  "hover:border-Jarvis-accent focus-visible:border-Jarvis-accent focus-visible:shadow-[0_0_0_3px_var(--accent-soft)]",
+  "data-[state=checked]:border-Jarvis-accent data-[state=checked]:bg-Jarvis-accent",
   "disabled:cursor-not-allowed disabled:opacity-[.45]",
 );
-const checkboxIndicatorClassName = "inline-flex h-2 w-2 items-center justify-center text-loom-on-accent";
+const checkboxIndicatorClassName = "inline-flex h-2 w-2 items-center justify-center text-Jarvis-on-accent";
 const checkboxMarkClassName = "block h-3 w-3 shrink-0";
 const checkboxCopyClassName = "grid min-w-0 gap-[3px]";
 
-export function LoomField({
+export function JARVISField({
   label,
   hint,
   htmlFor,
@@ -64,7 +64,7 @@ export function LoomField({
   );
 }
 
-export function LoomSelect({
+export function JARVISSelect({
   value,
   onValueChange,
   placeholder,
@@ -80,46 +80,46 @@ export function LoomSelect({
   children: ReactNode;
 }) {
   return (
-    <Select.Root value={value || "__loom_empty__"} onValueChange={onValueChange} disabled={disabled}>
+    <Select.Root value={value || "__Jarvis_empty__"} onValueChange={onValueChange} disabled={disabled}>
       <Select.Trigger className={selectTriggerClassName} aria-label={ariaLabel}>
         <Select.Value placeholder={placeholder} />
-        <Select.Icon className="inline-flex shrink-0 text-loom-muted"><ChevronDown size={16} /></Select.Icon>
+        <Select.Icon className="inline-flex shrink-0 text-Jarvis-muted"><ChevronDown size={16} /></Select.Icon>
       </Select.Trigger>
       <Select.Portal>
         <Select.Content className={selectContentClassName} position="popper" sideOffset={6}>
-          <Select.Viewport className="p-loom-1">{children}</Select.Viewport>
+          <Select.Viewport className="p-Jarvis-1">{children}</Select.Viewport>
         </Select.Content>
       </Select.Portal>
     </Select.Root>
   );
 }
 
-export function LoomSelectItem({ value, children, disabled = false }: { value: string; children: ReactNode; disabled?: boolean }) {
+export function JARVISSelectItem({ value, children, disabled = false }: { value: string; children: ReactNode; disabled?: boolean }) {
   return (
     <Select.Item value={value} className={selectItemClassName} disabled={disabled}>
       <Select.ItemText>{children}</Select.ItemText>
-      <Select.ItemIndicator className="absolute right-[10px] inline-flex text-loom-accent"><Check size={14} /></Select.ItemIndicator>
+      <Select.ItemIndicator className="absolute right-[10px] inline-flex text-Jarvis-accent"><Check size={14} /></Select.ItemIndicator>
     </Select.Item>
   );
 }
 
-export function LoomSelectGroup({ label, children }: { label: string; children: ReactNode }) {
+export function JARVISSelectGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Select.Group>
-      <Select.Label className="px-[10px] pb-1 pt-2 font-loom-mono text-[10px] text-loom-faint">{label}</Select.Label>
+      <Select.Label className="px-[10px] pb-1 pt-2 font-Jarvis-mono text-[10px] text-Jarvis-faint">{label}</Select.Label>
       {children}
     </Select.Group>
   );
 }
 
-export interface LoomSearchableOption {
+export interface JARVISSearchableOption {
   value: string;
   label: string;
   secondary?: string;
   keywords?: string;
 }
 
-export function LoomSearchableSelect({
+export function JARVISSearchableSelect({
   value,
   onValueChange,
   options,
@@ -131,7 +131,7 @@ export function LoomSearchableSelect({
 }: {
   value: string;
   onValueChange: (value: string) => void;
-  options: LoomSearchableOption[];
+  options: JARVISSearchableOption[];
   placeholder: string;
   searchPlaceholder: string;
   emptyLabel: string;
@@ -193,27 +193,27 @@ export function LoomSearchableSelect({
       <Popover.Trigger asChild>
         <button className={selectTriggerClassName} type="button" disabled={disabled} aria-label={ariaLabel}>
           <span className="min-w-0 truncate">
-            {selected ? <><span>{selected.label}</span>{selected.secondary && <span className="ml-loom-2 font-loom-mono text-[11px] text-loom-faint">· {selected.secondary}</span>}</> : <span className="text-loom-muted">{placeholder}</span>}
+            {selected ? <><span>{selected.label}</span>{selected.secondary && <span className="ml-Jarvis-2 font-Jarvis-mono text-[11px] text-Jarvis-faint">· {selected.secondary}</span>}</> : <span className="text-Jarvis-muted">{placeholder}</span>}
           </span>
-          <ChevronDown size={16} className="shrink-0 text-loom-muted" aria-hidden="true" />
+          <ChevronDown size={16} className="shrink-0 text-Jarvis-muted" aria-hidden="true" />
         </button>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
-          className="loom-searchable-select__content z-[230] w-[var(--radix-popover-trigger-width)] min-w-[240px] overflow-hidden rounded-loom-md border border-loom-border-strong bg-loom-surface shadow-loom-float"
+          className="Jarvis-searchable-select__content z-[230] w-[var(--radix-popover-trigger-width)] min-w-[240px] overflow-hidden rounded-Jarvis-md border border-Jarvis-border-strong bg-Jarvis-surface shadow-Jarvis-float"
           sideOffset={6}
           align="start"
           aria-label={ariaLabel}
           onOpenAutoFocus={(event) => { event.preventDefault(); inputRef.current?.focus(); }}
         >
-          <div className="flex items-center gap-loom-2 border-b border-loom-border px-loom-2 py-loom-2 focus-within:border-loom-accent">
-            <Search size={14} className="shrink-0 text-loom-faint" aria-hidden="true" />
+          <div className="flex items-center gap-Jarvis-2 border-b border-Jarvis-border px-Jarvis-2 py-Jarvis-2 focus-within:border-Jarvis-accent">
+            <Search size={14} className="shrink-0 text-Jarvis-faint" aria-hidden="true" />
             <input
               ref={inputRef}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={handleKeyDown}
-              className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[12.5px] text-loom-text outline-none placeholder:text-loom-faint"
+              className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[12.5px] text-Jarvis-text outline-none placeholder:text-Jarvis-faint"
               placeholder={searchPlaceholder}
               role="combobox"
               aria-label={searchPlaceholder}
@@ -223,8 +223,8 @@ export function LoomSearchableSelect({
               aria-activedescendant={activeOption ? `${listboxId}-${activeOption.value}` : undefined}
             />
           </div>
-          {!activeOption && <div role="status" className="px-loom-2 py-loom-4 text-center text-[12px] text-loom-muted">{emptyLabel}</div>}
-          <div id={listboxId} className="loom-searchable-select__list p-loom-1" role="listbox" aria-label={ariaLabel} hidden={!activeOption}>
+          {!activeOption && <div role="status" className="px-Jarvis-2 py-Jarvis-4 text-center text-[12px] text-Jarvis-muted">{emptyLabel}</div>}
+          <div id={listboxId} className="Jarvis-searchable-select__list p-Jarvis-1" role="listbox" aria-label={ariaLabel} hidden={!activeOption}>
             {filteredOptions.map((option) => {
               const selectedOption = option.value === value;
               const highlighted = option === activeOption;
@@ -236,12 +236,12 @@ export function LoomSearchableSelect({
                   role="option"
                   tabIndex={-1}
                   aria-selected={selectedOption}
-                  className={cn("flex min-h-[40px] w-full items-center gap-loom-2 rounded-loom-sm border-0 bg-transparent px-loom-2 text-left text-[12.5px] text-loom-text outline-none", highlighted && "bg-loom-surface-2", "focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]")}
+                  className={cn("flex min-h-[40px] w-full items-center gap-Jarvis-2 rounded-Jarvis-sm border-0 bg-transparent px-Jarvis-2 text-left text-[12.5px] text-Jarvis-text outline-none", highlighted && "bg-Jarvis-surface-2", "focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]")}
                   onMouseEnter={() => setHighlightedValue(option.value)}
                   onClick={() => choose(option.value)}
                 >
-                  <span className="min-w-0 flex-1"><span className="block truncate">{option.label}</span>{option.secondary && <span className="block truncate font-loom-mono text-[10.5px] text-loom-faint">{option.secondary}</span>}</span>
-                  {selectedOption && <Check size={14} className="shrink-0 text-loom-accent" aria-hidden="true" />}
+                  <span className="min-w-0 flex-1"><span className="block truncate">{option.label}</span>{option.secondary && <span className="block truncate font-Jarvis-mono text-[10.5px] text-Jarvis-faint">{option.secondary}</span>}</span>
+                  {selectedOption && <Check size={14} className="shrink-0 text-Jarvis-accent" aria-hidden="true" />}
                 </button>
               );
             })}
@@ -252,7 +252,7 @@ export function LoomSearchableSelect({
   );
 }
 
-export function LoomCheckbox({
+export function JARVISCheckbox({
   id,
   checked,
   onCheckedChange,
@@ -286,7 +286,7 @@ export function LoomCheckbox({
   );
 }
 
-export function LoomCheckboxField({
+export function JARVISCheckboxField({
   checked,
   onCheckedChange,
   label,
@@ -302,15 +302,15 @@ export function LoomCheckboxField({
   const id = useId();
   return (
     <div className={cn(checkboxFieldClassName, disabled && "opacity-70")}>
-      <LoomCheckbox
+      <JARVISCheckbox
         id={id}
         checked={checked}
         onCheckedChange={onCheckedChange}
         disabled={disabled}
       />
       <div className={checkboxCopyClassName}>
-        <label className={cn("cursor-pointer text-[13px] leading-normal text-loom-text", disabled && "cursor-not-allowed text-loom-faint")} htmlFor={id}>{label}</label>
-        {description && <span className="font-loom-mono text-[10.5px] leading-normal text-loom-faint">{description}</span>}
+        <label className={cn("cursor-pointer text-[13px] leading-normal text-Jarvis-text", disabled && "cursor-not-allowed text-Jarvis-faint")} htmlFor={id}>{label}</label>
+        {description && <span className="font-Jarvis-mono text-[10.5px] leading-normal text-Jarvis-faint">{description}</span>}
       </div>
     </div>
   );

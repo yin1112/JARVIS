@@ -1,11 +1,11 @@
 import * as monaco from "monaco-editor";
 import { useEffect, useRef } from "react";
 import type { TextFilePreview } from "../../../../common/filePreview";
-import { defineLoomMonacoThemes, loomMonacoThemeName } from "../monacoTheme";
+import { defineJARVISMonacoThemes, JarvisMonacoThemeName } from "../monacoTheme";
 
 function modelUri(preview: TextFilePreview) {
   const path = preview.path.split("/").map((segment) => encodeURIComponent(segment)).join("/");
-  return monaco.Uri.parse(`loom://${encodeURIComponent(preview.projectId)}/${encodeURIComponent(preview.root)}/${path}`);
+  return monaco.Uri.parse(`Jarvis://${encodeURIComponent(preview.projectId)}/${encodeURIComponent(preview.root)}/${path}`);
 }
 
 export function MonacoFileEditor({ preview, onEditorReady }: { preview: TextFilePreview; onEditorReady?: (editor: monaco.editor.IStandaloneCodeEditor | null) => void }) {
@@ -14,7 +14,7 @@ export function MonacoFileEditor({ preview, onEditorReady }: { preview: TextFile
 
   useEffect(() => {
     if (!containerRef.current) return;
-    defineLoomMonacoThemes(monaco);
+    defineJARVISMonacoThemes(monaco);
     const model = monaco.editor.createModel(preview.content, preview.language, modelUri(preview));
     const editor = monaco.editor.create(containerRef.current, {
       model,
@@ -44,11 +44,11 @@ export function MonacoFileEditor({ preview, onEditorReady }: { preview: TextFile
     });
     editorRef.current = editor;
     onEditorReady?.(editor);
-    monaco.editor.setTheme(loomMonacoThemeName());
+    monaco.editor.setTheme(JarvisMonacoThemeName());
 
     const themeObserver = new MutationObserver(() => {
-      defineLoomMonacoThemes(monaco);
-      monaco.editor.setTheme(loomMonacoThemeName());
+      defineJARVISMonacoThemes(monaco);
+      monaco.editor.setTheme(JarvisMonacoThemeName());
     });
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     return () => {
@@ -60,5 +60,5 @@ export function MonacoFileEditor({ preview, onEditorReady }: { preview: TextFile
     };
   }, [onEditorReady, preview]);
 
-  return <div ref={containerRef} className="loom-monaco-editor" aria-label={`预览 ${preview.name}`} />;
+  return <div ref={containerRef} className="Jarvis-monaco-editor" aria-label={`预览 ${preview.name}`} />;
 }

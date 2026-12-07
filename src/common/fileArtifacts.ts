@@ -38,8 +38,8 @@ export interface FileArtifactActionResult {
   preview?: { projectId: string; root: string; path: string };
 }
 
-export const FILE_ARTIFACT_LINK_PREFIX = "https://loom.local/artifact/";
-const LEGACY_FILE_ARTIFACT_LINK_PREFIX = "loom-file://artifact/";
+export const FILE_ARTIFACT_LINK_PREFIX = "https://Jarvis.local/artifact/";
+const LEGACY_FILE_ARTIFACT_LINK_PREFIX = "Jarvis-file://artifact/";
 const artifactIdPattern = /^artifact_[A-Za-z0-9_-]{8,128}$/;
 
 function asRecord(value: unknown, label: string): Record<string, unknown> {

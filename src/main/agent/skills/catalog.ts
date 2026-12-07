@@ -20,7 +20,7 @@ function safeRealpath(path: string): string {
 }
 
 export function defaultGlobalSkillRoot(homeDir = homedir()): string {
-  return join(homeDir, ".loom", "skills");
+  return join(homeDir, ".Jarvis", "skills");
 }
 
 export function configuredGlobalSkillSources(settings: Pick<Settings, "skills">, homeDir = homedir()): string[] {
@@ -134,7 +134,7 @@ export function buildSkillCatalog(input: {
   const projectEntries = input.allProjects ? (input.projects ?? []) : currentProject ? [currentProject] : [];
   const projectRoots = projectEntries.flatMap((project) => uniq(project.sourceRoots).map((root) => ({
     project,
-    rootPath: safeRealpath(join(root, ".loom", "skills")),
+    rootPath: safeRealpath(join(root, ".Jarvis", "skills")),
   })));
   const sources: SkillSource[] = [
     ...globalSources.map((rootPath, index) => ({ id: `global:${rootPath}`, scope: "global" as const, rootPath, trusted: true, registered: index > 0 })),

@@ -87,7 +87,7 @@ export class FileArtifactRegistry {
   resolve(id: string, action: FileArtifactAction): FileArtifactResolution {
     const record = this.records.get(id);
     if (!record) return { ok: false, error: "not-found", message: "File artifact was not found." };
-    if (action === "preview" && !record.project) return { ok: false, error: "unsupported", message: "Only project files can be previewed in Loom." };
+    if (action === "preview" && !record.project) return { ok: false, error: "unsupported", message: "Only project files can be previewed in JARVIS." };
     if (action === "open" && isHighRiskPath(record.absolutePath)) return { ok: false, error: "unsupported", message: "This file type can only be revealed in its folder." };
     let currentPath: string;
     try {

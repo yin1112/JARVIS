@@ -7,7 +7,7 @@ import { MemoryStore } from "./storage";
 import type { MemoryRecord } from "./types";
 
 async function tempRoot() {
-  return mkdtemp(join(tmpdir(), "loom-memory-"));
+  return mkdtemp(join(tmpdir(), "Jarvis-memory-"));
 }
 
 function activeRecord(overrides: Partial<MemoryRecord> = {}): MemoryRecord {

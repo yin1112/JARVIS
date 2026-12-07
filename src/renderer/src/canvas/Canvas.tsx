@@ -912,14 +912,14 @@ function CanvasContent({
     <BranchContext.Provider value={branchContext}>
       {layoutPersistence.error && (
         <div
-          className="canvas-layout-notice nodrag absolute left-1/2 top-loom-3 z-30 flex -translate-x-1/2 items-center gap-loom-2 rounded-loom-md border border-loom-border-strong bg-loom-surface px-loom-2 py-loom-2 text-[11.5px] text-loom-muted shadow-loom-float"
+          className="canvas-layout-notice nodrag absolute left-1/2 top-Jarvis-3 z-30 flex -translate-x-1/2 items-center gap-Jarvis-2 rounded-Jarvis-md border border-Jarvis-border-strong bg-Jarvis-surface px-Jarvis-2 py-Jarvis-2 text-[11.5px] text-Jarvis-muted shadow-Jarvis-float"
           role="status"
           aria-label={t("canvas.layoutStatus")}
         >
           <span>{t("canvas.layoutUnsaved")}</span>
           <button
             type="button"
-            className="canvas-layout-retry cursor-pointer border-0 bg-transparent p-0 font-inherit font-medium text-loom-accent outline-none focus-visible:outline-1 focus-visible:outline-loom-accent focus-visible:outline-offset-2"
+            className="canvas-layout-retry cursor-pointer border-0 bg-transparent p-0 font-inherit font-medium text-Jarvis-accent outline-none focus-visible:outline-1 focus-visible:outline-Jarvis-accent focus-visible:outline-offset-2"
             onClick={() => void layoutPersistence.retry()}
             aria-label={t("canvas.retryLayout")}
           >
@@ -929,7 +929,7 @@ function CanvasContent({
       )}
       <ReactFlow
         className={classNames(
-          "loom-canvas",
+          "Jarvis-canvas",
           interaction.kind === "dragging" && "is-dragging",
           interaction.kind === "resizing" && "is-resizing",
         )}

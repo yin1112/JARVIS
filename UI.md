@@ -1,4 +1,4 @@
-# UI 实现规范 — Loom
+# UI 实现规范 — JARVIS
 
 > **HOW。** 视觉语言（what/why）见 [DESIGN.md](DESIGN.md)；token 的**值**只在
 > `src/renderer/src/tokens.css` 定义。实现规则在这里维护。视觉决策有变化时，
@@ -9,14 +9,14 @@
 | 层 | 位置 | 负责 | 约束 |
 |---|---|---|---|
 | Token 值 | `src/renderer/src/tokens.css` | 两层 token：primitive → semantic | 只放值；组件不直接引用 primitive |
-| Tailwind bridge | `src/renderer/src/tailwind.css` | `@theme inline` 把语义 token 映射成 `loom-*` 工具类 | 不出现字面色值 |
+| Tailwind bridge | `src/renderer/src/tailwind.css` | `@theme inline` 把语义 token 映射成 `Jarvis-*` 工具类 | 不出现字面色值 |
 | 共享组件契约 | `src/renderer/src/ui/styles.ts` | Button/Field/Dialog/Select 等 class 组合 | 只引用语义 token |
 | 功能 CSS | `shell.css`、`canvas.css`、`message.css`、`pastedText.css`、`files.css` | 平台 chrome、React Flow、富文本、复杂/动态几何 | 新类必须带功能前缀 |
-| 组件内 class | TSX `className` | 静态布局、间距、排版、一次性状态 | 用 `loom-*` 工具类，不写任意色值 |
+| 组件内 class | TSX `className` | 静态布局、间距、排版、一次性状态 | 用 `Jarvis-*` 工具类，不写任意色值 |
 
 判断规则：
 
-- **静态结构/布局** → Tailwind `loom-*`。
+- **静态结构/布局** → Tailwind `Jarvis-*`。
 - **平台 chrome、React Flow 覆写、Markdown/代码块、需要复杂选择器或动态 CSS 变量** → 功能 CSS。
 - **复用两次以上的控件样式** → 收进 `ui/styles.ts` 或 `ui/` 组件，不复制 class 字符串。
 - 禁止在 TSX 写 `bg-[#...]`、`text-[rgb(...)]` 等任意色值；颜色必须来自 token。
@@ -24,7 +24,7 @@
 ## 2. Token 纪律
 
 - 组件只引用语义 token（`--bg`、`--surface`、`--accent`…），绝不写 `#fff`、`rgba(...)` 或 `var(--c-*)`。
-- 功能 CSS 用 `var(--token)`；TSX 用 `loom-*` 工具类。两者指向同一套 token。
+- 功能 CSS 用 `var(--token)`；TSX 用 `Jarvis-*` 工具类。两者指向同一套 token。
 - 不允许使用未定义的 CSS 变量。确实由运行时注入的变量必须在此登记：
 
 | 运行时变量 | 注入方 |
@@ -65,7 +65,7 @@
 | `composer-` / `pasted-` | 输入区 / 粘贴卡片 |
 | `turn-` / `tool-` / `approval-` | 回合、工具时间线、审批 |
 | `workbench-` / `files-` | 右侧工作台 / 文件页 |
-| `loom-` | 新的共享画布级组件 |
+| `Jarvis-` | 新的共享画布级组件 |
 
 规则：
 
@@ -76,7 +76,7 @@
 
 ## 4. 组件分层
 
-- `src/renderer/src/ui/`：**产品无关 primitive**。当前包括 `controls.tsx`（`LoomSelect` / `LoomSearchableSelect` / `LoomCheckbox` / `LoomField`）、`dialogs.tsx`（`ConfirmDialog` / `Modal` / `ModalPanel` / `RenameDialog` / `Tip` / `ClickTip`）、`Disclosure.tsx`、`EmptyState.tsx`、`Notice.tsx`、`ToastProvider.tsx`、`styles.ts`（共享 class 契约）。
+- `src/renderer/src/ui/`：**产品无关 primitive**。当前包括 `controls.tsx`（`JARVISSelect` / `JARVISSearchableSelect` / `JARVISCheckbox` / `JARVISField`）、`dialogs.tsx`（`ConfirmDialog` / `Modal` / `ModalPanel` / `RenameDialog` / `Tip` / `ClickTip`）、`Disclosure.tsx`、`EmptyState.tsx`、`Notice.tsx`、`ToastProvider.tsx`、`styles.ts`（共享 class 契约）。
 - 功能目录：`canvas/`（含 `MessageBranchDialog`）、`composer/`（含 `TextEditorDialog`）、`message/`、`settings/`、`project/`（含 `CreateProjectDialog`）、`workbench/`、`memory/`、`workspace/`、`titlebar/`、`Sidebar.tsx`。业务语义留在功能目录。
 - `icons.tsx` 只承载**产品语义图标**（项目、工作站、设置、发送等），固定 strokeWidth；Chevron/Check/Copy/File 等内容型图标直接从 lucide 引入，不再额外包一层。
 - 组件超过 ~500 行时优先拆“纯逻辑 hook / 纯展示子组件 / 样式”；拆分前先找已有模式，不新造抽象层。
@@ -90,8 +90,8 @@
 | 点击后保持打开的帮助/轻量说明 | `Popover`（`ClickTip`） |
 | hover/focus 说明 | `Tooltip`（`Tip`） |
 | 菜单 | `DropdownMenu` |
-| 列表选择 | `Select`（`LoomSelect`）；需要输入过滤时用 `LoomSearchableSelect`（`Popover` + combobox） |
-| 带标签表单行 | `LoomField`（内部使用 `.field` 结构） |
+| 列表选择 | `Select`（`JARVISSelect`）；需要输入过滤时用 `JARVISSearchableSelect`（`Popover` + combobox） |
+| 带标签表单行 | `JARVISField`（内部使用 `.field` 结构） |
 | 分段选择 | `ToggleGroup` |
 | 可折叠区域 | `Collapsible`（共享 `Disclosure`） |
 
@@ -170,7 +170,7 @@ Radix 封装按风险分级：
 - 优先测行为：渲染结果、交互、键盘、错误/空状态；不测实现细节。
 - **视觉不变量用 contract test**：读取 CSS 文本并断言关键属性（见 `mainStyles.test.ts`、`ComposerLayout.contract.test.ts`）。只锁“必须始终成立”的规则，不锁具体数值细节。
 - 不做 CSS/DOM snapshot；不为了覆盖率写无断言测试。
-- 共享 primitive 至少覆盖核心契约：`Modal`/`ModalPanel` 的标题与关闭、`LoomSelect`/`LoomField` 的选择与禁用、`Disclosure` 的隐藏与 `inert`、`EmptyState`/`Notice` 的结构。
+- 共享 primitive 至少覆盖核心契约：`Modal`/`ModalPanel` 的标题与关闭、`JARVISSelect`/`JARVISField` 的选择与禁用、`Disclosure` 的隐藏与 `inert`、`EmptyState`/`Notice` 的结构。
 - 样式相关改动至少跑 `pnpm test` 和 `pnpm typecheck`。
 
 ## 10. PR / 变更检查表
@@ -179,7 +179,7 @@ Radix 封装按风险分级：
 - [ ] 没有新增未定义 `var(--*)`；没有新增字面色值
 - [ ] 新类名带功能前缀，没有新增全局泛名
 - [ ] 产品组件没有放进 `src/renderer/src/ui/`；业务语义留在 feature 目录
-- [ ] 模态框用 `Modal` / `ModalPanel`，带标签表单用 `LoomField`，选择用 `LoomSelect`
+- [ ] 模态框用 `Modal` / `ModalPanel`，带标签表单用 `JARVISField`，选择用 `JARVISSelect`
 - [ ] 折叠区域用 `Disclosure`，关闭时保持 DOM 且 `aria-hidden` + `inert`
 - [ ] 复用了现有 `ui/` primitive 或 Radix，而不是重写 overlay/focus
 - [ ] 所有用户可见文案走 `t()`，`zh-CN` / `en` 同步

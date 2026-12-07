@@ -298,7 +298,7 @@ describe("App project creation flow", () => {
   it("picks a folder, creates with the exact payload, refreshes, selects the result, returns to project, and closes", async () => {
     const user = userEvent.setup();
     const existing = { id: "project-1", name: "Existing", createdAt: 1, updatedAt: 1, pinned: false, order: 0 };
-    const created = { id: "project-new", name: "Loom Research", createdAt: 2, updatedAt: 2, pinned: false, order: 1 };
+    const created = { id: "project-new", name: "JARVIS Research", createdAt: 2, updatedAt: 2, pinned: false, order: 1 };
     const api = installApi({ projects: [existing], refreshedProjects: [existing, created], createdProject: created });
     render(<App />);
     await waitFor(() => expect(api.list).toHaveBeenCalledOnce());
@@ -309,16 +309,16 @@ describe("App project creation flow", () => {
     await user.click(screen.getByRole("button", { name: "添加项目目录" }));
     await screen.findByText("/Users/neo/code/new-project");
     await user.clear(screen.getByLabelText("项目名称"));
-    await user.type(screen.getByLabelText("项目名称"), "Loom Research");
+    await user.type(screen.getByLabelText("项目名称"), "JARVIS Research");
     await user.click(screen.getByRole("button", { name: "创建项目" }));
 
     await waitFor(() => expect(api.create).toHaveBeenCalledWith({
-      name: "Loom Research",
+      name: "JARVIS Research",
       sourceRoots: ["/Users/neo/code/new-project"],
     }));
     await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(useWorkspaceStore.getState().activeProjectId).toBe("project-new"));
-    expect(screen.getByTestId("workspace-projects").textContent).toBe("Existing,Loom Research");
+    expect(screen.getByTestId("workspace-projects").textContent).toBe("Existing,JARVIS Research");
     expect(screen.getByTestId("active-surface").textContent).toBe("project");
     expect(screen.queryByRole("dialog", { name: "创建项目" })).toBeNull();
   });

@@ -128,7 +128,7 @@ export async function discoverRuntimePath(platform: NodeJS.Platform = process.pl
   if (platform === "win32") return augmentWindowsRuntimePath(process.env.PATH ?? process.env.Path);
   const shell = process.env.SHELL || (platform === "darwin" ? "/bin/zsh" : undefined);
   if (!shell || !isAbsolute(shell) || !existsSync(shell)) return undefined;
-  const marker = "__LOOM_PATH__";
+  const marker = "__JARVIS_PATH__";
   return new Promise((resolve) => {
     execFile(shell, ["-ilc", `printf '\\n${marker}%s\\n' \"$PATH\"`], {
       env: safeEnvironment(),

@@ -82,7 +82,7 @@ function sanitizeProjectSettings(value: JsonObject, diagnostics: ModelDiagnostic
       diagnostics.push({
         code: "project-credential-field",
         field: key,
-        message: `Project settings cannot contain credential-bearing field ${key}; use ~/.loom/agent/models.json.`,
+        message: `Project settings cannot contain credential-bearing field ${key}; use ~/.Jarvis/agent/models.json.`,
       });
       continue;
     }
@@ -106,7 +106,7 @@ export function loadScopedModelSettings(options: ScopedSettingsOptions = {}): Lo
   const homeDir = options.homeDir ?? homedir();
   const diagnostics: ModelDiagnostic[] = [];
   const globalPath = globalSettingsPath(homeDir);
-  const projectPath = options.projectRoot ? join(options.projectRoot, ".loom", "settings.json") : undefined;
+  const projectPath = options.projectRoot ? join(options.projectRoot, ".Jarvis", "settings.json") : undefined;
   const global = readJson(globalPath);
   const project = projectPath ? readJson(projectPath) : {};
 

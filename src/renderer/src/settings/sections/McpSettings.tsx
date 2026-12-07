@@ -3,7 +3,7 @@ import type { SurfaceCtx } from "../../surfaces";
 import type { McpSafeServerDto } from "../../../../common/mcp";
 import { useI18n } from "../../i18n/I18nProvider";
 import { ConfirmDialog, Modal, ModalPanel } from "../../ui/dialogs";
-import { LoomField, LoomSelect, LoomSelectItem } from "../../ui/controls";
+import { JARVISField, JARVISSelect, JARVISSelectItem } from "../../ui/controls";
 import { EmptyState } from "../../ui/EmptyState";
 import { Notice } from "../../ui/Notice";
 import { buttonClassName, iconButtonClassName } from "../../ui/styles";
@@ -55,7 +55,7 @@ export function McpSettings({ ctx }: { ctx: SurfaceCtx }) {
                     <span className="model-chip">{t("settings.mcpTools", { count: server.runtime.toolCount })}</span>
                     {server.secrets.map((secret) => <span key={`${secret.source}:${secret.key}`} className={`model-chip ${secret.status === "missing" ? "empty" : ""}`}>{secret.status === "missing" ? t("settings.mcpSecretMissing") : t("settings.mcpSecretConfigured")}</span>)}
                   </div>
-                  {server.runtime.tools && server.runtime.tools.length > 0 && <div className="connection-meta mt-loom-2">{server.runtime.tools.map((tool) => `${tool.exposed ? "✓" : "—"} ${tool.title ?? tool.name}`).join(" · ")}</div>}
+                  {server.runtime.tools && server.runtime.tools.length > 0 && <div className="connection-meta mt-Jarvis-2">{server.runtime.tools.map((tool) => `${tool.exposed ? "✓" : "—"} ${tool.title ?? tool.name}`).join(" · ")}</div>}
                   {server.runtime.diagnostics.length > 0 && <Notice>{server.runtime.diagnostics[server.runtime.diagnostics.length - 1].message}</Notice>}
                 </div>
                 <div className="settings-resource-actions">
@@ -85,11 +85,11 @@ export function McpSettings({ ctx }: { ctx: SurfaceCtx }) {
           <form className="mcp-form" onSubmit={(event) => { event.preventDefault(); void state.save(); }}>
             <div className="mcp-form-body">
               <section className="mcp-form-card mcp-form-card--identity">
-                <LoomField label={t("settings.mcpName")}>
+                <JARVISField label={t("settings.mcpName")}>
                   <input value={state.form.name} onChange={(event) => state.setForm((current) => ({ ...current, name: event.target.value }))} placeholder="MCP server name" autoFocus />
-                </LoomField>
-                <LoomField label={t("settings.mcpScope")}>
-                  <LoomSelect
+                </JARVISField>
+                <JARVISField label={t("settings.mcpScope")}>
+                  <JARVISSelect
                     value={state.form.scope}
                     onValueChange={(value) => state.setForm((current) => ({
                       ...current,
@@ -99,10 +99,10 @@ export function McpSettings({ ctx }: { ctx: SurfaceCtx }) {
                     ariaLabel={t("settings.mcpScope")}
                     placeholder={t("settings.mcpScope")}
                   >
-                    <LoomSelectItem value="global">{t("settings.mcpGlobal")}</LoomSelectItem>
-                    <LoomSelectItem value="project" disabled={!ctx.activeProjectId}>{t("settings.mcpProject")}</LoomSelectItem>
-                  </LoomSelect>
-                </LoomField>
+                    <JARVISSelectItem value="global">{t("settings.mcpGlobal")}</JARVISSelectItem>
+                    <JARVISSelectItem value="project" disabled={!ctx.activeProjectId}>{t("settings.mcpProject")}</JARVISSelectItem>
+                  </JARVISSelect>
+                </JARVISField>
                 <div className="mcp-type-row"><span>{t("settings.mcpType")}</span><McpTransportToggle value={state.form.transport} onChange={(transport) => state.setForm((current) => ({ ...current, transport }))} /></div>
               </section>
               <section className="mcp-form-card mcp-form-card--details">
@@ -110,8 +110,8 @@ export function McpSettings({ ctx }: { ctx: SurfaceCtx }) {
                   {state.form.transport === "stdio" ? (
                     <>
                       <div className="mcp-field-grid">
-                        <LoomField label={t("settings.command")}><input value={state.form.command} onChange={(event) => state.setForm((current) => ({ ...current, command: event.target.value }))} placeholder={stdioCommandPlaceholder} /></LoomField>
-                        <LoomField label={t("settings.workingDirectory")}><input value={state.form.cwd} onChange={(event) => state.setForm((current) => ({ ...current, cwd: event.target.value }))} placeholder="/absolute/project/path" /></LoomField>
+                        <JARVISField label={t("settings.command")}><input value={state.form.command} onChange={(event) => state.setForm((current) => ({ ...current, command: event.target.value }))} placeholder={stdioCommandPlaceholder} /></JARVISField>
+                        <JARVISField label={t("settings.workingDirectory")}><input value={state.form.cwd} onChange={(event) => state.setForm((current) => ({ ...current, cwd: event.target.value }))} placeholder="/absolute/project/path" /></JARVISField>
                       </div>
                       <McpStringRows label={t("settings.arguments")} values={state.form.args} placeholder="-y" onChange={(args) => state.setForm((current) => ({ ...current, args }))} />
                       <McpKeyValueRows label={t("settings.mcpEnvValues")} values={state.form.env} valuePlaceholder={t("settings.mcpEnvValue")} onChange={(env) => state.setForm((current) => ({ ...current, env }))} />
@@ -120,23 +120,23 @@ export function McpSettings({ ctx }: { ctx: SurfaceCtx }) {
                     </>
                   ) : (
                     <>
-                      <LoomField label={t("settings.endpoint")}><input value={state.form.url} onChange={(event) => state.setForm((current) => ({ ...current, url: event.target.value }))} placeholder="https://mcp.example.com/mcp" /></LoomField>
+                      <JARVISField label={t("settings.endpoint")}><input value={state.form.url} onChange={(event) => state.setForm((current) => ({ ...current, url: event.target.value }))} placeholder="https://mcp.example.com/mcp" /></JARVISField>
                       <div className="mcp-field-grid">
-                        <LoomField label={t("settings.mcpAuthMethod")}>
-                          <LoomSelect
+                        <JARVISField label={t("settings.mcpAuthMethod")}>
+                          <JARVISSelect
                             value={state.form.apiKeyHeader}
                             onValueChange={(value) => state.setForm((current) => ({ ...current, apiKeyHeader: value as "Authorization" | "X-Api-Key", bearerTokenEnv: value === "X-Api-Key" ? "" : current.bearerTokenEnv }))}
                             ariaLabel={t("settings.mcpAuthMethod")}
                             placeholder={t("settings.mcpAuthMethod")}
                           >
-                            <LoomSelectItem value="Authorization">Bearer Token</LoomSelectItem>
-                            <LoomSelectItem value="X-Api-Key">X-Api-Key</LoomSelectItem>
-                          </LoomSelect>
-                        </LoomField>
-                        <LoomField label={t("settings.mcpApiKey")}><input type="password" value={state.form.apiKey} onChange={(event) => state.setForm((current) => ({ ...current, apiKey: event.target.value, clearApiKey: false }))} placeholder={state.form.apiKeyConfigured ? t("settings.mcpApiKeyConfigured") : t("settings.mcpApiKeyPlaceholder")} autoComplete="new-password" /></LoomField>
+                            <JARVISSelectItem value="Authorization">Bearer Token</JARVISSelectItem>
+                            <JARVISSelectItem value="X-Api-Key">X-Api-Key</JARVISSelectItem>
+                          </JARVISSelect>
+                        </JARVISField>
+                        <JARVISField label={t("settings.mcpApiKey")}><input type="password" value={state.form.apiKey} onChange={(event) => state.setForm((current) => ({ ...current, apiKey: event.target.value, clearApiKey: false }))} placeholder={state.form.apiKeyConfigured ? t("settings.mcpApiKeyConfigured") : t("settings.mcpApiKeyPlaceholder")} autoComplete="new-password" /></JARVISField>
                       </div>
                       {state.form.apiKeyConfigured && <button className={buttonClassName(state.form.clearApiKey ? "default" : "danger")} type="button" onClick={() => state.setForm((current) => ({ ...current, clearApiKey: !current.clearApiKey }))}>{state.form.clearApiKey ? t("settings.mcpCancelClearApiKey") : t("settings.mcpClearApiKey")}</button>}
-                      <LoomField label={t("settings.mcpBearerEnv")}><input value={state.form.bearerTokenEnv} onChange={(event) => state.setForm((current) => ({ ...current, bearerTokenEnv: event.target.value }))} placeholder="MCP_BEARER_TOKEN" /></LoomField>
+                      <JARVISField label={t("settings.mcpBearerEnv")}><input value={state.form.bearerTokenEnv} onChange={(event) => state.setForm((current) => ({ ...current, bearerTokenEnv: event.target.value }))} placeholder="MCP_BEARER_TOKEN" /></JARVISField>
                       <McpKeyValueRows label={t("settings.mcpHeaders")} values={state.form.headers} valuePlaceholder={t("settings.mcpValue")} onChange={(headers) => state.setForm((current) => ({ ...current, headers }))} />
                       <McpKeyValueRows label={t("settings.mcpHeaderEnv")} values={state.form.headerEnv} valuePlaceholder={t("settings.mcpEnvRefPlaceholder")} onChange={(headerEnv) => state.setForm((current) => ({ ...current, headerEnv }))} />
                     </>
@@ -150,7 +150,7 @@ export function McpSettings({ ctx }: { ctx: SurfaceCtx }) {
         </ModalPanel>
       </Modal>
       <ConfirmDialog open={Boolean(state.pendingRemove)} onOpenChange={(open) => { if (!open) state.setPendingRemove(null); }} title={t("settings.mcpRemove")} description={state.pendingRemove ? <>{t("settings.mcpRemoveDescription", { name: state.pendingRemove.config.name })}<div className="connection-meta">{state.pendingRemove.scope === "project" ? `${t("settings.mcpProject")}: ${state.pendingRemove.projectName ?? state.pendingRemove.projectId ?? "—"}` : t("settings.mcpGlobal")}</div></> : undefined} onConfirm={() => void state.remove()} />
-      <ConfirmDialog open={Boolean(state.pendingConsent)} onOpenChange={(open) => { if (!open) state.setPendingConsent(null); }} title={t("settings.mcpConsentTitle")} description={state.pendingConsent ? <div className="grid gap-loom-2 whitespace-pre-wrap font-loom-mono text-[10.5px] text-loom-muted"><p>{t("settings.mcpConsentBody")}</p><div><strong>{t("settings.mcpScope")}:</strong> {state.pendingConsent.scope === "project" ? `${t("settings.mcpProject")} · ${state.pendingConsent.projectName ?? state.pendingConsent.projectId ?? "—"}` : t("settings.mcpGlobal")}</div><div><strong>{t("settings.mcpCommand")}:</strong> {state.pendingConsent.config.transport.command ?? state.pendingConsent.config.transport.url}</div>{state.pendingConsent.config.transport.args && <div><strong>{t("settings.mcpArgs")}:</strong> {state.pendingConsent.config.transport.args.join(" ")}</div>}{state.pendingConsent.config.transport.cwd && <div><strong>{t("settings.mcpCwd")}:</strong> {state.pendingConsent.config.transport.cwd}</div>}{state.pendingConsent.config.transport.environmentNames && <div><strong>{t("settings.mcpEnv")}:</strong> {state.pendingConsent.config.transport.environmentNames.join(", ") || "—"}</div>}{state.pendingConsent.config.transport.privilegeWarning && <div className="text-loom-warn"><strong>{state.pendingConsent.config.transport.privilegeWarning}</strong></div>}</div> : undefined} confirmLabel={t("settings.mcpConsent")} onConfirm={() => void state.consent()} />
+      <ConfirmDialog open={Boolean(state.pendingConsent)} onOpenChange={(open) => { if (!open) state.setPendingConsent(null); }} title={t("settings.mcpConsentTitle")} description={state.pendingConsent ? <div className="grid gap-Jarvis-2 whitespace-pre-wrap font-Jarvis-mono text-[10.5px] text-Jarvis-muted"><p>{t("settings.mcpConsentBody")}</p><div><strong>{t("settings.mcpScope")}:</strong> {state.pendingConsent.scope === "project" ? `${t("settings.mcpProject")} · ${state.pendingConsent.projectName ?? state.pendingConsent.projectId ?? "—"}` : t("settings.mcpGlobal")}</div><div><strong>{t("settings.mcpCommand")}:</strong> {state.pendingConsent.config.transport.command ?? state.pendingConsent.config.transport.url}</div>{state.pendingConsent.config.transport.args && <div><strong>{t("settings.mcpArgs")}:</strong> {state.pendingConsent.config.transport.args.join(" ")}</div>}{state.pendingConsent.config.transport.cwd && <div><strong>{t("settings.mcpCwd")}:</strong> {state.pendingConsent.config.transport.cwd}</div>}{state.pendingConsent.config.transport.environmentNames && <div><strong>{t("settings.mcpEnv")}:</strong> {state.pendingConsent.config.transport.environmentNames.join(", ") || "—"}</div>}{state.pendingConsent.config.transport.privilegeWarning && <div className="text-Jarvis-warn"><strong>{state.pendingConsent.config.transport.privilegeWarning}</strong></div>}</div> : undefined} confirmLabel={t("settings.mcpConsent")} onConfirm={() => void state.consent()} />
     </>
   );
 }

@@ -1,10 +1,10 @@
 {
-  "name": "jarvis",
+  "name": "Jarvis",
   "version": "0.1.1",
   "description": "JARVIS — 个人 agent 思考工作台（Electron + React + pi-mono）",
   "main": "./out/main/index.js",
   "build": {
-    "appId": "com.neoland.jarvis",
+    "appId": "com.neoland.Jarvis",
     "productName": "JARVIS",
     "npmRebuild": false,
     "directories": {

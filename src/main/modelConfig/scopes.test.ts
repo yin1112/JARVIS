@@ -22,17 +22,17 @@ function writeJson(path: string, value: unknown) {
 describe("model configuration scopes", () => {
   afterEach(async () => {
     for (const dir of tempDirs.splice(0)) await rm(dir, { recursive: true, force: true });
-    delete process.env.LOOM_PROVIDER_KEY;
+    delete process.env.JARVIS_PROVIDER_KEY;
   });
 
   it("deep-merges project settings over global settings", async () => {
-    const home = await tempRoot("loom-home-");
-    const project = await tempRoot("loom-project-");
-    writeJson(join(home, ".loom", "agent", "settings.json"), {
+    const home = await tempRoot("Jarvis-home-");
+    const project = await tempRoot("Jarvis-project-");
+    writeJson(join(home, ".Jarvis", "agent", "settings.json"), {
       defaults: { model: { providerId: "anthropic", modelId: "claude-sonnet-4-5" } },
       ui: { modelSelector: { showUnavailable: true, density: "compact" } },
     });
-    writeJson(join(project, ".loom", "settings.json"), {
+    writeJson(join(project, ".Jarvis", "settings.json"), {
       defaults: { model: { providerId: "openai", modelId: "gpt-5.2" } },
       ui: { modelSelector: { density: "comfortable" } },
     });
@@ -44,9 +44,9 @@ describe("model configuration scopes", () => {
   });
 
   it("rejects credential-bearing project settings with diagnostics", async () => {
-    const home = await tempRoot("loom-home-");
-    const project = await tempRoot("loom-project-");
-    writeJson(join(project, ".loom", "settings.json"), {
+    const home = await tempRoot("Jarvis-home-");
+    const project = await tempRoot("Jarvis-project-");
+    writeJson(join(project, ".Jarvis", "settings.json"), {
       providers: { anthropic: { apiKey: "plain", headers: { authorization: "token" } } },
       apiKey: "plain",
     });
@@ -60,12 +60,12 @@ describe("model configuration scopes", () => {
   });
 
   it("resolves node/session, project, global, then first available model", async () => {
-    const home = await tempRoot("loom-home-");
-    const project = await tempRoot("loom-project-");
-    process.env.LOOM_PROVIDER_KEY = "secret";
-    writeJson(join(home, ".loom", "agent", "models.json"), {
+    const home = await tempRoot("Jarvis-home-");
+    const project = await tempRoot("Jarvis-project-");
+    process.env.JARVIS_PROVIDER_KEY = "secret";
+    writeJson(join(home, ".Jarvis", "agent", "models.json"), {
       providers: {
-        anthropic: { apiKey: "$LOOM_PROVIDER_KEY" },
+        anthropic: { apiKey: "$JARVIS_PROVIDER_KEY" },
         local: {
           baseUrl: "http://localhost:11434/v1",
           apiKey: "local",
@@ -75,10 +75,10 @@ describe("model configuration scopes", () => {
         },
       },
     });
-    writeJson(join(home, ".loom", "agent", "settings.json"), {
+    writeJson(join(home, ".Jarvis", "agent", "settings.json"), {
       defaults: { model: { providerId: "anthropic", modelId: "claude-sonnet-4-5" } },
     });
-    writeJson(join(project, ".loom", "settings.json"), {
+    writeJson(join(project, ".Jarvis", "settings.json"), {
       defaults: { model: { providerId: "local", modelId: "llama" } },
     });
     const registry = await ModelRegistry.load({ homeDir: home });
@@ -100,7 +100,7 @@ describe("model configuration scopes", () => {
   });
 
   it("preserves unavailable explicit selections instead of falling back", async () => {
-    const home = await tempRoot("loom-home-");
+    const home = await tempRoot("Jarvis-home-");
     const registry = await ModelRegistry.load({ homeDir: home });
     const scoped = loadScopedModelSettings({ homeDir: home });
 
@@ -116,9 +116,9 @@ describe("model configuration scopes", () => {
   });
 
   it("resolves legacy stored selections before applying normal scope precedence", async () => {
-    const home = await tempRoot("loom-home-");
-    process.env.LOOM_PROVIDER_KEY = "secret";
-    writeJson(join(home, ".loom", "agent", "models.json"), {
+    const home = await tempRoot("Jarvis-home-");
+    process.env.JARVIS_PROVIDER_KEY = "secret";
+    writeJson(join(home, ".Jarvis", "agent", "models.json"), {
       providers: {
         local: {
           baseUrl: "http://localhost:11434/v1",

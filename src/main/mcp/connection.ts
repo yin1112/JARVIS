@@ -165,7 +165,7 @@ function consentFor(server: McpServerConfig, record: Pick<ConnectionRecord, "ser
       projectId: record.projectId,
       configRevision: server.revision,
       environmentNames: [],
-      privilegeWarning: "This MCP server can access data and services available to Loom.",
+      privilegeWarning: "This MCP server can access data and services available to JARVIS.",
     };
   }
   return {
@@ -396,7 +396,7 @@ export function createMcpSdkClientFactory(options: McpSdkClientFactoryOptions = 
   return async (context) => {
     const onToolsChanged = context.onToolsChanged;
     const sdkClient = new Client(
-      { name: "loom", version },
+      { name: "Jarvis", version },
       { listChanged: { tools: { autoRefresh: false, onChanged: (error) => onToolsChanged?.(error ?? undefined) } } },
     );
     let sdkTransport: Transport;

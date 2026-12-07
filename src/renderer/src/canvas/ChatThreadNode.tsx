@@ -125,10 +125,10 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
   const [turn, setTurn] = useState<TurnCanvasEventPayload | null>(null);
   const pendingApproval = useWorkspaceStore((state) => selectNodeApproval(state, id));
   const approval = pendingApproval ? { ...pendingApproval, scope: pendingApproval.defaultScope } : null;
-  const [input, setInput] = useState(() => localStorage.getItem(`loom:draft:${id}`) ?? "");
+  const [input, setInput] = useState(() => localStorage.getItem(`Jarvis:draft:${id}`) ?? "");
   const [selectionNotes, setSelectionNotes] = useState<SelectionContextNote[]>(() => {
     try {
-      return normalizeSelectionContextNotes(JSON.parse(localStorage.getItem(`loom:selection-notes:${id}`) ?? "[]"));
+      return normalizeSelectionContextNotes(JSON.parse(localStorage.getItem(`Jarvis:selection-notes:${id}`) ?? "[]"));
     } catch {
       return [];
     }
@@ -231,7 +231,7 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
   }, []);
 
   useEffect(() => {
-    setInput(localStorage.getItem(`loom:draft:${id}`) ?? "");
+    setInput(localStorage.getItem(`Jarvis:draft:${id}`) ?? "");
     const savedScroll = threadScrollStates.get(id);
     historyReadingRef.current = savedScroll ? !savedScroll.atLatest : false;
     setAutoScroll(savedScroll?.atLatest ?? true);
@@ -246,7 +246,7 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
       selectionNotesNodeRef.current = id;
       skipSelectionNotesSaveRef.current = true;
       try {
-        setSelectionNotes(normalizeSelectionContextNotes(JSON.parse(localStorage.getItem(`loom:selection-notes:${id}`) ?? "[]")));
+        setSelectionNotes(normalizeSelectionContextNotes(JSON.parse(localStorage.getItem(`Jarvis:selection-notes:${id}`) ?? "[]")));
       } catch {
         setSelectionNotes([]);
       }
@@ -267,7 +267,7 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
   }, [id]);
 
   useEffect(() => {
-    localStorage.setItem(`loom:draft:${id}`, input);
+    localStorage.setItem(`Jarvis:draft:${id}`, input);
   }, [id, input]);
 
   useEffect(() => {
@@ -275,7 +275,7 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
       skipSelectionNotesSaveRef.current = false;
       return;
     }
-    localStorage.setItem(`loom:selection-notes:${id}`, JSON.stringify(selectionNotes));
+    localStorage.setItem(`Jarvis:selection-notes:${id}`, JSON.stringify(selectionNotes));
   }, [id, selectionNotes]);
 
   useEffect(() => {
@@ -410,7 +410,7 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
     setMsgs((m) => [...m, { id: optimisticId, role: "user", text, images, fileMentions: mentions, selectionNotes: submittedSelectionNotes }]);
     setInput("");
     setDraftSkills([]);
-    localStorage.removeItem(`loom:draft:${id}`);
+    localStorage.removeItem(`Jarvis:draft:${id}`);
     if (!window.api) {
       setMsgs((m) => [...m, { id: idRef.current++, role: "error", text: t("node.browserPreview") }]);
       return { ok: false };

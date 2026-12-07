@@ -102,12 +102,12 @@ export class MemoryFileAccess {
     const root = this.store.rootDir;
     const projectPath = this.projectId ? join(root, "projects", this.projectId) : undefined;
     return [
-      { id: "memory:user", kind: "user", path: root, displayPath: "~/.loom/memory (user scope)", readOnly: false },
+      { id: "memory:user", kind: "user", path: root, displayPath: "~/.Jarvis/memory (user scope)", readOnly: false },
       ...(projectPath
-        ? [{ id: "memory:project" as const, kind: "project" as const, path: projectPath, displayPath: `~/.loom/memory/projects/${this.projectId}`, readOnly: false }]
+        ? [{ id: "memory:project" as const, kind: "project" as const, path: projectPath, displayPath: `~/.Jarvis/memory/projects/${this.projectId}`, readOnly: false }]
         : []),
-      { id: "memory:candidates", kind: "candidates", path: join(root, "candidates"), displayPath: "~/.loom/memory/candidates", readOnly: false },
-      { id: "memory:archive", kind: "archive", path: join(root, "archive"), displayPath: "~/.loom/memory/archive", readOnly: true },
+      { id: "memory:candidates", kind: "candidates", path: join(root, "candidates"), displayPath: "~/.Jarvis/memory/candidates", readOnly: false },
+      { id: "memory:archive", kind: "archive", path: join(root, "archive"), displayPath: "~/.Jarvis/memory/archive", readOnly: true },
     ];
   }
 
@@ -179,11 +179,12 @@ export class MemoryFileAccess {
       if (record.status !== "candidate" || relativePath !== `${record.id}.md`) throw new Error("Candidate memory path or status is invalid.");
       return;
     }
+    const expectedPath = join(record.type, `${record.id}.md`);
     if (rootId === "memory:user") {
-      if (record.scope.kind !== "user" || relativePath !== `${record.type}/${record.id}.md`) throw new Error("User memory scope or path is invalid.");
+      if (record.scope.kind !== "user" || relativePath !== expectedPath) throw new Error("User memory scope or path is invalid.");
       return;
     }
-    if (!this.projectId || record.scope.kind !== "project" || record.scope.projectId !== this.projectId || relativePath !== `${record.type}/${record.id}.md`) {
+    if (!this.projectId || record.scope.kind !== "project" || record.scope.projectId !== this.projectId || relativePath !== expectedPath) {
       throw new Error("Project memory scope or path is invalid.");
     }
   }

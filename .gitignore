@@ -10,12 +10,12 @@ dist
 .context/
 .superpowers/
 .worktrees/
-.loom-pr-worktree/
+.Jarvis-pr-worktree/
 /docs/
 *.bak
 openspec/
 .claude
-.loom
+.Jarvis
 .agents
 /release-archive/
 /release-build/

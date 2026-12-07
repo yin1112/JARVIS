@@ -37,7 +37,7 @@ function isCanonical(db: Database.Database): boolean {
   );
 }
 
-function resetLoomTables(db: Database.Database): void {
+function resetJARVISTables(db: Database.Database): void {
   db.pragma("foreign_keys = OFF");
   for (const table of CANONICAL_TABLES) {
     db.exec(`DROP TABLE IF EXISTS ${table}`);
@@ -144,7 +144,7 @@ function createCanonicalSchema(db: Database.Database): void {
       cwd TEXT NOT NULL,
       model TEXT,
       title TEXT,
-      source TEXT NOT NULL DEFAULT 'loom',
+      source TEXT NOT NULL DEFAULT 'Jarvis',
       project_cwd TEXT NOT NULL DEFAULT '',
       status TEXT NOT NULL,
       created_at INTEGER NOT NULL,
@@ -180,12 +180,12 @@ function ensureExternalAgentColumns(db: Database.Database): void {
   );
   if (!columns.has("title")) db.exec("ALTER TABLE external_agent_sessions ADD COLUMN title TEXT");
   if (!columns.has("source")) {
-    db.exec("ALTER TABLE external_agent_sessions ADD COLUMN source TEXT NOT NULL DEFAULT 'loom'");
+    db.exec("ALTER TABLE external_agent_sessions ADD COLUMN source TEXT NOT NULL DEFAULT 'Jarvis'");
   }
   if (!columns.has("project_cwd")) {
     db.exec("ALTER TABLE external_agent_sessions ADD COLUMN project_cwd TEXT NOT NULL DEFAULT ''");
   }
-  db.exec("UPDATE external_agent_sessions SET source = 'loom' WHERE source IS NULL OR source = ''");
+  db.exec("UPDATE external_agent_sessions SET source = 'Jarvis' WHERE source IS NULL OR source = ''");
   db.exec("UPDATE external_agent_sessions SET project_cwd = cwd WHERE project_cwd IS NULL OR project_cwd = ''");
 }
 
@@ -196,7 +196,7 @@ export function migrate(db: Database.Database): void {
   const version = Number(db.pragma("user_version", { simple: true }) ?? 0);
   if (version !== 0 && !isCanonical(db)) {
     const reset = db.transaction(() => {
-      resetLoomTables(db);
+      resetJARVISTables(db);
       createCanonicalSchema(db);
     });
     reset();

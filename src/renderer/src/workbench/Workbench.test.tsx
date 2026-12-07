@@ -13,11 +13,11 @@ afterEach(() => {
 
 describe("Workbench", () => {
   it("opens the Files page when a message requests an artifact preview", async () => {
-    localStorage.setItem("loom:workbench:tabs", '["trace"]');
+    localStorage.setItem("Jarvis:workbench:tabs", '["trace"]');
     render(<Workbench nodeId={null} />);
 
     await act(async () => {
-      window.dispatchEvent(new CustomEvent("loom:preview-file", {
+      window.dispatchEvent(new CustomEvent("Jarvis:preview-file", {
         detail: { projectId: "project-1", root: "project:0", path: "docs/hello-world.docx" },
       }));
     });
@@ -27,7 +27,7 @@ describe("Workbench", () => {
 
   it("returns focus to the add control when its menu closes with Escape", () => {
     (window as any).api = { canvas: { trace: vi.fn(async () => ({ records: [] })), onTrace: vi.fn(() => () => {}) } };
-    localStorage.setItem("loom:workbench:tabs", '["trace"]');
+    localStorage.setItem("Jarvis:workbench:tabs", '["trace"]');
     render(<Workbench nodeId="node-1" />);
 
     const add = screen.getByRole("button", { name: "打开页面" });
@@ -41,7 +41,7 @@ describe("Workbench", () => {
   });
 
   it("closes the add menu when the pointer interacts outside its content", async () => {
-    localStorage.setItem("loom:workbench:tabs", '["trace"]');
+    localStorage.setItem("Jarvis:workbench:tabs", '["trace"]');
     render(<Workbench nodeId={null} />);
 
     const outside = document.createElement("button");
@@ -63,7 +63,7 @@ describe("Workbench", () => {
   });
 
   it("uses Radix tab state and keeps the tab close action pointer-friendly", () => {
-    localStorage.setItem("loom:workbench:tabs", '["trace","files"]');
+    localStorage.setItem("Jarvis:workbench:tabs", '["trace","files"]');
     render(<Workbench nodeId={null} />);
 
     const filesTab = screen.getByRole("tab", { name: /Files/ });
@@ -72,9 +72,9 @@ describe("Workbench", () => {
     const traceTabShell = traceTab.parentElement!;
     expect(traceTab.getAttribute("data-state")).toBe("active");
     expect(filesTab.getAttribute("data-state")).toBe("inactive");
-    expect(traceTabShell.className).toContain("bg-loom-surface-2");
+    expect(traceTabShell.className).toContain("bg-Jarvis-surface-2");
     expect(filesTabShell.className).toContain("bg-transparent");
-    expect(filesTabShell.className).toContain("hover:bg-loom-surface-2");
+    expect(filesTabShell.className).toContain("hover:bg-Jarvis-surface-2");
 
     fireEvent.mouseDown(filesTab, { button: 0, ctrlKey: false });
 
@@ -115,7 +115,7 @@ describe("Workbench", () => {
         onTrace: vi.fn(() => () => {}),
       },
     };
-    localStorage.setItem("loom:workbench:tabs", '["trace"]');
+    localStorage.setItem("Jarvis:workbench:tabs", '["trace"]');
     render(<Workbench nodeId="node-1" />);
 
     const summary = await screen.findByRole("button", { name: /openai\/gpt-5/ });
@@ -138,7 +138,7 @@ describe("Workbench", () => {
         onTrace: vi.fn(() => () => {}),
       },
     };
-    localStorage.setItem("loom:workbench:tabs", '["trace"]');
+    localStorage.setItem("Jarvis:workbench:tabs", '["trace"]');
     render(<Workbench nodeId="node-1" />);
 
     await openTurn();
@@ -163,7 +163,7 @@ describe("Workbench", () => {
         onTrace: vi.fn(() => () => {}),
       },
     };
-    localStorage.setItem("loom:workbench:tabs", '["trace"]');
+    localStorage.setItem("Jarvis:workbench:tabs", '["trace"]');
     render(<Workbench nodeId="node-1" />);
 
     await openTurn();
@@ -188,7 +188,7 @@ describe("Workbench", () => {
         preview: vi.fn(),
       },
     };
-    localStorage.setItem("loom:workbench:tabs", '["files"]');
+    localStorage.setItem("Jarvis:workbench:tabs", '["files"]');
     render(<Workbench nodeId={null} projectId="project-1" />);
 
     expect(screen.getByRole("tab", { name: /Files/ })).toBeTruthy();
@@ -209,7 +209,7 @@ describe("Workbench", () => {
         preview: vi.fn(),
       },
     };
-    localStorage.setItem("loom:workbench:tabs", '["files"]');
+    localStorage.setItem("Jarvis:workbench:tabs", '["files"]');
     render(<Workbench nodeId={null} projectId="project-1" />);
 
     const splitter = await screen.findByRole("separator", { name: "调整文件列表宽度" });
@@ -234,7 +234,7 @@ describe("Workbench", () => {
     const overlay = document.createElement("div");
     overlay.id = "app-overlay-root";
     document.body.append(overlay);
-    localStorage.setItem("loom:workbench:tabs", '["trace"]');
+    localStorage.setItem("Jarvis:workbench:tabs", '["trace"]');
     render(<Workbench nodeId={null} />);
 
     fireEvent(screen.getByRole("button", { name: "打开页面" }), new MouseEvent("pointerdown", { bubbles: true, button: 0, ctrlKey: false }));
@@ -250,7 +250,7 @@ describe("Workbench", () => {
         onTrace: vi.fn((listener) => { emitTrace = listener; return () => {}; }),
       },
     };
-    localStorage.setItem("loom:workbench:tabs", '["trace"]');
+    localStorage.setItem("Jarvis:workbench:tabs", '["trace"]');
     render(<Workbench nodeId="node-1" />);
     await act(async () => {});
     const inspector = screen.getByRole("tabpanel", { name: "Trace" });
@@ -281,7 +281,7 @@ describe("Workbench", () => {
         onTrace: vi.fn(() => () => {}),
       },
     };
-    localStorage.setItem("loom:workbench:tabs", '["trace"]');
+    localStorage.setItem("Jarvis:workbench:tabs", '["trace"]');
     render(<Workbench nodeId="node-1" />);
 
     await openTurn();
@@ -307,7 +307,7 @@ describe("Workbench", () => {
         onTrace: vi.fn(() => () => {}),
       },
     };
-    localStorage.setItem("loom:workbench:tabs", '["trace"]');
+    localStorage.setItem("Jarvis:workbench:tabs", '["trace"]');
     render(<Workbench nodeId="node-1" />);
 
     await openTurn();
@@ -332,7 +332,7 @@ describe("Workbench", () => {
         onTrace: vi.fn(() => () => {}),
       },
     };
-    localStorage.setItem("loom:workbench:tabs", '["trace"]');
+    localStorage.setItem("Jarvis:workbench:tabs", '["trace"]');
     render(<Workbench nodeId="node-1" />);
 
     await openTurn();
@@ -361,7 +361,7 @@ describe("Workbench", () => {
           onTrace: vi.fn(() => () => {}),
         },
       };
-      localStorage.setItem("loom:workbench:tabs", '["trace"]');
+      localStorage.setItem("Jarvis:workbench:tabs", '["trace"]');
       render(<Workbench nodeId="node-1" />);
       await act(async () => {});
       fireEvent.click(screen.getByText("send"));
@@ -392,7 +392,7 @@ describe("Workbench", () => {
         onTrace: vi.fn(() => () => {}),
       },
     };
-    localStorage.setItem("loom:workbench:tabs", '["trace"]');
+    localStorage.setItem("Jarvis:workbench:tabs", '["trace"]');
     render(<Workbench nodeId="node-1" />);
 
     await openTurn();
@@ -412,7 +412,7 @@ describe("Workbench", () => {
         onTrace: vi.fn(() => () => {}),
       },
     };
-    localStorage.setItem("loom:workbench:tabs", '["trace"]');
+    localStorage.setItem("Jarvis:workbench:tabs", '["trace"]');
     render(<Workbench nodeId="node-1" />);
 
     const turnSummaries = await screen.findAllByRole("button", { name: /send/ });
@@ -432,7 +432,7 @@ describe("Workbench", () => {
         onTrace: vi.fn(() => () => {}),
       },
     };
-    localStorage.setItem("loom:workbench:tabs", '["trace"]');
+    localStorage.setItem("Jarvis:workbench:tabs", '["trace"]');
     render(<Workbench nodeId="node-1" />);
     await act(async () => {});
 
@@ -473,7 +473,7 @@ describe("Workbench", () => {
         onTrace: vi.fn(() => () => {}),
       },
     };
-    localStorage.setItem("loom:workbench:tabs", '["trace"]');
+    localStorage.setItem("Jarvis:workbench:tabs", '["trace"]');
     render(<Workbench nodeId="node-1" />);
 
     await openTurn();
@@ -495,7 +495,7 @@ describe("Workbench", () => {
         onTrace: vi.fn(() => () => {}),
       },
     };
-    localStorage.setItem("loom:workbench:tabs", '["trace"]');
+    localStorage.setItem("Jarvis:workbench:tabs", '["trace"]');
     render(<Workbench nodeId="node-1" />);
 
     await openTurn();
@@ -521,7 +521,7 @@ describe("Workbench", () => {
         onTrace: vi.fn(() => () => {}),
       },
     };
-    localStorage.setItem("loom:workbench:tabs", '["trace"]');
+    localStorage.setItem("Jarvis:workbench:tabs", '["trace"]');
     render(<Workbench nodeId="node-1" />);
 
     await openTurn();
@@ -556,7 +556,7 @@ describe("Workbench", () => {
         onTrace: vi.fn(() => () => {}),
       },
     };
-    localStorage.setItem("loom:workbench:tabs", '["trace"]');
+    localStorage.setItem("Jarvis:workbench:tabs", '["trace"]');
     render(<Workbench nodeId="node-1" />);
 
     expect(await screen.findByText("353.16K")).toBeTruthy();
@@ -588,7 +588,7 @@ describe("Workbench", () => {
         onTrace: vi.fn(() => () => {}),
       },
     };
-    localStorage.setItem("loom:workbench:tabs", '["trace"]');
+    localStorage.setItem("Jarvis:workbench:tabs", '["trace"]');
     render(<Workbench nodeId="node-1" />);
 
     await openTurn();

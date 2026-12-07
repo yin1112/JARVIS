@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { addProviderModelConfig, deleteProviderConfig, deleteProviderModelConfig, ensureLoomAgentDefaults, writeGlobalDefaultModel } from "./files";
+import { addProviderModelConfig, deleteProviderConfig, deleteProviderModelConfig, ensureJARVISAgentDefaults, writeGlobalDefaultModel } from "./files";
 
 const tempDirs: string[] = [];
 
@@ -12,33 +12,33 @@ describe("model config files", () => {
     for (const dir of tempDirs.splice(0)) await rm(dir, { recursive: true, force: true });
   });
 
-  it("creates ~/.loom/agent defaults without writing credentials", async () => {
-    const home = await mkdtemp(join(tmpdir(), "loom-home-"));
+  it("creates ~/.Jarvis/agent defaults without writing credentials", async () => {
+    const home = await mkdtemp(join(tmpdir(), "Jarvis-home-"));
     tempDirs.push(home);
 
-    const result = ensureLoomAgentDefaults({ homeDir: home, legacyApiKeyPresent: true });
-    const settingsText = readFileSync(join(home, ".loom", "agent", "settings.json"), "utf-8");
+    const result = ensureJARVISAgentDefaults({ homeDir: home, legacyApiKeyPresent: true });
+    const settingsText = readFileSync(join(home, ".Jarvis", "agent", "settings.json"), "utf-8");
 
-    expect(existsSync(join(home, ".loom", "agent"))).toBe(true);
+    expect(existsSync(join(home, ".Jarvis", "agent"))).toBe(true);
     expect(settingsText).toContain("claude-sonnet-4-5");
     expect(settingsText).not.toMatch(/apiKey|secret|token|authorization/i);
-    expect(existsSync(join(home, ".loom", "agent", "models.json"))).toBe(false);
+    expect(existsSync(join(home, ".Jarvis", "agent", "models.json"))).toBe(false);
     expect(result.diagnostics.some((diag) => diag.code === "legacy-key-not-migrated")).toBe(true);
   });
 
   it("updates the global default model without removing other settings", async () => {
-    const home = await mkdtemp(join(tmpdir(), "loom-home-"));
+    const home = await mkdtemp(join(tmpdir(), "Jarvis-home-"));
     tempDirs.push(home);
-    ensureLoomAgentDefaults({ homeDir: home });
+    ensureJARVISAgentDefaults({ homeDir: home });
 
     writeGlobalDefaultModel(home, { providerId: "local", modelId: "llama" });
-    const settings = JSON.parse(readFileSync(join(home, ".loom", "agent", "settings.json"), "utf-8"));
+    const settings = JSON.parse(readFileSync(join(home, ".Jarvis", "agent", "settings.json"), "utf-8"));
 
     expect(settings.defaults.model).toEqual({ providerId: "local", modelId: "llama" });
   });
 
   it("adds a provider/model entry to models.json while preserving existing providers", async () => {
-    const home = await mkdtemp(join(tmpdir(), "loom-home-"));
+    const home = await mkdtemp(join(tmpdir(), "Jarvis-home-"));
     tempDirs.push(home);
 
     addProviderModelConfig(home, {
@@ -67,7 +67,7 @@ describe("model config files", () => {
       images: true,
     });
 
-    const models = JSON.parse(readFileSync(join(home, ".loom", "agent", "models.json"), "utf-8"));
+    const models = JSON.parse(readFileSync(join(home, ".Jarvis", "agent", "models.json"), "utf-8"));
 
     expect(models.providers["local-openai"]).toMatchObject({
       name: "Local OpenAI",
@@ -87,7 +87,7 @@ describe("model config files", () => {
   });
 
   it("edits and deletes a configured provider model without removing provider credentials", async () => {
-    const home = await mkdtemp(join(tmpdir(), "loom-home-"));
+    const home = await mkdtemp(join(tmpdir(), "Jarvis-home-"));
     tempDirs.push(home);
 
     addProviderModelConfig(home, {
@@ -115,7 +115,7 @@ describe("model config files", () => {
       images: true,
     });
 
-    let models = JSON.parse(readFileSync(join(home, ".loom", "agent", "models.json"), "utf-8"));
+    let models = JSON.parse(readFileSync(join(home, ".Jarvis", "agent", "models.json"), "utf-8"));
     expect(models.providers.openai.apiKey).toBe("$OPENAI_API_KEY");
     expect(models.providers.openai.baseUrl).toBe("https://proxy.openai.test/v1");
     expect(models.providers.openai.models["gpt-5.2"]).toMatchObject({
@@ -127,13 +127,13 @@ describe("model config files", () => {
     });
 
     deleteProviderModelConfig(home, { providerId: "openai", modelId: "gpt-5.2" });
-    models = JSON.parse(readFileSync(join(home, ".loom", "agent", "models.json"), "utf-8"));
+    models = JSON.parse(readFileSync(join(home, ".Jarvis", "agent", "models.json"), "utf-8"));
     expect(models.providers.openai.apiKey).toBe("$OPENAI_API_KEY");
     expect(models.providers.openai.models["gpt-5.2"]).toBeUndefined();
   });
 
   it("stores provider-owned models as lightweight overrides", async () => {
-    const home = await mkdtemp(join(tmpdir(), "loom-home-"));
+    const home = await mkdtemp(join(tmpdir(), "Jarvis-home-"));
     tempDirs.push(home);
 
     addProviderModelConfig(home, {
@@ -151,17 +151,17 @@ describe("model config files", () => {
       modelFromProvider: true,
     });
 
-    let models = JSON.parse(readFileSync(join(home, ".loom", "agent", "models.json"), "utf-8"));
+    let models = JSON.parse(readFileSync(join(home, ".Jarvis", "agent", "models.json"), "utf-8"));
     expect(models.providers.anthropic.models).toEqual({});
     expect(models.providers.anthropic.modelOverrides["claude-sonnet-4-5"]).toEqual({});
 
     deleteProviderModelConfig(home, { providerId: "anthropic", modelId: "claude-sonnet-4-5" });
-    models = JSON.parse(readFileSync(join(home, ".loom", "agent", "models.json"), "utf-8"));
+    models = JSON.parse(readFileSync(join(home, ".Jarvis", "agent", "models.json"), "utf-8"));
     expect(models.providers.anthropic.modelOverrides["claude-sonnet-4-5"]).toBeUndefined();
   });
 
   it("deletes an entire provider while preserving other providers", async () => {
-    const home = await mkdtemp(join(tmpdir(), "loom-home-"));
+    const home = await mkdtemp(join(tmpdir(), "Jarvis-home-"));
     tempDirs.push(home);
 
     addProviderModelConfig(home, {
@@ -190,7 +190,7 @@ describe("model config files", () => {
     });
 
     deleteProviderConfig(home, "openai");
-    const models = JSON.parse(readFileSync(join(home, ".loom", "agent", "models.json"), "utf-8"));
+    const models = JSON.parse(readFileSync(join(home, ".Jarvis", "agent", "models.json"), "utf-8"));
 
     expect(models.providers.openai).toBeUndefined();
     expect(models.providers.anthropic).toBeDefined();

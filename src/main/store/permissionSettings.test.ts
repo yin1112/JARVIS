@@ -14,7 +14,7 @@ afterEach(() => {
 
 describe("permission settings persistence", () => {
   it("uses the safe preset when a legacy JSON settings file has no permissions", () => {
-    const dir = mkdtempSync(join(tmpdir(), "loom-permissions-json-"));
+    const dir = mkdtempSync(join(tmpdir(), "Jarvis-permissions-json-"));
     dirs.push(dir);
     const file = join(dir, "canvas-data.json");
     writeFileSync(file, JSON.stringify({ version: 1, settings: { access: DEFAULT_SETTINGS.access }, projects: [] }), "utf8");
@@ -23,7 +23,7 @@ describe("permission settings persistence", () => {
   });
 
   it("normalizes malformed JSON permission values and persists a patch", () => {
-    const dir = mkdtempSync(join(tmpdir(), "loom-permissions-json-invalid-"));
+    const dir = mkdtempSync(join(tmpdir(), "Jarvis-permissions-json-invalid-"));
     dirs.push(dir);
     const file = join(dir, "canvas-data.json");
     writeFileSync(file, JSON.stringify({
@@ -44,9 +44,9 @@ describe("permission settings persistence", () => {
   });
 
   it("round-trips permission settings in SQLite", () => {
-    const dir = mkdtempSync(join(tmpdir(), "loom-permissions-sqlite-"));
+    const dir = mkdtempSync(join(tmpdir(), "Jarvis-permissions-sqlite-"));
     dirs.push(dir);
-    const file = join(dir, "loom.sqlite");
+    const file = join(dir, "Jarvis.sqlite");
     const store = new SqliteStore(file);
     store.patchSettings({
       permissions: {
@@ -71,7 +71,7 @@ describe("permission settings persistence", () => {
   });
 
   it("persists a normalized profile and its compatibility projection", () => {
-    const dir = mkdtempSync(join(tmpdir(), "loom-permissions-profile-"));
+    const dir = mkdtempSync(join(tmpdir(), "Jarvis-permissions-profile-"));
     dirs.push(dir);
     const store = new JsonStore(join(dir, "canvas-data.json"));
     store.patchSettings({ permissions: { profile: "full-access" } });

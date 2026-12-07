@@ -34,7 +34,7 @@ describe("I18nProvider", () => {
     expect(screen.getByText("Project")).toBeTruthy();
     expect(screen.getByText("简体中文")).toBeTruthy();
     expect(screen.getByText("English")).toBeTruthy();
-    expect(localStorage.getItem("loom:locale")).toBe("en");
+    expect(localStorage.getItem("Jarvis:locale")).toBe("en");
     expect(document.documentElement.lang).toBe("en");
   });
 });

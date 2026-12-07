@@ -8,7 +8,7 @@ import type { TodoPlanSnapshot } from "../core/todoPlan";
 import { createAgentSession } from "./session";
 import type { EngineFactory, EngineHandle, EventSinkPort, LlmEnginePort, NodeInit } from "../ports";
 import type { AgentTool } from "../core/tool";
-import { createLoomContextCheckpoint } from "../core/messages";
+import { createJARVISContextCheckpoint } from "../core/messages";
 import type { BranchSource, DelegationMetadata, NodeBranchPoint, NodeLayout, NodeRecord, PersistedMessage, SessionRecord, Settings, Store, Project } from "../../store/store";
 import { DEFAULT_SETTINGS } from "../../store/store";
 import { FileArtifactRegistry } from "../../fileArtifacts";
@@ -273,8 +273,8 @@ describe("createAgentSession turn runner integration", () => {
   });
 
   it("microCompacts stale model-facing tool results without mutating stored transcript", () => {
-    const userDataDir = mkdtempSync(join(tmpdir(), "loom-microcompact-user-data-"));
-    const sourceRoot = mkdtempSync(join(tmpdir(), "loom-microcompact-source-root-"));
+    const userDataDir = mkdtempSync(join(tmpdir(), "Jarvis-microcompact-user-data-"));
+    const sourceRoot = mkdtempSync(join(tmpdir(), "Jarvis-microcompact-source-root-"));
     const oldOutput = "old tool output that should stay out of diagnostics";
     const recentOutput = "recent tool output";
     const store = new MemoryStore([
@@ -354,7 +354,7 @@ describe("createAgentSession turn runner integration", () => {
   });
 
   it("keeps raw budget estimates free of microCompact side effects", async () => {
-    const userDataDir = mkdtempSync(join(tmpdir(), "loom-budget-microcompact-user-data-"));
+    const userDataDir = mkdtempSync(join(tmpdir(), "Jarvis-budget-microcompact-user-data-"));
     const store = new MemoryStore([
       assistant("done"),
       toolResult("tc-old", "project_grep", "old output"),
@@ -415,8 +415,8 @@ describe("createAgentSession turn runner integration", () => {
   });
 
   it("bounds model-facing tool results without mutating stored transcript", () => {
-    const userDataDir = mkdtempSync(join(tmpdir(), "loom-user-data-"));
-    const sourceRoot = mkdtempSync(join(tmpdir(), "loom-source-root-"));
+    const userDataDir = mkdtempSync(join(tmpdir(), "Jarvis-user-data-"));
+    const sourceRoot = mkdtempSync(join(tmpdir(), "Jarvis-source-root-"));
     const huge = "x".repeat(200_001);
     const store = new MemoryStore([toolResult("tc-big", "big_tool", huge)]);
     store.projects[0].sourceRoots = [sourceRoot];
@@ -496,7 +496,7 @@ describe("createAgentSession turn runner integration", () => {
   });
 
   it("resolves project coding tools dynamically for the node project", () => {
-    const root = mkdtempSync(join(tmpdir(), "loom-session-tools-"));
+    const root = mkdtempSync(join(tmpdir(), "Jarvis-session-tools-"));
     writeFileSync(join(root, "file.ts"), "export {};", "utf-8");
     const store = new MemoryStore();
     store.projects[0].sourceRoots = [root];
@@ -570,8 +570,8 @@ describe("createAgentSession turn runner integration", () => {
   });
 
   it("keeps delegated file tools inside Project roots even when the parent setting has Full Access", async () => {
-    const root = mkdtempSync(join(tmpdir(), "loom-delegated-root-"));
-    const external = mkdtempSync(join(tmpdir(), "loom-delegated-external-"));
+    const root = mkdtempSync(join(tmpdir(), "Jarvis-delegated-root-"));
+    const external = mkdtempSync(join(tmpdir(), "Jarvis-delegated-external-"));
     writeFileSync(join(root, "inside.txt"), "inside", "utf-8");
     writeFileSync(join(external, "outside.txt"), "outside", "utf-8");
     const store = new MemoryStore();
@@ -609,7 +609,7 @@ describe("createAgentSession turn runner integration", () => {
   });
 
   it("injects selected project files into the model context without changing the user text", async () => {
-    const root = mkdtempSync(join(tmpdir(), "loom-session-file-mention-"));
+    const root = mkdtempSync(join(tmpdir(), "Jarvis-session-file-mention-"));
     mkdirSync(join(root, "src"), { recursive: true });
     writeFileSync(join(root, "src", "index.ts"), "export const answer = 42;", "utf-8");
     const store = new MemoryStore();
@@ -648,7 +648,7 @@ describe("createAgentSession turn runner integration", () => {
   });
 
   it("exposes active global skills to the agent as the read tool", () => {
-    const root = mkdtempSync(join(tmpdir(), "loom-session-skill-tools-"));
+    const root = mkdtempSync(join(tmpdir(), "Jarvis-session-skill-tools-"));
     try {
       const skillRoot = join(root, "research");
       mkdirSync(skillRoot, { recursive: true });
@@ -676,19 +676,19 @@ describe("createAgentSession turn runner integration", () => {
   });
 
   it("uses the runtime home directory and owning project skill directory for slash and agent skill discovery", () => {
-    const root = mkdtempSync(join(tmpdir(), "loom-session-skill-scope-"));
+    const root = mkdtempSync(join(tmpdir(), "Jarvis-session-skill-scope-"));
     const homeDir = join(root, "home");
     const projectRoot = join(root, "project");
     try {
-      mkdirSync(join(homeDir, ".loom", "skills", "home-research"), { recursive: true });
+      mkdirSync(join(homeDir, ".Jarvis", "skills", "home-research"), { recursive: true });
       writeFileSync(
-        join(homeDir, ".loom", "skills", "home-research", "SKILL.md"),
+        join(homeDir, ".Jarvis", "skills", "home-research", "SKILL.md"),
         "---\nname: home-research\ndescription: Home skill\n---\n",
         "utf-8",
       );
-      mkdirSync(join(projectRoot, ".loom", "skills", "project-research"), { recursive: true });
+      mkdirSync(join(projectRoot, ".Jarvis", "skills", "project-research"), { recursive: true });
       writeFileSync(
-        join(projectRoot, ".loom", "skills", "project-research", "SKILL.md"),
+        join(projectRoot, ".Jarvis", "skills", "project-research", "SKILL.md"),
         "---\nname: project-research\ndescription: Project skill\n---\n",
         "utf-8",
       );
@@ -721,8 +721,8 @@ describe("createAgentSession turn runner integration", () => {
   });
 
   it("resolves local tools from each node's owning Project sourceRoots", async () => {
-    const firstRoot = mkdtempSync(join(tmpdir(), "loom-session-project-one-"));
-    const secondRoot = mkdtempSync(join(tmpdir(), "loom-session-project-two-"));
+    const firstRoot = mkdtempSync(join(tmpdir(), "Jarvis-session-project-one-"));
+    const secondRoot = mkdtempSync(join(tmpdir(), "Jarvis-session-project-two-"));
     writeFileSync(join(firstRoot, "only-first.ts"), "export const first = true;", "utf-8");
     writeFileSync(join(secondRoot, "only-second.ts"), "export const second = true;", "utf-8");
     const store = new MemoryStore();
@@ -868,7 +868,7 @@ describe("createAgentSession turn runner integration", () => {
   });
 
   it("inherits skill context through branches independently of mounted ancestor dialogue", async () => {
-    const root = mkdtempSync(join(tmpdir(), "loom-session-skills-"));
+    const root = mkdtempSync(join(tmpdir(), "Jarvis-session-skills-"));
     const skillRoot = join(root, "research");
     mkdirSync(skillRoot, { recursive: true });
     writeFileSync(join(skillRoot, "SKILL.md"), "---\nname: research\ndescription: Research helper\n---\n# Research\n", "utf-8");
@@ -1048,8 +1048,8 @@ describe("createAgentSession turn runner integration", () => {
       {
         id: "parent-cp",
         seq: 2,
-        role: "loomContextCheckpoint",
-        content: createLoomContextCheckpoint({
+        role: "JarvisContextCheckpoint",
+        content: createJARVISContextCheckpoint({
           id: "parent-cp",
           nodeId: "n1",
           createdAt: 2,
@@ -1094,8 +1094,8 @@ describe("createAgentSession turn runner integration", () => {
     expect(JSON.stringify(projected)).not.toContain("AFTER_CHILD_PARENT_MUTATION");
   });
 
-  it("does not hydrate Loom skill events into the provider transcript after enabling a skill", () => {
-    const root = mkdtempSync(join(tmpdir(), "loom-session-skill-init-"));
+  it("does not hydrate JARVIS skill events into the provider transcript after enabling a skill", () => {
+    const root = mkdtempSync(join(tmpdir(), "Jarvis-session-skill-init-"));
     const skillRoot = join(root, "research");
     mkdirSync(skillRoot, { recursive: true });
     writeFileSync(join(skillRoot, "SKILL.md"), "---\nname: research\ndescription: Research helper\n---\n# Research\n", "utf-8");
@@ -1126,7 +1126,7 @@ describe("createAgentSession turn runner integration", () => {
   });
 
   it("keeps skill events out of primary chat messages while exposing effective skill metadata", () => {
-    const root = mkdtempSync(join(tmpdir(), "loom-session-skill-dto-"));
+    const root = mkdtempSync(join(tmpdir(), "Jarvis-session-skill-dto-"));
     const skillRoot = join(root, "research");
     mkdirSync(skillRoot, { recursive: true });
     writeFileSync(join(skillRoot, "SKILL.md"), "---\nname: research\ndescription: Research helper\n---\n# Research\n", "utf-8");
@@ -1154,7 +1154,7 @@ describe("createAgentSession turn runner integration", () => {
   });
 
   it("restores derived checkpoint records as preload-safe timeline messages", () => {
-    const checkpoint = createLoomContextCheckpoint({
+    const checkpoint = createJARVISContextCheckpoint({
       id: "cp-1",
       nodeId: "n1",
       createdAt: 10,
@@ -1192,7 +1192,7 @@ describe("createAgentSession turn runner integration", () => {
   });
 
   it("invalidates retained checkpoints that cover an edit-resend truncation without rewriting source messages", async () => {
-    const checkpoint = createLoomContextCheckpoint({
+    const checkpoint = createJARVISContextCheckpoint({
       id: "cp-1",
       nodeId: "n1",
       createdAt: 10,
@@ -1220,11 +1220,11 @@ describe("createAgentSession turn runner integration", () => {
 
     const messages = store.getNode("n1")!.messages;
     expect(messages[0]?.content).toMatchObject({ role: "user", content: "first" });
-    expect(messages[1]?.content).toMatchObject({ role: "loomContextCheckpoint", invalidatedAt: 99, attachments: [{ id: "file:src/app.ts" }] });
+    expect(messages[1]?.content).toMatchObject({ role: "JarvisContextCheckpoint", invalidatedAt: 99, attachments: [{ id: "file:src/app.ts" }] });
   });
 
   it("invalidates retained checkpoints that cover a regenerate truncation", async () => {
-    const checkpoint = createLoomContextCheckpoint({
+    const checkpoint = createJARVISContextCheckpoint({
       id: "cp-1",
       nodeId: "n1",
       createdAt: 10,
@@ -1249,11 +1249,11 @@ describe("createAgentSession turn runner integration", () => {
 
     await session.regenerate("n1");
 
-    expect(store.getNode("n1")!.messages[1]?.content).toMatchObject({ role: "loomContextCheckpoint", invalidatedAt: 123 });
+    expect(store.getNode("n1")!.messages[1]?.content).toMatchObject({ role: "JarvisContextCheckpoint", invalidatedAt: 123 });
   });
 
   it("applies composer-selected skills to only the current prompt without persisting skill events", async () => {
-    const root = mkdtempSync(join(tmpdir(), "loom-session-prompt-skill-"));
+    const root = mkdtempSync(join(tmpdir(), "Jarvis-session-prompt-skill-"));
     const skillRoot = join(root, "research");
     mkdirSync(skillRoot, { recursive: true });
     writeFileSync(join(skillRoot, "SKILL.md"), "---\nname: research\ndescription: Research helper\n---\n# Research\n", "utf-8");
@@ -1308,7 +1308,7 @@ describe("createAgentSession turn runner integration", () => {
     await expect(session.send({ nodeId: "n1", text: "new question" })).resolves.toEqual({ ok: true });
 
     const roles = store.listMessages("n1").map((message) => (message.content as any).role);
-    expect(roles).toContain("loomContextCheckpoint");
+    expect(roles).toContain("JarvisContextCheckpoint");
     expect(session.list("sess")[0]!.messages.at(-1)).toMatchObject({ role: "checkpoint", text: "## Goal\nthreshold summary" });
   });
 
@@ -1343,8 +1343,8 @@ describe("createAgentSession turn runner integration", () => {
     await expect(session.send({ nodeId: "n1", text: "fresh prompt" })).resolves.toEqual({ ok: true });
 
     expect(summarize).toHaveBeenCalled();
-    expect(store.listMessages("n1").map((message) => (message.content as any).role)).toContain("loomContextCheckpoint");
-    const checkpoint = store.listMessages("n1").find((message) => (message.content as any).role === "loomContextCheckpoint")?.content as any;
+    expect(store.listMessages("n1").map((message) => (message.content as any).role)).toContain("JarvisContextCheckpoint");
+    const checkpoint = store.listMessages("n1").find((message) => (message.content as any).role === "JarvisContextCheckpoint")?.content as any;
     expect(checkpoint.diagnostics).toMatchObject({
       model: { providerId: "local", modelId: "tiny" },
       contextWindowTokens: 5_000,
@@ -1383,7 +1383,7 @@ describe("createAgentSession turn runner integration", () => {
       type: "compaction",
       payload: expect.objectContaining({ state: "failed", reason: "model-unavailable" }),
     }));
-    expect(store.listMessages("n1").map((message) => (message.content as any).role)).not.toContain("loomContextCheckpoint");
+    expect(store.listMessages("n1").map((message) => (message.content as any).role)).not.toContain("JarvisContextCheckpoint");
   });
 
   it("does not append a checkpoint when automatic threshold summarization fails", async () => {
@@ -1408,7 +1408,7 @@ describe("createAgentSession turn runner integration", () => {
     });
 
     await expect(session.send({ nodeId: "n1", text: "new question" })).resolves.toEqual({ ok: true });
-    expect(store.listMessages("n1").map((message) => (message.content as any).role)).not.toContain("loomContextCheckpoint");
+    expect(store.listMessages("n1").map((message) => (message.content as any).role)).not.toContain("JarvisContextCheckpoint");
   });
 
   it("runs preflight compaction before appending a new prompt when existing context is already over threshold", async () => {
@@ -1438,7 +1438,7 @@ describe("createAgentSession turn runner integration", () => {
     expect(store.listMessages("n1").map((message) => (message.content as any).role).slice(0, 4)).toEqual([
       "user",
       "assistant",
-      "loomContextCheckpoint",
+      "JarvisContextCheckpoint",
       "user",
     ]);
   });
@@ -1459,12 +1459,12 @@ describe("createAgentSession turn runner integration", () => {
     });
 
     await expect((session as any).compact("n1")).resolves.toMatchObject({ ok: true, node: { id: "n1" } });
-    expect(store.listMessages("n1").map((message) => (message.content as any).role)).toContain("loomContextCheckpoint");
+    expect(store.listMessages("n1").map((message) => (message.content as any).role)).toContain("JarvisContextCheckpoint");
     expect(session.list("sess")[0]!.messages.at(-1)).toMatchObject({ role: "checkpoint", text: "## Goal\nmanual summary" });
   });
 
   it("attaches paired project file context to the persisted manual checkpoint", async () => {
-    const sourceRoot = mkdtempSync(join(tmpdir(), "loom-attachment-source-root-"));
+    const sourceRoot = mkdtempSync(join(tmpdir(), "Jarvis-attachment-source-root-"));
     const call = {
       role: "assistant", content: "", toolCalls: [{ id: "read-1", name: "read", args: { path: "src/app.ts" } }], timestamp: 0,
     } as any;
@@ -1488,7 +1488,7 @@ describe("createAgentSession turn runner integration", () => {
       const compactResult = await (session as any).compact("n1");
       expect(compactResult).toEqual({ ok: true, node: expect.anything() });
       const checkpoint = store.listMessages("n1").at(-1)?.content as any;
-      expect(checkpoint.role).toBe("loomContextCheckpoint");
+      expect(checkpoint.role).toBe("JarvisContextCheckpoint");
       expect(checkpoint.attachments).toHaveLength(1);
       expect(checkpoint.attachments[0]).toMatchObject({ kind: "file-context" });
       expect(checkpoint.attachments[0].source).toMatchObject({ path: "src/app.ts", version: "v1", toolCallId: "read-1" });
@@ -1521,7 +1521,7 @@ describe("createAgentSession turn runner integration", () => {
   });
 
   it("includes system prompt and skill index in the visible send budget", async () => {
-    const root = mkdtempSync(join(tmpdir(), "loom-session-budget-skills-"));
+    const root = mkdtempSync(join(tmpdir(), "Jarvis-session-budget-skills-"));
     const skillRoot = join(root, "long-skill");
     mkdirSync(skillRoot, { recursive: true });
     writeFileSync(join(skillRoot, "SKILL.md"), "---\nname: long-skill\ndescription: " + "skill context ".repeat(400) + "\n---\n# Long Skill\n", "utf-8");
@@ -1588,7 +1588,7 @@ describe("createAgentSession turn runner integration", () => {
   });
 
   it("returns bounded file mention diagnostics in a preview without authorizing the send", async () => {
-    const root = mkdtempSync(join(tmpdir(), "loom-budget-preview-mention-"));
+    const root = mkdtempSync(join(tmpdir(), "Jarvis-budget-preview-mention-"));
     const store = new MemoryStore([user("short")]);
     store.projects[0]!.sourceRoots = [root];
     const session = createAgentSession({
@@ -1635,7 +1635,7 @@ describe("createAgentSession turn runner integration", () => {
     })).resolves.toMatchObject({ ok: true });
 
     expect(prompt).toHaveBeenCalledWith(expect.objectContaining({
-      content: expect.stringContaining("<loom-selection-context>"),
+      content: expect.stringContaining("<Jarvis-selection-context>"),
     }));
     expect(String((prompt.mock.calls[0]?.[0] as any).content)).toContain("请比较这两点");
     expect(session.open("sess")[0]?.messages[0]).toMatchObject({
@@ -1683,7 +1683,7 @@ describe("createAgentSession turn runner integration", () => {
     });
 
     await expect((session as any).compact("n1")).resolves.toMatchObject({ ok: true, node: { id: "n1" } });
-    expect(store.listMessages("n1").map((message) => (message.content as any).role)).toContain("loomContextCheckpoint");
+    expect(store.listMessages("n1").map((message) => (message.content as any).role)).toContain("JarvisContextCheckpoint");
   });
 
   it("uses a more aggressive default tail budget for manual compaction", async () => {
@@ -1708,7 +1708,7 @@ describe("createAgentSession turn runner integration", () => {
     });
 
     await expect((session as any).compact("n1")).resolves.toMatchObject({ ok: true, node: { id: "n1" } });
-    const checkpoint = store.listMessages("n1").find((message) => (message.content as any).role === "loomContextCheckpoint")?.content as any;
+    const checkpoint = store.listMessages("n1").find((message) => (message.content as any).role === "JarvisContextCheckpoint")?.content as any;
     expect(checkpoint.retainedTail.fromSeq).toBeGreaterThanOrEqual(5);
     expect(checkpoint.diagnostics.after.tokens).toBeLessThan(7_000);
   });
@@ -1734,7 +1734,7 @@ describe("createAgentSession turn runner integration", () => {
     gate.resolve({ summary: "## Goal\nlate manual summary" });
 
     await expect(run).resolves.toEqual({ ok: false, reason: "aborted" });
-    expect(store.listMessages("n1").map((message) => (message.content as any).role)).not.toContain("loomContextCheckpoint");
+    expect(store.listMessages("n1").map((message) => (message.content as any).role)).not.toContain("JarvisContextCheckpoint");
   });
 
   it("reports manual compaction summarization failures instead of not_needed", async () => {
@@ -1759,7 +1759,7 @@ describe("createAgentSession turn runner integration", () => {
       reason: "failed",
       error: "summary model unavailable",
     });
-    expect(store.listMessages("n1").map((message) => (message.content as any).role)).not.toContain("loomContextCheckpoint");
+    expect(store.listMessages("n1").map((message) => (message.content as any).role)).not.toContain("JarvisContextCheckpoint");
   });
 
   it("recovers from context overflow once by compacting and retrying the originating send", async () => {
@@ -1789,7 +1789,7 @@ describe("createAgentSession turn runner integration", () => {
     await expect(session.send({ nodeId: "n1", text: "fresh prompt" })).resolves.toEqual({ ok: true, recovered: "overflow" });
     expect(prompt).toHaveBeenCalledTimes(1);
     expect(cont).toHaveBeenCalledTimes(1);
-    expect(store.listMessages("n1").map((message) => (message.content as any).role)).toContain("loomContextCheckpoint");
+    expect(store.listMessages("n1").map((message) => (message.content as any).role)).toContain("JarvisContextCheckpoint");
   });
 
   it("does not retry indefinitely when overflow recovery also overflows", async () => {
@@ -1819,7 +1819,7 @@ describe("createAgentSession turn runner integration", () => {
   });
 
   it("allows ordinary in-project mutation tools in the automatic edit profile", async () => {
-    const root = mkdtempSync(join(tmpdir(), "loom-session-mutation-"));
+    const root = mkdtempSync(join(tmpdir(), "Jarvis-session-mutation-"));
     const store = new MemoryStore();
     store.projects[0].sourceRoots = [root];
     const eventLog = events();
@@ -1834,7 +1834,7 @@ describe("createAgentSession turn runner integration", () => {
         createEngine(
           createHandle(engineMessages, async (msg) => {
             engineMessages.push(msg);
-            const args = { path: "loomtest.md", content: "hello Neo!" };
+            const args = { path: "Jarvistest.md", content: "hello Neo!" };
             const block = await hooks.dispatcher.toolCall({
               nodeId: "n1",
               turnId: hooks.getCurrentTurnId("n1"),
@@ -1871,7 +1871,7 @@ describe("createAgentSession turn runner integration", () => {
       const run = session.send({ nodeId: "n1", text: "create file" });
       await expect(run).resolves.toEqual({ ok: true });
       expect(eventLog.items.some((item) => item.type === "approval")).toBe(false);
-      expect(readFileSync(join(root, "loomtest.md"), "utf-8")).toBe("hello Neo!");
+      expect(readFileSync(join(root, "Jarvistest.md"), "utf-8")).toBe("hello Neo!");
       expect(store.listMessages("n1").map((m) => (m.content as any).role)).toEqual(["user", "toolResult"]);
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -1879,7 +1879,7 @@ describe("createAgentSession turn runner integration", () => {
   });
 
   it("persists one aggregated artifact list on the final assistant message", async () => {
-    const root = mkdtempSync(join(tmpdir(), "loom-session-artifacts-"));
+    const root = mkdtempSync(join(tmpdir(), "Jarvis-session-artifacts-"));
     const file = join(root, "hello-world.pptx");
     writeFileSync(file, "pptx");
     const store = new MemoryStore();

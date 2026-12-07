@@ -42,7 +42,7 @@ describe("Composer file mentions", () => {
         models: vi.fn(async () => []),
         fileCandidates: vi.fn(async () => ({
           ok: true,
-          candidates: [{ root: "project:0", rootName: "loom", path: "src/index.ts", kind: "file" }],
+          candidates: [{ root: "project:0", rootName: "Jarvis", path: "src/index.ts", kind: "file" }],
         })),
       },
     };
@@ -70,7 +70,7 @@ describe("Composer file mentions", () => {
         models: vi.fn(async () => []),
         fileCandidates: vi.fn(async () => ({
           ok: true,
-          candidates: [{ root: "project:0", rootName: "loom", path: "src/index.ts", kind: "file" }],
+          candidates: [{ root: "project:0", rootName: "Jarvis", path: "src/index.ts", kind: "file" }],
         })),
       },
     };
@@ -96,7 +96,7 @@ describe("Composer file mentions", () => {
         models: vi.fn(async () => []),
         fileCandidates: vi.fn(async () => ({
           ok: true,
-          candidates: [{ root: "project:0", rootName: "loom", path: "src/index.ts", kind: "file" }],
+          candidates: [{ root: "project:0", rootName: "Jarvis", path: "src/index.ts", kind: "file" }],
         })),
       },
     };
@@ -120,7 +120,7 @@ describe("Composer file mentions", () => {
         models: vi.fn(async () => []),
         fileCandidates: vi.fn(async () => ({
           ok: true,
-          candidates: [{ root: "project:0", rootName: "loom", path: "src/index.ts", kind: "file" }],
+          candidates: [{ root: "project:0", rootName: "Jarvis", path: "src/index.ts", kind: "file" }],
         })),
       },
     };
@@ -139,7 +139,7 @@ describe("Composer file mentions", () => {
         models: vi.fn(async () => []),
         fileCandidates: vi.fn(async () => ({
           ok: true,
-          candidates: [{ root: "project:0", rootName: "loom", path: "src/index.ts", kind: "file" }],
+          candidates: [{ root: "project:0", rootName: "Jarvis", path: "src/index.ts", kind: "file" }],
         })),
       },
     };

@@ -20,9 +20,9 @@ interface McpConfigFile { version: 1; servers: Record<string, unknown>; }
 interface McpConsentFile { version: 2; servers: Record<string, number>; }
 
 function isRecord(value: unknown): value is Record<string, unknown> { return Boolean(value) && typeof value === "object" && !Array.isArray(value); }
-function globalMcpPath(homeDir: string): string { return join(homeDir, ".loom", "mcp.json"); }
-function projectMcpPath(projectRoot: string): string { return join(projectRoot, ".loom", "mcp.json"); }
-function consentPath(homeDir: string): string { return join(homeDir, ".loom", "mcp-consent.json"); }
+function globalMcpPath(homeDir: string): string { return join(homeDir, ".Jarvis", "mcp.json"); }
+function projectMcpPath(projectRoot: string): string { return join(projectRoot, ".Jarvis", "mcp.json"); }
+function consentPath(homeDir: string): string { return join(homeDir, ".Jarvis", "mcp-consent.json"); }
 
 function readMcpFile(filePath: string): { configs: McpServerConfig[]; diagnostics: McpConfigIssue[] } {
   if (!existsSync(filePath)) return { configs: [], diagnostics: [] };

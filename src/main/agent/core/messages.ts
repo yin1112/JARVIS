@@ -1,39 +1,39 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { Message } from "@earendil-works/pi-ai";
-import type { LoomSkillEvent } from "../skills/types";
-import type { LoomContextAttachment } from "./attachments";
+import type { JARVISSkillEvent } from "../skills/types";
+import type { JARVISContextAttachment } from "./attachments";
 
 // ---------------------------------------------------------------------------
-// ① 领域核心 · Loom 业务消息（"材料"）。
+// ① 领域核心 · JARVIS 业务消息（"材料"）。
 //
 // pi-ai 的 Message 是 provider 可读的原子；pi-agent-core 的 AgentMessage
-// 把它和应用可扩展消息组成 agent 转写。Loom 自有的、不可直接发送给 provider
+// 把它和应用可扩展消息组成 agent 转写。JARVIS 自有的、不可直接发送给 provider
 // 的消息必须在此声明，并由 convertToLlm 明确转换或过滤。
 // ---------------------------------------------------------------------------
 
-/** 仅供 Loom 界面/持久化使用的消息；不会进入 provider 上下文。 */
-export interface LoomUiMessage {
-  role: "loomUi";
+/** 仅供 JARVIS 界面/持久化使用的消息；不会进入 provider 上下文。 */
+export interface JARVISUiMessage {
+  role: "JarvisUi";
   kind: "chip" | "notice" | "timeline";
   content: string;
   timestamp: number;
 }
 
-export type LoomCompactionReason = "manual" | "threshold" | "overflow";
+export type JARVISCompactionReason = "manual" | "threshold" | "overflow";
 
-export interface LoomSourceRange {
+export interface JARVISSourceRange {
   fromSeq: number;
   toSeq: number;
 }
 
-export interface LoomTokenDiagnostic {
+export interface JARVISTokenDiagnostic {
   tokens: number;
   exact: boolean;
 }
 
-export interface LoomBudgetDiagnostics {
-  before: LoomTokenDiagnostic;
-  after: LoomTokenDiagnostic;
+export interface JARVISBudgetDiagnostics {
+  before: JARVISTokenDiagnostic;
+  after: JARVISTokenDiagnostic;
   model?: { providerId: string; modelId: string };
   contextWindowTokens?: number;
   reserveOutputTokens?: number;
@@ -51,100 +51,100 @@ export interface LoomBudgetDiagnostics {
   };
 }
 
-export interface LoomUsageDiagnostic {
+export interface JARVISUsageDiagnostic {
   inputTokens?: number;
   outputTokens?: number;
   totalTokens?: number;
   exact: boolean;
 }
 
-export interface LoomContextCheckpointMessage {
-  role: "loomContextCheckpoint";
+export interface JARVISContextCheckpointMessage {
+  role: "JarvisContextCheckpoint";
   version: 1;
   id: string;
   nodeId: string;
   createdAt: number;
-  reason: LoomCompactionReason;
+  reason: JARVISCompactionReason;
   summary: string;
-  coverage: LoomSourceRange;
-  retainedTail: LoomSourceRange;
-  diagnostics: LoomBudgetDiagnostics;
-  summaryUsage?: LoomUsageDiagnostic;
-  attachments?: LoomContextAttachment[];
+  coverage: JARVISSourceRange;
+  retainedTail: JARVISSourceRange;
+  diagnostics: JARVISBudgetDiagnostics;
+  summaryUsage?: JARVISUsageDiagnostic;
+  attachments?: JARVISContextAttachment[];
   invalidatedAt?: number;
 }
 
-export interface LoomSplitTurnContextMessage {
-  role: "loomSplitTurnContext";
+export interface JARVISSplitTurnContextMessage {
+  role: "JarvisSplitTurnContext";
   version: 1;
   id: string;
   nodeId: string;
   createdAt: number;
-  sourceTurn: LoomSourceRange;
-  retainedSuffix: LoomSourceRange;
+  sourceTurn: JARVISSourceRange;
+  retainedSuffix: JARVISSourceRange;
   summary: string;
   truncated: boolean;
 }
 
-export interface LoomFrozenBranchSummaryMessage {
-  role: "loomFrozenBranchSummary";
+export interface JARVISFrozenBranchSummaryMessage {
+  role: "JarvisFrozenBranchSummary";
   version: 1;
   id: string;
   childNodeId: string;
   createdAt: number;
-  source: LoomSourceRange & {
+  source: JARVISSourceRange & {
     parentNodeId: string;
     fingerprint: string;
   };
   summary: string;
   retainedContext: Message[];
-  diagnostics: LoomBudgetDiagnostics;
+  diagnostics: JARVISBudgetDiagnostics;
 }
 
-export type LoomDerivedContextMessage =
-  | LoomContextCheckpointMessage
-  | LoomSplitTurnContextMessage
-  | LoomFrozenBranchSummaryMessage;
+export type JARVISDerivedContextMessage =
+  | JARVISContextCheckpointMessage
+  | JARVISSplitTurnContextMessage
+  | JARVISFrozenBranchSummaryMessage;
 
 declare module "@earendil-works/pi-agent-core" {
   interface CustomAgentMessages {
-    loomUi: LoomUiMessage;
-    loomSkillEvent: LoomSkillEvent;
-    loomContextCheckpoint: LoomContextCheckpointMessage;
-    loomSplitTurnContext: LoomSplitTurnContextMessage;
-    loomFrozenBranchSummary: LoomFrozenBranchSummaryMessage;
+    JarvisUi: JARVISUiMessage;
+    JarvisSkillEvent: JARVISSkillEvent;
+    JarvisContextCheckpoint: JARVISContextCheckpointMessage;
+    JarvisSplitTurnContext: JARVISSplitTurnContextMessage;
+    JarvisFrozenBranchSummary: JARVISFrozenBranchSummaryMessage;
   }
 }
 
-/** Loom 的完整 agent 转写：pi 标准消息（"分子"）加业务消息（"材料"）。 */
-export type LoomAgentMessage = AgentMessage;
+/** JARVIS 的完整 agent 转写：pi 标准消息（"分子"）加业务消息（"材料"）。 */
+export type JARVISAgentMessage = AgentMessage;
 
-export function createLoomContextCheckpoint(
-  input: Omit<LoomContextCheckpointMessage, "role" | "version">,
-): LoomContextCheckpointMessage {
-  return { role: "loomContextCheckpoint", version: 1, ...input };
+export function createJARVISContextCheckpoint(
+  input: Omit<JARVISContextCheckpointMessage, "role" | "version">,
+): JARVISContextCheckpointMessage {
+  return { role: "JarvisContextCheckpoint", version: 1, ...input };
 }
 
-export function createLoomSplitTurnContext(
-  input: Omit<LoomSplitTurnContextMessage, "role" | "version">,
-): LoomSplitTurnContextMessage {
-  return { role: "loomSplitTurnContext", version: 1, ...input };
+export function createJARVISSplitTurnContext(
+  input: Omit<JARVISSplitTurnContextMessage, "role" | "version">,
+): JARVISSplitTurnContextMessage {
+  return { role: "JarvisSplitTurnContext", version: 1, ...input };
 }
 
-export function createLoomFrozenBranchSummary(
-  input: Omit<LoomFrozenBranchSummaryMessage, "role" | "version">,
-): LoomFrozenBranchSummaryMessage {
-  return { role: "loomFrozenBranchSummary", version: 1, ...input };
+export function createJARVISFrozenBranchSummary(
+  input: Omit<JARVISFrozenBranchSummaryMessage, "role" | "version">,
+): JARVISFrozenBranchSummaryMessage {
+  return { role: "JarvisFrozenBranchSummary", version: 1, ...input };
 }
 
-export function serializeLoomDerivedMessage(msg: AgentMessage): AgentMessage {
+export function serializeJARVISDerivedMessage(msg: AgentMessage): AgentMessage {
   return JSON.parse(JSON.stringify(msg)) as AgentMessage;
 }
 
-export function isLoomContextCheckpoint(msg: AgentMessage | unknown): msg is LoomContextCheckpointMessage {
+export function isJARVISContextCheckpoint(msg: AgentMessage | unknown): msg is JARVISContextCheckpointMessage {
   const value = asRecord(msg);
   return (
-    value?.role === "loomContextCheckpoint" &&
+    value?.role === "JarvisContextCheckpoint" &&
     value.version === 1 &&
     isNonEmptyString(value.id) &&
     isNonEmptyString(value.nodeId) &&
@@ -160,10 +160,10 @@ export function isLoomContextCheckpoint(msg: AgentMessage | unknown): msg is Loo
   );
 }
 
-export function isLoomSplitTurnContext(msg: AgentMessage | unknown): msg is LoomSplitTurnContextMessage {
+export function isJARVISSplitTurnContext(msg: AgentMessage | unknown): msg is JARVISSplitTurnContextMessage {
   const value = asRecord(msg);
   return (
-    value?.role === "loomSplitTurnContext" &&
+    value?.role === "JarvisSplitTurnContext" &&
     value.version === 1 &&
     isNonEmptyString(value.id) &&
     isNonEmptyString(value.nodeId) &&
@@ -175,12 +175,12 @@ export function isLoomSplitTurnContext(msg: AgentMessage | unknown): msg is Loom
   );
 }
 
-export function isLoomFrozenBranchSummary(msg: AgentMessage | unknown): msg is LoomFrozenBranchSummaryMessage {
+export function isJARVISFrozenBranchSummary(msg: AgentMessage | unknown): msg is JARVISFrozenBranchSummaryMessage {
   const value = asRecord(msg);
   const source = asRecord(value?.source);
   const hasFrozenSourceFields = isNonEmptyString(source?.parentNodeId) && isNonEmptyString(source?.fingerprint);
   return (
-    value?.role === "loomFrozenBranchSummary" &&
+    value?.role === "JarvisFrozenBranchSummary" &&
     value.version === 1 &&
     isNonEmptyString(value.id) &&
     isNonEmptyString(value.childNodeId) &&
@@ -193,8 +193,8 @@ export function isLoomFrozenBranchSummary(msg: AgentMessage | unknown): msg is L
   );
 }
 
-export function isLoomDerivedContextMessage(msg: AgentMessage | unknown): msg is LoomDerivedContextMessage {
-  return isLoomContextCheckpoint(msg) || isLoomSplitTurnContext(msg) || isLoomFrozenBranchSummary(msg);
+export function isJARVISDerivedContextMessage(msg: AgentMessage | unknown): msg is JARVISDerivedContextMessage {
+  return isJARVISContextCheckpoint(msg) || isJARVISSplitTurnContext(msg) || isJARVISFrozenBranchSummary(msg);
 }
 
 function asRecord(value: unknown): Record<string, any> | undefined {
@@ -209,21 +209,21 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
-function isReason(value: unknown): value is LoomCompactionReason {
+function isReason(value: unknown): value is JARVISCompactionReason {
   return value === "manual" || value === "threshold" || value === "overflow";
 }
 
-function isRange(value: unknown): value is LoomSourceRange {
+function isRange(value: unknown): value is JARVISSourceRange {
   const range = asRecord(value);
   return Boolean(range && isFiniteNumber(range.fromSeq) && isFiniteNumber(range.toSeq) && range.fromSeq <= range.toSeq);
 }
 
-function isTokenDiagnostic(value: unknown): value is LoomTokenDiagnostic {
+function isTokenDiagnostic(value: unknown): value is JARVISTokenDiagnostic {
   const diagnostic = asRecord(value);
   return Boolean(diagnostic && isFiniteNumber(diagnostic.tokens) && diagnostic.tokens >= 0 && typeof diagnostic.exact === "boolean");
 }
 
-function isBudgetDiagnostics(value: unknown): value is LoomBudgetDiagnostics {
+function isBudgetDiagnostics(value: unknown): value is JARVISBudgetDiagnostics {
   const diagnostics = asRecord(value);
   const attachments = asRecord(diagnostics?.attachments);
   return Boolean(
@@ -237,7 +237,7 @@ function isBudgetDiagnostics(value: unknown): value is LoomBudgetDiagnostics {
   );
 }
 
-function isAttachment(value: unknown): value is LoomContextAttachment {
+function isAttachment(value: unknown): value is JARVISContextAttachment {
   const attachment = asRecord(value);
   const source = asRecord(attachment?.source);
   const tokens = asRecord(attachment?.tokens);
@@ -248,7 +248,7 @@ function isAttachment(value: unknown): value is LoomContextAttachment {
   );
 }
 
-function isUsageDiagnostic(value: unknown): value is LoomUsageDiagnostic {
+function isUsageDiagnostic(value: unknown): value is JARVISUsageDiagnostic {
   const usage = asRecord(value);
   if (!usage || typeof usage.exact !== "boolean") return false;
   return ["inputTokens", "outputTokens", "totalTokens"].every((key) => usage[key] === undefined || isFiniteNumber(usage[key]));

@@ -1,4 +1,4 @@
-import { LoomSearchableSelect } from "../ui/controls";
+import { JARVISSearchableSelect } from "../ui/controls";
 import { useI18n } from "../i18n/I18nProvider";
 import type { RendererProvider } from "./modelCatalogState";
 
@@ -23,7 +23,7 @@ export function ModelProviderPicker({
 }) {
   const { t } = useI18n();
   return (
-    <LoomSearchableSelect
+    <JARVISSearchableSelect
       value={value}
       onValueChange={onChange}
       options={providers.map((provider) => ({

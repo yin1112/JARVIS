@@ -56,16 +56,16 @@ describe("MCP IPC safe projection", () => {
 
   it("returns bounded scope metadata without project roots", () => {
     const manager = { status: () => ({ serverId: "remote-notes", state: "stopped", transport: "streamable-http", catalogRevision: 0, toolCount: 0, configuredSecretRefs: [], diagnostics: [], updatedAt: 1 }) } as unknown as McpConnectionManager;
-    const result = safeProjection({ config: config(), scope: "project", projectId: "project-a", projectName: "Alpha", projectRoot: "/private/alpha", sourcePath: "/private/alpha/.loom/mcp.json", serverKey: "project:hash:remote-notes" }, manager);
+    const result = safeProjection({ config: config(), scope: "project", projectId: "project-a", projectName: "Alpha", projectRoot: "/private/alpha", sourcePath: "/private/alpha/.Jarvis/mcp.json", serverKey: "project:hash:remote-notes" }, manager);
 
     expect(result).toMatchObject({ scope: "project", projectId: "project-a", projectName: "Alpha" });
     expect(result).not.toHaveProperty("projectRoot");
     expect(result).not.toHaveProperty("serverKey");
-    expect(result.sourcePath).toBe("/private/alpha/.loom/mcp.json");
+    expect(result.sourcePath).toBe("/private/alpha/.Jarvis/mcp.json");
   });
 
   it("rejects unregistered project contexts and disambiguates same-id project servers", async () => {
-    const root = mkdtempSync(join(tmpdir(), "loom-mcp-ipc-"));
+    const root = mkdtempSync(join(tmpdir(), "Jarvis-mcp-ipc-"));
     const projectRoot = join(root, "alpha");
     saveMcpServerConfig({ homeDir: join(root, "home"), config: config() });
     saveMcpServerConfig({ homeDir: join(root, "home"), scope: "project", projectRoot, config: { ...config(), name: "Project notes" } });
@@ -89,7 +89,7 @@ describe("MCP IPC safe projection", () => {
     const save = electronHandlers.get("mcp:save")!;
     const rejected = await save(event, { scope: "project", projectId: "project-b", config: config() });
     expect(rejected).toMatchObject({ ok: false });
-    expect(readFileSync(join(projectRoot, ".loom", "mcp.json"), "utf8")).toContain("Project notes");
+    expect(readFileSync(join(projectRoot, ".Jarvis", "mcp.json"), "utf8")).toContain("Project notes");
     unregister();
     ipcMain.removeHandler("mcp:list");
   });

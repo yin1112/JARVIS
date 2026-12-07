@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
-import type { LoomUiMessage } from "./messages";
-import { createLoomContextCheckpoint } from "./messages";
+import type { JARVISUiMessage } from "./messages";
+import { createJARVISContextCheckpoint } from "./messages";
 import { buildContextPlan, buildContextPlanThroughSeq, isLlmMessage, roleOf, textOf } from "./context";
 
 const user = (text: string): AgentMessage => ({ role: "user", content: text, timestamp: 0 }) as AgentMessage;
 const asst = (text: string): AgentMessage =>
   ({ role: "assistant", content: [{ type: "text", text }], timestamp: 0 }) as AgentMessage;
-const uiOnly = (): LoomUiMessage => ({ role: "loomUi", kind: "chip", content: "chip", timestamp: 0 });
+const uiOnly = (): JARVISUiMessage => ({ role: "JarvisUi", kind: "chip", content: "chip", timestamp: 0 });
 
 describe("roleOf / textOf / isLlmMessage", () => {
   it("reads role, defaulting non-string to custom", () => {
@@ -123,7 +123,7 @@ describe("buildContextPlan", () => {
   });
 
   it("projects the newest valid checkpoint and only uncovered source tail without mutating transcript", () => {
-    const older = createLoomContextCheckpoint({
+    const older = createJARVISContextCheckpoint({
       id: "cp-old",
       nodeId: "n1",
       createdAt: 1,
@@ -133,7 +133,7 @@ describe("buildContextPlan", () => {
       retainedTail: { fromSeq: 2, toSeq: 3 },
       diagnostics: { before: { tokens: 100, exact: true }, after: { tokens: 50, exact: true } },
     }) as any;
-    const newer = createLoomContextCheckpoint({
+    const newer = createJARVISContextCheckpoint({
       id: "cp-new",
       nodeId: "n1",
       createdAt: 2,
@@ -156,7 +156,7 @@ describe("buildContextPlan", () => {
   });
 
   it("projects checkpoint summary before attachments and uncovered source messages", () => {
-    const checkpoint = createLoomContextCheckpoint({
+    const checkpoint = createJARVISContextCheckpoint({
       id: "cp-1", nodeId: "n1", createdAt: 1, reason: "threshold", summary: "old summary",
       coverage: { fromSeq: 0, toSeq: 0 }, retainedTail: { fromSeq: 1, toSeq: 2 },
       diagnostics: { before: { tokens: 10, exact: false }, after: { tokens: 5, exact: false } },
@@ -183,7 +183,7 @@ describe("buildContextPlan", () => {
   });
 
   it("accepts legacy checkpoints without attachments and ignores unknown attachment kinds", () => {
-    const checkpoint = createLoomContextCheckpoint({
+    const checkpoint = createJARVISContextCheckpoint({
       id: "cp-legacy", nodeId: "n1", createdAt: 1, reason: "manual", summary: "legacy",
       coverage: { fromSeq: 0, toSeq: 0 }, retainedTail: { fromSeq: 1, toSeq: 1 },
       diagnostics: { before: { tokens: 2, exact: false }, after: { tokens: 1, exact: false } },
@@ -197,7 +197,7 @@ describe("buildContextPlan", () => {
   });
 
   it("does not restore an oversized persisted attachment", () => {
-    const checkpoint = createLoomContextCheckpoint({
+    const checkpoint = createJARVISContextCheckpoint({
       id: "cp-large", nodeId: "n1", createdAt: 1, reason: "manual", summary: "summary",
       coverage: { fromSeq: 0, toSeq: 0 }, retainedTail: { fromSeq: 1, toSeq: 1 },
       diagnostics: { before: { tokens: 2, exact: false }, after: { tokens: 1, exact: false } },

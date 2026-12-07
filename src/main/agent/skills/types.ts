@@ -52,9 +52,9 @@ export interface SkillSnapshot {
 
 export type SkillEventAction = "skill-enabled" | "skill-disabled";
 
-export interface LoomSkillEvent {
-  role: "loomSkillEvent";
-  customType: "loom.skill-event";
+export interface JARVISSkillEvent {
+  role: "JarvisSkillEvent";
+  customType: "Jarvis.skill-event";
   eventId: string;
   action: SkillEventAction;
   skill: SkillSnapshot;

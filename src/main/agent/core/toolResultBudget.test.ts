@@ -163,11 +163,11 @@ describe("applyToolResultBudget", () => {
 
 describe("tool result sidecar paths", () => {
   it("derives sidecar directories from userData and session id", () => {
-    expect(toolResultSidecarDir("/Users/neo/Library/Application Support/Loom", "abc")).toBe(
-      "/Users/neo/Library/Application Support/Loom/sessions/abc/tool-results",
+    expect(toolResultSidecarDir("/Users/neo/Library/Application Support/JARVIS", "abc")).toBe(
+      "/Users/neo/Library/Application Support/JARVIS/sessions/abc/tool-results",
     );
-    expect(toolResultSidecarPath("/Users/neo/Library/Application Support/Loom", "abc", "tc-1")).toBe(
-      "/Users/neo/Library/Application Support/Loom/sessions/abc/tool-results/tc-1.txt",
+    expect(toolResultSidecarPath("/Users/neo/Library/Application Support/JARVIS", "abc", "tc-1")).toBe(
+      "/Users/neo/Library/Application Support/JARVIS/sessions/abc/tool-results/tc-1.txt",
     );
   });
 
@@ -177,11 +177,11 @@ describe("tool result sidecar paths", () => {
       content: [{ type: "text", text: "first" }, { type: "text", text: "second" }],
     };
 
-    expect(toolResultSidecarPathForMessage("/tmp/Loom", "sess", message)).toBe("/tmp/Loom/sessions/sess/tool-results/tc-json.json");
+    expect(toolResultSidecarPathForMessage("/tmp/JARVIS", "sess", message)).toBe("/tmp/JARVIS/sessions/sess/tool-results/tc-json.json");
   });
 
   it("persists sidecar files with create-only semantics", () => {
-    const dir = mkdtempSync(join(tmpdir(), "loom-tool-results-"));
+    const dir = mkdtempSync(join(tmpdir(), "Jarvis-tool-results-"));
     try {
       const path = join(dir, "sessions", "sess", "tool-results", "tc.txt");
       persistToolResultSidecars([{ toolCallId: "tc", toolName: "search", path, content: "first" }]);

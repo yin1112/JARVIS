@@ -20,7 +20,7 @@ function settings(globalSources: string[] = []): Settings {
 
 describe("skill catalog", () => {
   it("discovers valid global skills and reports frontmatter errors", () => {
-    const root = mkdtempSync(join(tmpdir(), "loom-skills-"));
+    const root = mkdtempSync(join(tmpdir(), "Jarvis-skills-"));
     try {
       skill(root, "research", "---\nname: research\ndescription: Research helper\n---\n# Body\n");
       skill(root, "broken", "---\nname: broken\n---\n# Body\n");
@@ -37,11 +37,11 @@ describe("skill catalog", () => {
   });
 
   it("lets trusted project skills override global skills", () => {
-    const root = mkdtempSync(join(tmpdir(), "loom-skills-"));
+    const root = mkdtempSync(join(tmpdir(), "Jarvis-skills-"));
     const projectRoot = join(root, "project");
     try {
       skill(root, "global/research", "---\nname: research\ndescription: Global\n---\n");
-      skill(projectRoot, ".loom/skills/research", "---\nname: research\ndescription: Project\n---\n");
+      skill(projectRoot, ".Jarvis/skills/research", "---\nname: research\ndescription: Project\n---\n");
       const projects: Project[] = [{ id: "p1", name: "P", createdAt: 1, updatedAt: 1, pinned: false, order: 0, sourceRoots: [projectRoot] }];
 
       const catalog = buildSkillCatalog({ settings: settings([join(root, "global")]), projects, projectId: "p1", homeDir: join(root, "home") });
@@ -121,7 +121,7 @@ describe("skill events and context", () => {
 
 describe("skill_read", () => {
   it("reads references inside the skill root and rejects traversal", async () => {
-    const root = mkdtempSync(join(tmpdir(), "loom-skill-read-"));
+    const root = mkdtempSync(join(tmpdir(), "Jarvis-skill-read-"));
     try {
       const skillRoot = skill(root, "research", "---\nname: research\ndescription: Research\n---\n");
       mkdirSync(join(skillRoot, "references"), { recursive: true });
@@ -139,7 +139,7 @@ describe("skill_read", () => {
   });
 
   it("keeps skill ids out of the read tool schema because the static prompt is the discovery index", () => {
-    const root = mkdtempSync(join(tmpdir(), "loom-skill-read-schema-"));
+    const root = mkdtempSync(join(tmpdir(), "Jarvis-skill-read-schema-"));
     try {
       skill(root, "mao", "---\nname: mao-zedong-perspective\ndescription: 毛泽东思维框架\n---\n# Body\n");
       const catalog = buildSkillCatalog({ settings: settings([root]), homeDir: join(root, "home") });

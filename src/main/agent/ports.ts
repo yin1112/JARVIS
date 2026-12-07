@@ -332,7 +332,7 @@ export interface AgentHook {
   onContextTransform?(messages: AgentMessage[]): AgentMessage[] | Promise<AgentMessage[]>;
   /** 观测 pi 事件（只读广播，用于工具时间线等 UI）。 */
   onEvent?(nodeId: string, event: AgentEvent): void;
-  /** 观测 Loom 归一化 telemetry；与 raw Pi event 分离。 */
+  /** 观测 JARVIS 归一化 telemetry；与 raw Pi event 分离。 */
   onTelemetry?(event: AgentTelemetryEvent): void;
 }
 

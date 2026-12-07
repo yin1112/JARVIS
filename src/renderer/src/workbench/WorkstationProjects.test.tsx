@@ -9,7 +9,7 @@ const cwd = "/tmp/workstation-project";
 
 function stoppedSession(): ExternalAgentSessionDto {
   return {
-    id: "loom-session",
+    id: "Jarvis-session",
     tool: "claude",
     nativeSessionId: "native-session",
     cwd,
@@ -34,7 +34,7 @@ describe("WorkstationProjects history", () => {
     const ctx = {
       externalAgentProjects: [{ cwd, name: "Project One", createdAt: 1, lastSeenAt: 2 }],
       externalAgentSessions: [stoppedSession()],
-      activeExternalAgentId: "loom-session",
+      activeExternalAgentId: "Jarvis-session",
       loadExternalHistory,
     } as unknown as SurfaceCtx;
     render(<WorkstationProjects ctx={ctx} onOpen={vi.fn()} />);
@@ -60,8 +60,8 @@ describe("WorkstationProjects history", () => {
   });
 
   it("reloads a stopped session that has no loaded events", async () => {
-    localStorage.setItem("loom:sidebar:expanded-workstation-projects", JSON.stringify([cwd]));
-    const openExternalHistory = vi.fn(async () => ({ ok: true, sessionId: "loom-session" }));
+    localStorage.setItem("Jarvis:sidebar:expanded-workstation-projects", JSON.stringify([cwd]));
+    const openExternalHistory = vi.fn(async () => ({ ok: true, sessionId: "Jarvis-session" }));
     const setActiveExternalAgentId = vi.fn();
     const onOpen = vi.fn();
     const ctx = {
@@ -82,7 +82,7 @@ describe("WorkstationProjects history", () => {
       cwd,
       title: "History session",
     }));
-    expect(setActiveExternalAgentId).toHaveBeenCalledWith("loom-session");
+    expect(setActiveExternalAgentId).toHaveBeenCalledWith("Jarvis-session");
     expect(onOpen).toHaveBeenCalled();
   });
 });

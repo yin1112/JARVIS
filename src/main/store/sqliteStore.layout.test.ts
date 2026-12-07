@@ -4,7 +4,7 @@ import { join } from "path";
 import Database from "better-sqlite3";
 import { afterEach, describe, expect, it } from "vitest";
 import { SqliteStore } from "./sqliteStore";
-import { createLoomContextCheckpoint, createLoomFrozenBranchSummary } from "../agent/core/messages";
+import { createJARVISContextCheckpoint, createJARVISFrozenBranchSummary } from "../agent/core/messages";
 
 const dirs: string[] = [];
 
@@ -14,9 +14,9 @@ afterEach(() => {
 
 describe("SqliteStore node layouts", () => {
   it("persists delegated research provenance and audit metadata across reopen", () => {
-    const dir = mkdtempSync(join(tmpdir(), "loom-delegation-meta-"));
+    const dir = mkdtempSync(join(tmpdir(), "Jarvis-delegation-meta-"));
     dirs.push(dir);
-    const file = join(dir, "loom.db");
+    const file = join(dir, "Jarvis.db");
     const store = new SqliteStore(file);
     const project = store.createProject({ name: "Project", sourceRoots: [dir] });
     const session = store.ensureDefaultSession(project.id);
@@ -45,9 +45,9 @@ describe("SqliteStore node layouts", () => {
   });
 
   it("persists chat branch origins and node branch points across reopen", () => {
-    const dir = mkdtempSync(join(tmpdir(), "loom-message-branch-origin-"));
+    const dir = mkdtempSync(join(tmpdir(), "Jarvis-message-branch-origin-"));
     dirs.push(dir);
-    const file = join(dir, "loom.db");
+    const file = join(dir, "Jarvis.db");
     const firstStore = new SqliteStore(file);
     const project = firstStore.createProject("Project");
     const sourceSession = firstStore.ensureDefaultSession(project.id);
@@ -76,9 +76,9 @@ describe("SqliteStore node layouts", () => {
   });
 
   it("persists a session's last open node and preferred view mode", () => {
-    const dir = mkdtempSync(join(tmpdir(), "loom-session-ui-"));
+    const dir = mkdtempSync(join(tmpdir(), "Jarvis-session-ui-"));
     dirs.push(dir);
-    const store = new SqliteStore(join(dir, "loom.db"));
+    const store = new SqliteStore(join(dir, "Jarvis.db"));
     const project = store.createProject("Project");
     const session = store.ensureDefaultSession(project.id);
     const node = store.createNode({ sessionId: session.id, title: "Root" });
@@ -89,9 +89,9 @@ describe("SqliteStore node layouts", () => {
   });
 
   it("persists a project's most recently opened session", () => {
-    const dir = mkdtempSync(join(tmpdir(), "loom-project-ui-"));
+    const dir = mkdtempSync(join(tmpdir(), "Jarvis-project-ui-"));
     dirs.push(dir);
-    const store = new SqliteStore(join(dir, "loom.db"));
+    const store = new SqliteStore(join(dir, "Jarvis.db"));
     const project = store.createProject("Project");
     const session = store.ensureDefaultSession(project.id);
 
@@ -101,9 +101,9 @@ describe("SqliteStore node layouts", () => {
   });
 
   it("persists default and manual title state for sessions and nodes", () => {
-    const dir = mkdtempSync(join(tmpdir(), "loom-title-state-"));
+    const dir = mkdtempSync(join(tmpdir(), "Jarvis-title-state-"));
     dirs.push(dir);
-    const store = new SqliteStore(join(dir, "loom.db"));
+    const store = new SqliteStore(join(dir, "Jarvis.db"));
     const project = store.createProject("Project");
     const session = store.ensureDefaultSession(project.id);
     expect(session.title).toBe("新会话");
@@ -119,9 +119,9 @@ describe("SqliteStore node layouts", () => {
   });
 
   it("keeps node graphs isolated by session inside one project", () => {
-    const dir = mkdtempSync(join(tmpdir(), "loom-session-scope-"));
+    const dir = mkdtempSync(join(tmpdir(), "Jarvis-session-scope-"));
     dirs.push(dir);
-    const store = new SqliteStore(join(dir, "loom.db"));
+    const store = new SqliteStore(join(dir, "Jarvis.db"));
     const project = store.createProject("Project");
     const firstSession = store.ensureDefaultSession(project.id);
     const secondSession = store.createSession(project.id, "Second");
@@ -137,9 +137,9 @@ describe("SqliteStore node layouts", () => {
   });
 
   it("creates Projects with canonical sourceRoots", () => {
-    const dir = mkdtempSync(join(tmpdir(), "loom-project-sourceroots-"));
+    const dir = mkdtempSync(join(tmpdir(), "Jarvis-project-sourceroots-"));
     dirs.push(dir);
-    const store = new SqliteStore(join(dir, "loom.db"));
+    const store = new SqliteStore(join(dir, "Jarvis.db"));
 
     const project = store.createProject({
       name: "Project",
@@ -154,9 +154,9 @@ describe("SqliteStore node layouts", () => {
   });
 
   it("reopens canonical Projects, Sessions, Nodes, messages, and layouts without resetting them", () => {
-    const dir = mkdtempSync(join(tmpdir(), "loom-canonical-reopen-"));
+    const dir = mkdtempSync(join(tmpdir(), "Jarvis-canonical-reopen-"));
     dirs.push(dir);
-    const file = join(dir, "loom.db");
+    const file = join(dir, "Jarvis.db");
     const firstStore = new SqliteStore(file);
     const project = firstStore.createProject({ name: "Project", sourceRoots: ["/repo/app"] });
     const session = firstStore.ensureDefaultSession(project.id);
@@ -179,14 +179,14 @@ describe("SqliteStore node layouts", () => {
   });
 
   it("reopens derived context checkpoint messages without requiring a schema migration", () => {
-    const dir = mkdtempSync(join(tmpdir(), "loom-checkpoint-reopen-"));
+    const dir = mkdtempSync(join(tmpdir(), "Jarvis-checkpoint-reopen-"));
     dirs.push(dir);
-    const file = join(dir, "loom.db");
+    const file = join(dir, "Jarvis.db");
     const firstStore = new SqliteStore(file);
     const project = firstStore.createProject("Project");
     const session = firstStore.ensureDefaultSession(project.id);
     const node = firstStore.createNode({ sessionId: session.id, title: "Root" });
-    const checkpoint = createLoomContextCheckpoint({
+    const checkpoint = createJARVISContextCheckpoint({
       id: "cp-1",
       nodeId: node.id,
       createdAt: 10,
@@ -196,22 +196,22 @@ describe("SqliteStore node layouts", () => {
       retainedTail: { fromSeq: 2, toSeq: 2 },
       diagnostics: { before: { tokens: 100, exact: true }, after: { tokens: 40, exact: false } },
     }) as any;
-    firstStore.appendMessages(node.id, [{ id: "cp-1", seq: 0, role: "loomContextCheckpoint", content: checkpoint }]);
+    firstStore.appendMessages(node.id, [{ id: "cp-1", seq: 0, role: "JarvisContextCheckpoint", content: checkpoint }]);
     (firstStore as any).db.close();
 
     const reopened = new SqliteStore(file);
 
     expect(reopened.getNode(node.id)?.messages[0]?.content).toMatchObject({
-      role: "loomContextCheckpoint",
+      role: "JarvisContextCheckpoint",
       version: 1,
       summary: "Checkpoint summary.",
     });
   });
 
   it("reopens a child-owned frozen context from node metadata", () => {
-    const dir = mkdtempSync(join(tmpdir(), "loom-frozen-branch-reopen-"));
+    const dir = mkdtempSync(join(tmpdir(), "Jarvis-frozen-branch-reopen-"));
     dirs.push(dir);
-    const file = join(dir, "loom.db");
+    const file = join(dir, "Jarvis.db");
     const firstStore = new SqliteStore(file);
     const project = firstStore.createProject("Project");
     const session = firstStore.ensureDefaultSession(project.id);
@@ -229,9 +229,9 @@ describe("SqliteStore node layouts", () => {
   });
 
   it("cascades nodes and messages when deleting a session", () => {
-    const dir = mkdtempSync(join(tmpdir(), "loom-session-cascade-"));
+    const dir = mkdtempSync(join(tmpdir(), "Jarvis-session-cascade-"));
     dirs.push(dir);
-    const store = new SqliteStore(join(dir, "loom.db"));
+    const store = new SqliteStore(join(dir, "Jarvis.db"));
     const project = store.createProject("Project");
     const firstSession = store.ensureDefaultSession(project.id);
     const secondSession = store.createSession(project.id, "Second");
@@ -247,9 +247,9 @@ describe("SqliteStore node layouts", () => {
   });
 
   it("returns a layout only when all four persisted values are valid", () => {
-    const dir = mkdtempSync(join(tmpdir(), "loom-layout-"));
+    const dir = mkdtempSync(join(tmpdir(), "Jarvis-layout-"));
     dirs.push(dir);
-    const file = join(dir, "loom.db");
+    const file = join(dir, "Jarvis.db");
     const store = new SqliteStore(file);
     const project = store.createProject("Layout test");
     const session = store.ensureDefaultSession(project.id);
@@ -272,9 +272,9 @@ describe("SqliteStore node layouts", () => {
   });
 
   it("persists one node layout and reports whether the node exists", () => {
-    const dir = mkdtempSync(join(tmpdir(), "loom-layout-write-"));
+    const dir = mkdtempSync(join(tmpdir(), "Jarvis-layout-write-"));
     dirs.push(dir);
-    const store = new SqliteStore(join(dir, "loom.db"));
+    const store = new SqliteStore(join(dir, "Jarvis.db"));
     const project = store.createProject("Layout write");
     const session = store.ensureDefaultSession(project.id);
     const node = store.createNode({ sessionId: session.id, title: "Root" });
@@ -288,9 +288,9 @@ describe("SqliteStore node layouts", () => {
   });
 
   it("updates existing layouts in one batch and omits deleted node ids", () => {
-    const dir = mkdtempSync(join(tmpdir(), "loom-layout-batch-"));
+    const dir = mkdtempSync(join(tmpdir(), "Jarvis-layout-batch-"));
     dirs.push(dir);
-    const store = new SqliteStore(join(dir, "loom.db"));
+    const store = new SqliteStore(join(dir, "Jarvis.db"));
     const project = store.createProject("Layout batch");
     const session = store.ensureDefaultSession(project.id);
     const first = store.createNode({ sessionId: session.id, title: "First" });

@@ -1,8 +1,5 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect x="72" y="72" width="880" height="880" rx="224" fill="#086BCC"/>
-  <!-- An abstract loom: independent threads become one thought, then branch again. -->
-  <path d="M258 326H350C438 326 468 382 512 462C556 382 586 326 674 326H766" stroke="white" stroke-width="64" stroke-linecap="round"/>
-  <path d="M258 512H766" stroke="white" stroke-width="64" stroke-linecap="round"/>
-  <path d="M258 698H350C438 698 468 642 512 562C556 642 586 698 674 698H766" stroke="white" stroke-width="64" stroke-linecap="round"/>
-  <rect x="480" y="480" width="64" height="64" rx="20" fill="#086BCC" stroke="white" stroke-width="24"/>
+  <rect x="72" y="72" width="880" height="880" rx="224" fill="#0B1118"/>
+  <!-- A geometric, monoline J: minimal at small sizes, precise at full scale. -->
+  <path d="M330 300H650V616C650 725 580 786 476 786C385 786 326 741 304 674" stroke="#3298F5" stroke-width="104" stroke-linecap="square" stroke-linejoin="round"/>
 </svg>

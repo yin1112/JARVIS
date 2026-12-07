@@ -10,13 +10,13 @@ function BigEndian32([System.IO.BinaryWriter]$w,[UInt32]$value) { $b=[BitConvert
 
 $bmp = New-Object System.Drawing.Bitmap(1024,1024,[System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
 $g = [System.Drawing.Graphics]::FromImage($bmp); $g.SmoothingMode='AntiAlias'; $g.Clear([System.Drawing.Color]::Transparent)
-$blue=[System.Drawing.Color]::FromArgb(8,107,204); $white=[System.Drawing.Color]::White
-$tile=RoundedRect 72 72 880 880 224; $g.FillPath((New-Object System.Drawing.SolidBrush($blue)),$tile)
-$pen=New-Object System.Drawing.Pen($white,64); $pen.StartCap='Round'; $pen.EndCap='Round'; $pen.LineJoin='Round'
-$top=New-Object System.Drawing.Drawing2D.GraphicsPath; $top.AddLine(258,326,350,326); $top.AddBezier(350,326,438,326,468,382,512,462); $top.AddBezier(512,462,556,382,586,326,674,326); $top.AddLine(674,326,766,326); $g.DrawPath($pen,$top)
-$g.DrawLine($pen,258,512,766,512)
-$bottom=New-Object System.Drawing.Drawing2D.GraphicsPath; $bottom.AddLine(258,698,350,698); $bottom.AddBezier(350,698,438,698,468,642,512,562); $bottom.AddBezier(512,562,556,642,586,698,674,698); $bottom.AddLine(674,698,766,698); $g.DrawPath($pen,$bottom)
-$hub=RoundedRect 480 480 64 64 20; $g.FillPath((New-Object System.Drawing.SolidBrush($blue)),$hub); $hubPen=New-Object System.Drawing.Pen($white,24); $g.DrawPath($hubPen,$hub)
+$ink=[System.Drawing.Color]::FromArgb(11,17,24); $blue=[System.Drawing.Color]::FromArgb(50,152,245)
+$tile=RoundedRect 72 72 880 880 224; $g.FillPath((New-Object System.Drawing.SolidBrush($ink)),$tile)
+$pen=New-Object System.Drawing.Pen($blue,104); $pen.StartCap='Square'; $pen.EndCap='Square'; $pen.LineJoin='Round'
+$j=New-Object System.Drawing.Drawing2D.GraphicsPath
+$j.AddLine(330,300,650,300); $j.AddLine(650,300,650,616)
+$j.AddBezier(650,616,650,725,580,786,476,786); $j.AddBezier(476,786,385,786,326,741,304,674)
+$g.DrawPath($pen,$j)
 $bmp.Save($png,[System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose(); $bmp.Dispose()
 
 $data=[IO.File]::ReadAllBytes($png); $s=[IO.File]::Create($ico); $w=New-Object IO.BinaryWriter($s)

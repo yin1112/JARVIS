@@ -300,11 +300,11 @@ describe("Canvas titlebar integration", () => {
       </TitlebarProvider>,
     );
 
-    await waitFor(() => expect(flow.setViewport).toHaveBeenCalled());
+    await waitFor(() => expect(flow.setCenter).toHaveBeenCalled());
     expect(onNodeChange).not.toHaveBeenCalledWith(null);
   });
 
-  it("moves a node selected inside the canvas to the upper-left reading position", async () => {
+  it("centers a node selected inside the canvas", async () => {
     Object.defineProperty(window, "api", {
       configurable: true,
       value: {
@@ -348,12 +348,10 @@ describe("Canvas titlebar integration", () => {
 
     onNodeClick(null, child!);
 
-    await waitFor(() => expect(flow.setViewport).toHaveBeenCalledWith(
-      expect.objectContaining({ zoom: 1 }),
-      expect.objectContaining({ duration: 260 }),
+    await waitFor(() => expect(flow.setCenter).toHaveBeenCalledWith(
+      child!.position.x + 180,
+      child!.position.y + 220,
+      expect.objectContaining({ zoom: 1, duration: 260 }),
     ));
-    const [viewport] = flow.setViewport.mock.calls.at(-1)!;
-    expect(viewport.x).toBe(64 - child!.position.x);
-    expect(viewport.y).toBe(64 - child!.position.y);
   });
 });

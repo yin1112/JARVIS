@@ -119,6 +119,13 @@ export function registerCanvas(opts: { getWin: () => BrowserWindow | null; store
     command: createCommandPort({ network: opts.network }),
     userDataDir: opts.userDataDir,
     homeDir: opts.homeDir,
+    getDefaultThinkingLevel: (nodeId) => {
+      const node = store.getNode(nodeId);
+      const projectRoot = node
+        ? store.listProjects().find((project) => project.id === node.projectId)?.sourceRoots[0]
+        : undefined;
+      return loadScopedModelSettings({ homeDir: opts.homeDir, projectRoot }).globalSettings.defaults?.thinkingLevel;
+    },
     compaction: {
       summarize: (input, options) => summarizer.summarize(input, options),
     },

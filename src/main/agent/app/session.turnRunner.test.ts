@@ -2066,7 +2066,7 @@ describe("createAgentSession turn runner integration", () => {
     expect(session.liveTurns()).toEqual([]);
   });
 
-  it("defaults unspecified node thinking level to off when building the engine", async () => {
+  it("uses the configured default for an unspecified node thinking level", async () => {
     const store = new MemoryStore();
     let observedInit: NodeInit | undefined;
     const messages: AgentMessage[] = [];
@@ -2076,6 +2076,7 @@ describe("createAgentSession turn runner integration", () => {
       ids: { message: () => "id" },
       clock: { now: () => 1 },
       getApiKey: () => "key",
+      getDefaultThinkingLevel: () => "medium",
       createEngine: (hooks) => ({
         build: async (nodeId) => {
           observedInit = hooks.getNodeInit(nodeId);
@@ -2094,7 +2095,8 @@ describe("createAgentSession turn runner integration", () => {
 
     await expect(session.send({ nodeId: "n1", text: "go" })).resolves.toEqual({ ok: true });
 
-    expect(observedInit?.thinkingLevel).toBe("off");
+    expect(observedInit?.thinkingLevel).toBe("medium");
+    expect(session.list("sess")[0]?.thinkingLevel).toBe("medium");
   });
 
   it("invalidates a background turn before its Session is deleted", async () => {

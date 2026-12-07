@@ -155,6 +155,8 @@ export interface CanvasRuntimeDeps {
   userDataDir?: string;
   /** Electron app.getPath("home"). Used as the base for ~/.loom/skills. */
   homeDir?: string;
+  /** Resolves the configured default thinking level for nodes without an explicit override. */
+  getDefaultThinkingLevel?: (nodeId: string) => ThinkingLevel | undefined;
   /** Resolves the final selected model and its context capabilities for a node. */
   resolveContextModel?: (nodeId: string, selection?: StoredModelSelection) => Promise<ContextModelMetadata>;
   compaction?: {
@@ -804,7 +806,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
     return {
       systemPrompt: systemPromptFor(n),
       model: n.model,
-      thinkingLevel: n.thinkingLevel ?? "off",
+      thinkingLevel: n.thinkingLevel ?? deps.getDefaultThinkingLevel?.(n.id) ?? "off",
       messages: effectiveMessages(n),
     };
   }
@@ -1245,7 +1247,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
     ) ?? 0,
     systemPrompt: n.systemPrompt,
     model: n.model,
-    thinkingLevel: n.thinkingLevel,
+    thinkingLevel: n.thinkingLevel ?? deps.getDefaultThinkingLevel?.(n.id),
     stateColor: n.stateColor,
     layout: n.layout,
     messages: n.messages.flatMap<CanvasMessageDto>((m, seq) => {

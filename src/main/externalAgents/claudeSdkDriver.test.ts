@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type { ExternalAgentEvent } from "../../common/externalAgents";
 import { ClaudeSdkDriver, type ClaudeSdkModule } from "./claudeSdkDriver";
@@ -335,7 +336,7 @@ describe("ClaudeSdkDriver", () => {
 
     const candidates = await driver.discoverProjects();
     expect(candidates).toHaveLength(1);
-    expect(candidates[0]).toMatchObject({ cwd: "/tmp/project", sessionCount: 2 });
+    expect(candidates[0]).toMatchObject({ cwd: resolve("/tmp/project"), sessionCount: 2 });
 
     const history = await driver.listHistory({ cwd: "/tmp/project" });
     expect(history[0]).toMatchObject({ nativeSessionId: "h1", title: "History" });

@@ -7,6 +7,7 @@ import type { FileArtifactActionRequest, FileArtifactActionResult, FileArtifactR
 import type { McpConfigInput, McpSafeServerDto, McpSettingsSnapshot, McpSaveRequest, McpScopeContext } from "../../../common/mcp";
 import type { LiveTurnContentPart, LiveTurnEvent, LiveTurnPatch, LiveTurnSnapshot } from "../../../common/liveTurns";
 import type { ApprovalCenterEvent, ApprovalDecision, ApprovalRequest } from "../../../common/approval";
+import type { PermissionSettingsDto, UpdatePermissionsResult } from "../../../common/settings";
 import type {
   ExternalAgentEvent,
   ExternalAgentHistorySession,
@@ -246,6 +247,7 @@ export interface ProjectMeta {
   pinned: boolean;
   order: number;
   sourceRoots?: string[];
+  showArchivedChildren?: boolean;
   ui?: { activeSessionId?: string };
 }
 
@@ -259,6 +261,7 @@ export interface SessionMeta {
   order: number;
   ui?: { activeNodeId?: string; mode?: "chat" | "canvas" };
   branchSource?: BranchSource;
+  archived?: boolean;
 }
 
 export interface BranchSource {
@@ -480,8 +483,8 @@ declare global {
         get: () => Promise<SettingsPayload>;
         set: (patch: any) => Promise<{ ok: boolean; appearance: any; permissions: SettingsPayload["permissions"] }>;
         setLocale: (locale: "zh-CN" | "en") => void;
-        getPermissions: () => Promise<NonNullable<SettingsPayload["permissions"]>>;
-        setPermissions: (patch: Partial<NonNullable<SettingsPayload["permissions"]>>) => Promise<{ ok: boolean; permissions: NonNullable<SettingsPayload["permissions"]> }>;
+
+        setPermissions: (patch: Partial<PermissionSettingsDto>) => Promise<UpdatePermissionsResult>;
         setGlobalModel: (model: { providerId: string; modelId: string; thinkingLevel?: ThinkingLevel }) => Promise<{ ok: boolean }>;
         addProviderModel: (input: AddProviderModelPayload) => Promise<{ ok: boolean }>;
         loginProvider: (providerId: string) => Promise<{ ok: boolean; type?: "oauth"; error?: string }>;
@@ -609,6 +612,7 @@ declare global {
         list: (projectId: string) => Promise<SessionMeta[]>;
         create: (projectId: string, title?: string) => Promise<SessionMeta>;
         rename: (id: string, title: string) => Promise<{ ok: boolean }>;
+        archive: (id: string, archived: boolean) => Promise<{ ok: boolean }>;
         delete: (id: string) => Promise<{ ok: boolean }>;
         updateUi: (id: string, ui: { activeNodeId?: string; mode?: "chat" | "canvas" }) => Promise<{ ok: boolean }>;
       };

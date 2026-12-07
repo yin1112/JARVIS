@@ -440,7 +440,7 @@ export default function App() {
       else if (action === "new-session") createSession();
       else if (action === "settings") setActiveSurface("settings");
       else if (action === "surface:project") setActiveSurface("project");
-      else if (action === "surface:observatory") setActiveSurface("observatory");
+      else if (action === "surface:observatory") setActiveSurface("pending");
       else if (action === "surface:memory") {
         setActiveSettingsSection("memory");
         localStorage.setItem(SETTINGS_SECTION_STORAGE_KEY, "memory");
@@ -496,6 +496,16 @@ export default function App() {
     activeProjectId,
     activeSessionId,
     openCreateProject,
+    openPendingNode: (projectId, sessionId, nodeId) => {
+      setFocusMessageSeq(null);
+      selectProject(projectId);
+      selectSession(sessionId);
+      selectNode(nodeId);
+      setSessionMode("chat");
+      sessionUiStateRef.current.set(sessionId, { nodeId, mode: "chat" });
+      void window.api?.sessions?.updateUi?.(sessionId, { activeNodeId: nodeId, mode: "chat" });
+      setActiveSurface("project");
+    },
     createSession,
     goSettings: () => setActiveSurface("settings"),
     settings,

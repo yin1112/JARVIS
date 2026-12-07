@@ -5,7 +5,7 @@ import ChatView from "../canvas/ChatView";
 import SessionCanvas from "../canvas/SessionCanvas";
 import type { NodeMsg } from "../env";
 import type { SurfaceCtx } from "../surfaces";
-import { MonitorPanel, SettingsPanel } from "../surfaces";
+import { SettingsPanel } from "../surfaces";
 
 const titlebarHooks = vi.hoisted(() => ({
   useTitlebar: vi.fn(),
@@ -92,13 +92,6 @@ describe("surface titlebar ownership", () => {
     expect(latestGoSettings).toHaveBeenCalledTimes(1);
   });
 
-  it("gives MonitorPanel separate context and action registrations", () => {
-    render(<MonitorPanel ctx={surfaceCtx()} />);
-
-    expect(titlebarHooks.useTitlebarContext).toHaveBeenCalledTimes(1);
-    expect(titlebarHooks.useTitlebarActions).toHaveBeenCalledTimes(1);
-    expect(titlebarHooks.useTitlebar).not.toHaveBeenCalled();
-  });
 
   it("gives SettingsPanel context only", () => {
     render(<SettingsPanel ctx={surfaceCtx()} />);

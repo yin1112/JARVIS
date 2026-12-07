@@ -1,6 +1,6 @@
 import type { ComposerBudgetImage } from "../../common/composerBudget";
 import { useMemo } from "react";
-import { CircleStop, Copy, Square } from "lucide-react";
+import { ListTodo } from "lucide-react";
 import type {
   ProjectMeta,
   BranchSource,
@@ -15,14 +15,14 @@ import type {
   ExternalModelCatalogSnapshot,
   ExternalModelOption,
 } from "./env";
-import { IconEye, IconPlus, IconSettings, IconProject } from "./icons";
+import { IconPlus, IconSettings, IconProject } from "./icons";
 import SessionCanvas from "./canvas/SessionCanvas";
 import { useTitlebarActions, useTitlebarContext } from "./titlebar/Titlebar";
 import { buttonClassName, iconButtonClassName } from "./ui/styles";
 import { useI18n, type TranslationKey } from "./i18n/I18nProvider";
 import { localizedSessionTitle } from "./i18n/titleLabels";
-import { ExternalAgentPanel } from "./workbench/ExternalAgentPanel";
-import { isLiveStatus } from "./workbench/externalAgentState";
+import { PendingPanel } from "./workspace/PendingPanel";
+import { useWorkspaceStore } from "./workspace/store";
 import { DEFAULT_SETTINGS_SECTION, SETTINGS_SECTIONS, type SettingsSectionId } from "./settings/settingsNavigation";
 import { SettingsShell } from "./settings/SettingsShell";
 
@@ -32,6 +32,7 @@ export interface SurfaceCtx {
   activeProjectId: string | null;
   activeSessionId: string | null;
   openCreateProject: () => void;
+  openPendingNode?: (projectId: string, sessionId: string, nodeId: string) => void;
   createSession: (projectId?: string) => void;
   goSettings: () => void;
   settings: SettingsPayload | null;
@@ -188,105 +189,6 @@ function ProjectPanel({ ctx }: { ctx: SurfaceCtx }) {
   );
 }
 
-// ---- 工作站主面（内部 surface id 仍沿用 observatory）----
-export function MonitorPanel({ ctx }: { ctx: SurfaceCtx }) {
-  const { t } = useI18n();
-  const activeExternal = (ctx.externalAgentSessions ?? []).find(
-    (session) => session.id === ctx.activeExternalAgentId,
-  );
-  const activeTitle =
-    activeExternal?.title ||
-    (activeExternal ? activeExternal.cwd.split("/").filter(Boolean).at(-1) ?? activeExternal.cwd : undefined) ||
-    t("monitor.title");
-  const activeCwd = activeExternal?.cwd;
-  const activeLiveness = activeExternal
-    ? activeExternal.status === "waiting"
-      ? "waiting"
-      : isLiveStatus(activeExternal.status)
-        ? "active"
-        : "ended"
-    : undefined;
-
-  const titlebarContext = useMemo(
-    () => ({
-      title: activeTitle,
-      subtitle: activeCwd || t("monitor.waiting"),
-    }),
-    [activeCwd, activeTitle, t],
-  );
-  const titlebarActions = useMemo(
-    () => (
-      <>
-        {activeLiveness && (
-          <span className={`liveness-pill ${activeLiveness}`}>
-            <span className={`state-dot ${activeLiveness}`} />
-            {t(
-              activeLiveness === "active"
-                ? "monitor.active"
-                : activeLiveness === "waiting"
-                  ? "monitor.livenessWaiting"
-                  : "monitor.ended",
-            )}
-          </span>
-        )}
-        {activeExternal && activeExternal.status !== "stopped" && (
-          <>
-            <button
-              className={iconButtonClassName()}
-              type="button"
-              onClick={() => void ctx.cancelExternalAgent?.(activeExternal.id)}
-              aria-label="中断当前回合"
-              title="中断当前回合"
-            >
-              <Square size={15} />
-            </button>
-            <button
-              className={iconButtonClassName()}
-              type="button"
-              onClick={() => void ctx.stopExternalAgent?.(activeExternal.id)}
-              aria-label="停止会话"
-              title="停止会话"
-            >
-              <CircleStop size={15} />
-            </button>
-          </>
-        )}
-        <button
-          className={iconButtonClassName()}
-          type="button"
-          onClick={() => activeCwd && void navigator.clipboard.writeText(activeCwd)}
-          aria-label={t("monitor.copyCwd")}
-          disabled={!activeCwd}
-        >
-          <Copy size={15} />
-        </button>
-      </>
-    ),
-    [activeCwd, activeExternal, activeLiveness, ctx.cancelExternalAgent, ctx.stopExternalAgent, t],
-  );
-  useTitlebarContext(titlebarContext);
-  useTitlebarActions(titlebarActions);
-
-  return (
-    <div className="mx-auto flex h-full min-h-0 w-full max-w-[980px] flex-col px-loom-5 py-loom-4">
-      <ExternalAgentPanel
-        sessions={ctx.externalAgentSessions ?? []}
-        events={ctx.externalAgentEvents ?? {}}
-        activeId={ctx.activeExternalAgentId ?? null}
-        onPickDir={ctx.pickExternalAgentDir ?? (async () => undefined)}
-        onStart={ctx.startExternalAgent ?? (async () => ({ ok: false, message: "外部 agent 不可用。" }))}
-        onStop={ctx.stopExternalAgent ?? (async () => undefined)}
-        onListModels={ctx.listExternalAgentModels}
-        onSetModel={ctx.setExternalAgentModel}
-        onCancel={ctx.cancelExternalAgent ?? (async () => undefined)}
-        onPrompt={ctx.promptExternalAgent ?? (async () => ({ ok: false, message: "外部 agent 不可用。" }))}
-        onPermission={ctx.respondExternalAgentPermission ?? (async () => undefined)}
-        onAnswer={ctx.answerExternalAgentQuestion ?? (async () => undefined)}
-      />
-    </div>
-  );
-}
-
 // ---- 设置主面 ----
 
 export function SettingsPanel({ ctx }: { ctx: SurfaceCtx }) {
@@ -301,13 +203,15 @@ export function SettingsPanel({ ctx }: { ctx: SurfaceCtx }) {
 export const SURFACES: Surface[] = [
   { id: "project", label: "项目", translationKey: "nav.project", icon: IconProject, Panel: ProjectPanel },
   {
-    id: "observatory",
-    label: "工作站",
-    translationKey: "nav.observatory",
-    icon: IconEye,
-    Panel: MonitorPanel,
-    badge: (ctx) =>
-      (ctx.externalAgentSessions ?? []).filter((session) => isLiveStatus(session.status)).length || null,
+    id: "pending",
+    label: "待处理",
+    translationKey: "nav.pending",
+    icon: (props) => <ListTodo {...props} />,
+    Panel: PendingPanel,
+    badge: () => Object.values(useWorkspaceStore.getState().plansByNodeId).reduce(
+      (count, plan) => count + plan.todos.filter((todo) => todo.status === "completed").length,
+      0,
+    ) || null,
   },
   { id: "settings", label: "设置", translationKey: "nav.settings", icon: IconSettings, Panel: SettingsPanel },
 ];

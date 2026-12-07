@@ -120,7 +120,7 @@ export class CodexAppServerDriver implements AgentProtocolDriver {
 
     try {
       await state.rpc.request("initialize", {
-        clientInfo: { name: "loom", title: "Loom", version: "0.1.0" },
+        clientInfo: { name: "jarvis", title: "JARVIS", version: "0.1.0" },
         capabilities: { experimentalApi: true },
       });
       state.rpc.notify("initialized");
@@ -586,7 +586,7 @@ async function withCodexAppServer<T>(cwd: string, network: NetworkRuntime | unde
   });
   try {
     await rpc.request("initialize", {
-      clientInfo: { name: "loom", title: "Loom", version: "0.1.0" },
+      clientInfo: { name: "jarvis", title: "JARVIS", version: "0.1.0" },
       capabilities: { experimentalApi: true },
     });
     rpc.notify("initialized");

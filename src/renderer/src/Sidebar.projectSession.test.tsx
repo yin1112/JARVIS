@@ -138,7 +138,7 @@ describe("Sidebar project session navigation", () => {
       />,
     );
 
-    const brandIcon = screen.getByAltText("Loom") as HTMLImageElement;
+    const brandIcon = screen.getByAltText("JARVIS") as HTMLImageElement;
     expect(brandIcon.tagName).toBe("IMG");
     expect(brandIcon.getAttribute("src")).toContain("icon.png");
     expect(brandIcon.closest(".sb-mark")).toBeTruthy();

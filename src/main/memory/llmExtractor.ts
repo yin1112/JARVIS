@@ -45,7 +45,7 @@ function extractorMessages(input: TurnMemoryInput): Message[] {
   return [{
     role: "user",
     content: [
-      "You are Loom's background long-term-memory reviewer.",
+      "You are JARVIS's background long-term-memory reviewer.",
       "Review only this new conversation turn. Return JSON only: an array of durable memory candidates, or [].",
       "Never save temporary task state, code facts, secrets, credentials, or anything already derivable from files.",
       "Candidates must use type user, feedback, project, or reference; scope must be user or the current project.",

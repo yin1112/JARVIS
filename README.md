@@ -1,19 +1,19 @@
-# Loom
+# JARVIS
 
 [中文](README.zh.md) · [English](README.md)
 
 > A local Agent workbench that turns AI conversations into an explorable space for thinking.
 
-Loom starts with a conversation and lets you split a question into branches, lay them out on a canvas, and continue exploring. It also brings together project files, Agent tools, long-term memory, and a local activity view for running Agents.
+JARVIS starts with a conversation and lets you split a question into branches, lay them out on a canvas, and continue exploring. It also brings together project files, Agent tools, long-term memory, and a local activity view for running Agents.
 
 It is designed for research, learning, writing, coding, and any work that benefits from sustained thinking and parallel exploration.
 
 <p align="center">
-  <img src="assets/intro_0.gif" alt="Loom conversation interface and streaming response" width="720">
+  <img src="assets/intro_0.gif" alt="JARVIS conversation interface and streaming response" width="720">
 </p>
 
 <p align="center">
-  <img src="assets/intro_1.png" alt="Loom branching thought canvas" width="960">
+  <img src="assets/intro_1.png" alt="JARVIS branching thought canvas" width="960">
 </p>
 
 ## Core Features
@@ -28,7 +28,7 @@ It is designed for research, learning, writing, coding, and any work that benefi
 
 ### Context and Session Management
 
-Loom treats “what enters the next request” as a first-class capability instead of concatenating the entire conversation history every time.
+JARVIS treats “what enters the next request” as a first-class capability instead of concatenating the entire conversation history every time.
 
 - Start a branch from a selected passage to avoid carrying irrelevant context into a new question
 - Manually attach ancestor context when a continuous line of investigation is needed
@@ -48,13 +48,13 @@ Loom treats “what enters the next request” as a first-class capability inste
 
 ### MCP Configuration Scope
 
-Loom supports both global and project-scoped MCP configuration:
+JARVIS supports both global and project-scoped MCP configuration:
 
 - Global configuration lives at `~/.loom/mcp.json` and is available across projects.
 - The active project configuration lives at `<project-root>/.loom/mcp.json` and is loaded only for a registered project context.
 - A project file is created only on the first valid project-scoped save; project entries do not inherit global transports, environment values, or credential references.
 - A same-id project entry shadows the global server for that project, while global deny rules, stricter approval policies, and a global disabled state remain effective.
-- Local stdio servers require consent per scope; consent stays in user-local state and is never written to the project file. Use environment, Loom Secret, or OAuth references instead of raw tokens in configuration files.
+- Local stdio servers require consent per scope; consent stays in user-local state and is never written to the project file. Use environment, JARVIS Secret, or OAuth references instead of raw tokens in configuration files.
 
 ### Agent Design Highlights
 
@@ -91,7 +91,7 @@ Loom supports both global and project-scoped MCP configuration:
 
 ## Reliability Foundations
 
-Loom’s Agent capabilities are supported by a layered testing and validation harness covering context graphs, budget calculation, compaction, tool approvals, MCP, persistence, IPC, and renderer interactions.
+JARVIS’s Agent capabilities are supported by a layered testing and validation harness covering context graphs, budget calculation, compaction, tool approvals, MCP, persistence, IPC, and renderer interactions.
 
 - API keys, tool execution, and file access stay in the Electron main process
 - The renderer is responsible for views and event subscriptions
@@ -105,7 +105,7 @@ Loom’s Agent capabilities are supported by a layered testing and validation ha
 
 Release packages will be available on GitHub Releases:
 
-**[Download the latest release](https://github.com/onenameneo/Loom/releases)**
+**[Download the latest release](https://github.com/onenameneo/JARVIS/releases)**
 
 The current version is `v0.1.0` preview. Release packages are currently unsigned, so macOS and Windows may show a security warning on first launch.
 
@@ -146,10 +146,10 @@ src/renderer/   React UI, conversations, canvas, workspace, and settings
 prototype/      Canvas visual prototype
 ```
 
-## Related Project
+## Repository Identity
 
-[Loom Chat](https://github.com/onenameneo/dsh-plugin-loom-chat) is a DSH Web client plugin that turns linear sessions into a pannable, zoomable canvas for parallel exploration. It is a lightweight way to experience Loom-style branching inside DSH, with independent history, drafts, and runtime state for each branch.
+The project and repository are now named **JARVIS**. This repository is maintained independently and does not track the former Loom fork/upstream. Existing `.loom` data and configuration paths remain unchanged for backward compatibility.
 
 ## Project Status
 
-Loom is currently in the `0.1.0` preview stage. Core conversations, project sessions, branching canvas, context management, Agent tools, MCP, long-term memory, and local Agent activity are integrated; UI details, cross-platform distribution, and broader Provider support are still being refined.
+JARVIS is currently in the `0.1.0` preview stage. Core conversations, project sessions, branching canvas, context management, Agent tools, MCP, long-term memory, and local Agent activity are integrated; UI details, cross-platform distribution, and broader Provider support are still being refined.

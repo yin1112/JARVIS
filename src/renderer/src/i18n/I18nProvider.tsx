@@ -13,7 +13,12 @@ type MessageValues = Record<string, string | number>;
 const messages = {
   "zh-CN": {
     "nav.project": "项目",
-    "nav.observatory": "工作站",
+    "nav.pending": "待处理",
+    "pending.title": "待处理",
+    "pending.description": "所有普通项目中已完成、等待你继续下达指令的子任务。",
+    "pending.emptyTitle": "暂无待处理子任务",
+    "pending.emptyDescription": "项目中完成的子任务会汇总到这里。",
+    "pending.continue": "继续处理",
     "nav.settings": "设置",
     "nav.toggleTheme": "切换明暗",
     "nav.newProject": "新建项目",
@@ -695,7 +700,12 @@ const messages = {
   },
   en: {
     "nav.project": "Project",
-    "nav.observatory": "Observatory",
+    "nav.pending": "Pending",
+    "pending.title": "Pending",
+    "pending.description": "Completed subtasks from all projects that are waiting for your next instruction.",
+    "pending.emptyTitle": "Nothing pending",
+    "pending.emptyDescription": "Completed project subtasks will appear here.",
+    "pending.continue": "Continue",
     "nav.settings": "Settings",
     "nav.toggleTheme": "Toggle theme",
     "nav.newProject": "New project",

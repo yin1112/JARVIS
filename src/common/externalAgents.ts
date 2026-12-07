@@ -1,4 +1,4 @@
-// 外部 agent（Loom 启动的 Claude Code / Codex）的共享契约。
+// 外部 agent（JARVIS 启动的 Claude Code / Codex）的共享契约。
 // renderer 只消费这些归一化形状，不认 provider 原生协议。
 
 export type ExternalAgentTool = "claude" | "codex";

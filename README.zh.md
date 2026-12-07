@@ -1,19 +1,19 @@
-# Loom
+# JARVIS
 
 [中文](README.zh.md) · [English](README.md)
 
 > 一个把 AI 对话组织成可探索思考空间的本地 Agent 工作台。
 
-Loom 从对话开始，让你把一个问题拆成多个分支，铺展到画布上继续思考；同时提供项目文件、Agent 工具、长期记忆，以及本地 Agent 工作状态观察。
+JARVIS 从对话开始，让你把一个问题拆成多个分支，铺展到画布上继续思考；同时提供项目文件、Agent 工具、长期记忆，以及本地 Agent 工作状态观察。
 
 它适合研究、学习、写作、编程，以及任何需要持续思考和反复推演的工作。
 
 <p align="center">
-  <img src="assets/intro_0.gif" alt="Loom 对话界面与流式回答演示" width="720">
+  <img src="assets/intro_0.gif" alt="JARVIS 对话界面与流式回答演示" width="720">
 </p>
 
 <p align="center">
-  <img src="assets/intro_1.png" alt="Loom 分支思考画布" width="960">
+  <img src="assets/intro_1.png" alt="JARVIS 分支思考画布" width="960">
 </p>
 
 ## 核心功能
@@ -28,7 +28,7 @@ Loom 从对话开始，让你把一个问题拆成多个分支，铺展到画布
 
 ### 上下文会话管理
 
-Loom 把“上下文如何进入下一次请求”作为核心能力，而不是把所有历史消息简单拼接起来。
+JARVIS 把“上下文如何进入下一次请求”作为核心能力，而不是把所有历史消息简单拼接起来。
 
 - 分支默认从选中的片段开始，避免无关祖先上下文污染新问题
 - 需要连续深挖时，可以手动挂载祖先上下文
@@ -48,13 +48,13 @@ Loom 把“上下文如何进入下一次请求”作为核心能力，而不是
 
 ### MCP 配置范围
 
-Loom 支持全局和项目级 MCP 配置：
+JARVIS 支持全局和项目级 MCP 配置：
 
 - 全局配置位于 `~/.loom/mcp.json`，对所有项目可用。
 - 当前项目配置位于 `<project-root>/.loom/mcp.json`；只有在项目已注册且处于当前上下文时才会加载。
 - 项目文件只在第一次保存项目级 MCP 时创建，不会初始化空文件；项目级配置不会继承全局的 transport、环境变量或凭证引用。
 - 同 ID 的项目配置会覆盖该项目看到的全局服务器，但全局 deny、较严格的审批策略和全局禁用状态仍然有效。
-- 本地 stdio 服务器每个作用域都需要单独授权；授权记录保存在用户目录，不写入项目文件。配置文件应使用环境变量、Loom Secret 或 OAuth 引用，不应存放原始 token。
+- 本地 stdio 服务器每个作用域都需要单独授权；授权记录保存在用户目录，不写入项目文件。配置文件应使用环境变量、JARVIS Secret 或 OAuth 引用，不应存放原始 token。
 
 ### Agent 能力特点
 
@@ -91,7 +91,7 @@ Loom 支持全局和项目级 MCP 配置：
 
 ## 可靠性基础
 
-Loom 的 Agent 能力由分层的测试与验证 harness 支撑，覆盖上下文图谱、预算计算、compact、工具审批、MCP、持久化、IPC 和渲染交互。
+JARVIS 的 Agent 能力由分层的测试与验证 harness 支撑，覆盖上下文图谱、预算计算、compact、工具审批、MCP、持久化、IPC 和渲染交互。
 
 - API key、工具执行和文件访问留在 Electron 主进程
 - renderer 只负责视图和事件订阅
@@ -105,7 +105,7 @@ Loom 的 Agent 能力由分层的测试与验证 harness 支撑，覆盖上下�
 
 发布包会放在 GitHub Releases 中：
 
-**[下载最新版本](https://github.com/onenameneo/Loom/releases)**
+**[下载最新版本](https://github.com/onenameneo/JARVIS/releases)**
 
 当前版本为 `v0.1.0` 预览版。当前发布包未进行平台签名，macOS 和 Windows 首次运行时可能显示系统安全提示。
 
@@ -146,10 +146,10 @@ src/renderer/   React 界面、对话、画布、工作区和设置
 prototype/      画布视觉原型
 ```
 
-## 相关项目
+## 仓库身份
 
-[Loom Chat](https://github.com/onenameneo/dsh-plugin-loom-chat) 是一个 DSH Web 客户端插件，把线性会话变成可平移、缩放和分支的并行探索画布。它适合在 DSH 中体验 Loom 的分支思考方式，每个分支保留独立的历史、草稿和运行状态。
+项目与仓库现已更名为 **JARVIS**。本仓库独立维护，不再跟踪原 Loom fork/upstream。为保持向后兼容，现有 `.loom` 数据与配置路径暂不改名。
 
 ## 开源状态
 
-Loom 目前处于 `0.1.0` 预览阶段。核心对话、项目会话、分支画布、上下文管理、Agent 工具、MCP、长期记忆和本地 Agent 观察已经接入；界面细节、跨平台分发和更多 Provider 支持仍在持续打磨。
+JARVIS 目前处于 `0.1.0` 预览阶段。核心对话、项目会话、分支画布、上下文管理、Agent 工具、MCP、长期记忆和本地 Agent 观察已经接入；界面细节、跨平台分发和更多 Provider 支持仍在持续打磨。

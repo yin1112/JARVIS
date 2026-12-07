@@ -1,11 +1,11 @@
 {
-  "name": "loom",
+  "name": "jarvis",
   "version": "0.1.1",
-  "description": "Loom — 个人 agent 思考工作台（Electron + React + pi-mono）",
+  "description": "JARVIS — 个人 agent 思考工作台（Electron + React + pi-mono）",
   "main": "./out/main/index.js",
   "build": {
-    "appId": "com.neoland.loom",
-    "productName": "Loom",
+    "appId": "com.neoland.jarvis",
+    "productName": "JARVIS",
     "npmRebuild": false,
     "directories": {
       "buildResources": "build"

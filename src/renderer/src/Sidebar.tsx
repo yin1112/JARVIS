@@ -13,7 +13,6 @@ import { selectProjects, selectSessionsForProject, useWorkspaceStore } from "./w
 import { useI18n } from "./i18n/I18nProvider";
 import { localizedNodeTitle, localizedSessionTitle } from "./i18n/titleLabels";
 import { SettingsNav } from "./settings/SettingsNav";
-import { WorkstationProjects } from "./workbench/WorkstationProjects";
 import { ProjectSettingsDialog } from "./project/ProjectSettingsDialog";
 
 const SIDEBAR_PROJECT_EXPANSION_KEY = "loom:sidebar:expanded-projects";
@@ -500,10 +499,10 @@ export default function Sidebar({
     <div className="sidebar flex h-full min-w-0 flex-1 flex-col gap-[2px] overflow-hidden px-[10px] pb-[10px] pt-[6px]">
       <div className="sb-head flex flex-none items-center gap-[9px] px-loom-2 pb-loom-3 pt-loom-2">
         <span className="sb-mark grid size-7 flex-none place-items-center overflow-hidden rounded-loom-md border border-loom-border bg-loom-surface/80">
-          <img className="block size-[23px] object-contain" src={loomIconUrl} alt="Loom" draggable={false} />
+          <img className="block size-[23px] object-contain" src={loomIconUrl} alt="JARVIS" draggable={false} />
         </span>
         <span className="sb-word text-[13.5px] font-semibold">
-          Loom<small className="ml-[5px] text-[11px] font-normal text-loom-faint">{t("nav.brandTagline")}</small>
+          JARVIS<small className="ml-[5px] text-[11px] font-normal text-loom-faint">{t("nav.brandTagline")}</small>
         </span>
         <Tip label={t("nav.toggleTheme")}>
           <button className="theme-toggle ml-auto grid size-[26px] flex-none cursor-pointer place-items-center rounded-loom-sm border-0 bg-transparent p-0 text-loom-faint hover:bg-loom-text/8 hover:text-loom-text" onClick={toggleTheme}>
@@ -559,11 +558,6 @@ export default function Sidebar({
         </div>
       )}
 
-      {activeSurface === "observatory" && (
-        <div className="min-h-0 w-full flex-1 overflow-auto pb-loom-2">
-          <WorkstationProjects ctx={ctx} onOpen={() => setSurface("observatory")} />
-        </div>
-      )}
 
       {activeSurface === "settings" && ctx.setSettingsSection && (
         <SettingsNav value={ctx.settingsSection} onValueChange={ctx.setSettingsSection} />

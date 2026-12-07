@@ -119,6 +119,13 @@ export function registerCanvas(opts: { getWin: () => BrowserWindow | null; store
     command: createCommandPort({ network: opts.network }),
     userDataDir: opts.userDataDir,
     homeDir: opts.homeDir,
+    getDefaultThinkingLevel: (nodeId) => {
+      const node = store.getNode(nodeId);
+      const projectRoot = node
+        ? store.listProjects().find((project) => project.id === node.projectId)?.sourceRoots[0]
+        : undefined;
+      return loadScopedModelSettings({ homeDir: opts.homeDir, projectRoot }).globalSettings.defaults?.thinkingLevel;
+    },
     compaction: {
       summarize: (input, options) => summarizer.summarize(input, options),
     },
@@ -188,7 +195,7 @@ export function registerCanvas(opts: { getWin: () => BrowserWindow | null; store
   ipcMain.handle("node:regenerate", (_e, nodeId: string) => runtime.regenerate(nodeId));
   ipcMain.handle("node:editResend", (_e, arg: { nodeId: string; seq: number; text: string }) => runtime.editResend(arg));
   ipcMain.handle("node:setSystemPrompt", (_e, arg: { nodeId: string; text: string }) => runtime.setSystemPrompt(arg));
-  ipcMain.handle("node:update", (_e, arg: { nodeId: string; title?: string; color?: string }) => runtime.update(arg));
+  ipcMain.handle("node:update", (_e, arg: { nodeId: string; title?: string; stateColor?: "idle"; archived?: boolean }) => runtime.update(arg));
   ipcMain.handle("node:updateLayout", (_e, arg: { nodeId: string; layout: NodeLayout }) => runtime.updateLayout(arg));
   ipcMain.handle("node:updateLayouts", (_e, items: Array<{ id: string; layout: NodeLayout }>) =>
     runtime.updateLayouts(items),

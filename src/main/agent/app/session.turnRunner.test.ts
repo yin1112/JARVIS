@@ -111,7 +111,7 @@ class MemoryStore implements Store {
     this.nodes.set(node.id, node);
     return node;
   }
-  updateNode(id: string, patch: Partial<{ title: string; titleState: "default" | "manual"; systemPrompt: string; model: any; thinkingLevel: any; delegation: DelegationMetadata }>) {
+  updateNode(id: string, patch: Partial<{ title: string; titleState: "default" | "manual"; systemPrompt: string; model: any; thinkingLevel: any; delegation: DelegationMetadata; stateColor: NodeRecord["stateColor"] }>) {
     const node = this.nodes.get(id);
     if (node && Object.prototype.hasOwnProperty.call(patch, "title")) node.title = patch.title!;
     if (node && Object.prototype.hasOwnProperty.call(patch, "titleState")) node.titleState = patch.titleState;
@@ -119,6 +119,7 @@ class MemoryStore implements Store {
     if (node && Object.prototype.hasOwnProperty.call(patch, "model")) node.model = patch.model;
     if (node && Object.prototype.hasOwnProperty.call(patch, "thinkingLevel")) node.thinkingLevel = patch.thinkingLevel;
     if (node && Object.prototype.hasOwnProperty.call(patch, "delegation")) node.delegation = patch.delegation;
+    if (node && Object.prototype.hasOwnProperty.call(patch, "stateColor")) node.stateColor = patch.stateColor;
   }
   updateNodeLayout(_id: string, _layout: NodeLayout) { return true; }
   updateNodeLayouts(items: Array<{ id: string; layout: NodeLayout }>) { return items.map((i) => i.id); }
@@ -804,6 +805,37 @@ describe("createAgentSession turn runner integration", () => {
       type: "node_updated",
       payload: { id: "n1", sessionId: "sess", title: "BTC 策略研究" },
     });
+  });
+
+  it("retries automatic session naming after an earlier turn left the default title", async () => {
+    const store = new MemoryStore([
+      { role: "user", content: "首条问题" } as AgentMessage,
+      assistant("首回合未完成命名"),
+    ]);
+    store.sessions[0].title = "新会话";
+    store.sessions[0].titleState = "default";
+    store.nodes.get("n1")!.title = "起点";
+    store.nodes.get("n1")!.titleState = "default";
+    const titleGenerator = { generate: vi.fn(async () => "重试后的标题") };
+    const messages: AgentMessage[] = [];
+    const session = createAgentSession({
+      store,
+      events: events().sink,
+      ids: { message: () => "id" },
+      clock: { now: () => 1 },
+      getApiKey: () => "key",
+      createEngine: () => createEngine(createHandle(messages, vi.fn(async (msg) => {
+        messages.push(msg, assistant("ok"));
+      }))),
+      titleGenerator,
+    });
+
+    await expect(session.send({ nodeId: "n1", text: "继续处理" })).resolves.toMatchObject({ ok: true });
+
+    expect(titleGenerator.generate).toHaveBeenCalledWith(expect.objectContaining({ prompt: "继续处理" }));
+    expect(store.getSession("sess")?.title).toBe("重试后的标题");
+    expect(store.getSession("sess")?.titleState).toBe("manual");
+    expect(store.getNode("n1")?.title).toBe("重试后的标题");
   });
 
   it("does not overwrite manually named sessions with the title model", async () => {
@@ -1978,6 +2010,43 @@ describe("createAgentSession turn runner integration", () => {
     expect(store.listMessages("n1").map((m) => (m.content as any).content)).toEqual(["go", "partial"]);
   });
 
+  it("reconciles durable node and todo state when an active send fails", async () => {
+    const store = new MemoryStore();
+    const gate = deferred();
+    const messages: AgentMessage[] = [];
+    const session = createAgentSession({
+      store,
+      events: events().sink,
+      ids: { message: () => "id" },
+      clock: { now: () => 1 },
+      getApiKey: () => "key",
+      createEngine: () => createEngine(createHandle(messages, vi.fn(async (msg) => {
+        messages.push(msg);
+        await gate.promise;
+        throw new Error("engine failed");
+      }))),
+    });
+
+    const run = session.send({ nodeId: "n1", text: "go" });
+    await vi.waitFor(() => expect(session.liveTurns()).toHaveLength(1));
+    const turnId = session.liveTurns()[0].turnId;
+    store.upsertNodePlan({
+      planId: `plan-${turnId}`,
+      nodeId: "n1",
+      sessionId: "sess",
+      turnId,
+      revision: 1,
+      status: "active",
+      todos: [{ id: "inspect", content: "Inspect", status: "in_progress" }],
+      updatedAt: 1,
+    });
+    gate.resolve();
+
+    await expect(run).resolves.toEqual({ ok: false, reason: "failed" });
+    expect(store.getNode("n1")?.stateColor).toBe("failed");
+    expect(store.getNodePlan("n1")).toBeUndefined();
+  });
+
   it("keeps an active turn running when another session opens", async () => {
     const store = new MemoryStore();
     const eventLog = events();
@@ -2035,7 +2104,7 @@ describe("createAgentSession turn runner integration", () => {
     expect(session.liveTurns()).toEqual([]);
   });
 
-  it("defaults unspecified node thinking level to off when building the engine", async () => {
+  it("uses the configured default for an unspecified node thinking level", async () => {
     const store = new MemoryStore();
     let observedInit: NodeInit | undefined;
     const messages: AgentMessage[] = [];
@@ -2045,6 +2114,7 @@ describe("createAgentSession turn runner integration", () => {
       ids: { message: () => "id" },
       clock: { now: () => 1 },
       getApiKey: () => "key",
+      getDefaultThinkingLevel: () => "medium",
       createEngine: (hooks) => ({
         build: async (nodeId) => {
           observedInit = hooks.getNodeInit(nodeId);
@@ -2063,7 +2133,8 @@ describe("createAgentSession turn runner integration", () => {
 
     await expect(session.send({ nodeId: "n1", text: "go" })).resolves.toEqual({ ok: true });
 
-    expect(observedInit?.thinkingLevel).toBe("off");
+    expect(observedInit?.thinkingLevel).toBe("medium");
+    expect(session.list("sess")[0]?.thinkingLevel).toBe("medium");
   });
 
   it("invalidates a background turn before its Session is deleted", async () => {

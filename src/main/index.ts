@@ -19,6 +19,7 @@ import { createJsonCredentialStore } from "./modelConfig/credentialStore";
 import { ModelRegistry } from "./modelConfig/registry";
 import { refreshModelsDevCatalog } from "./modelConfig/catalog/updateService";
 import { loadScopedModelSettings, resolveSelectedModel } from "./modelConfig/scopes";
+import { isThinkingLevel, type ThinkingLevel } from "./modelConfig/thinkingLevels";
 import { platformWindowOptions } from "./windowOptions";
 import { addGlobalSkillSource, buildSkillCatalog, openSkillSource, removeGlobalSkillSource } from "./agent/skills";
 import { markRendererNotReady, markRendererReady, sendToWindow } from "./ipcSafeSend";
@@ -128,6 +129,7 @@ function registerIpc() {
       memory: s.memory,
       modelRegistry: registry.toRendererDTO(),
       globalDefaultModel: scoped.globalSettings.defaults?.model,
+      globalDefaultThinkingLevel: scoped.globalSettings.defaults?.thinkingLevel,
       // 左上角模型名必须与实际运行模型一致：buildModel 走 resolveSelectedModel
       //（解析 models.json 全局默认），故此处复用同一解析，不再取 resolveModelConfig/env。
       resolvedModel: selected.model ? `${selected.ref.providerId}/${selected.ref.modelId}` : resolveModelConfig(store).model,
@@ -163,8 +165,8 @@ function registerIpc() {
     const error = await shell.openPath(filePath);
     return { ok: !error, path: filePath, error: error || undefined, diagnostics: result.diagnostics };
   });
-  ipcMain.handle("settings:setGlobalModel", (_e, model: { providerId: string; modelId: string }) => {
-    writeGlobalDefaultModel(app.getPath("home"), model);
+  ipcMain.handle("settings:setGlobalModel", (_e, model: { providerId: string; modelId: string; thinkingLevel?: ThinkingLevel }) => {
+    writeGlobalDefaultModel(app.getPath("home"), model, isThinkingLevel(model.thinkingLevel) ? model.thinkingLevel : undefined);
     invalidateAgent();
     return { ok: true };
   });
@@ -298,6 +300,11 @@ function registerIpc() {
   ipcMain.handle("project:create", (_e, input?: string | { name?: string; sourceRoots?: string[] }) => createProject(input));
   ipcMain.handle("project:rename", (_e, { id, name }) => {
     store.renameProject(id, name);
+    return { ok: true };
+  });
+  ipcMain.handle("project:update", (_e, { id, name, sourceRoots }) => {
+    initializeProjectDirectories(sourceRoots ?? []);
+    store.updateProject?.(id, { name, sourceRoots });
     return { ok: true };
   });
   ipcMain.handle("project:delete", (_e, id: string) => {
@@ -520,7 +527,7 @@ app.whenReady().then(async () => {
   // 开发态更新 Dock 图标（正式包由 electron-builder 写入 bundle，无需此调用）
   if (process.platform === "darwin" && developmentIcon) app.dock?.setIcon(developmentIcon);
   store = new SqliteStore(dbPath(app.getPath("userData")));
-  cleanupLegacyHooks(app.getPath("home"));
+  cleanupLegacyHooks(app.getPath("home"), app.getPath("userData"));
   memory = createMemoryRuntime({
     getWin: () => win,
     homeDir: app.getPath("home"),

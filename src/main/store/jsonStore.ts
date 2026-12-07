@@ -159,6 +159,15 @@ export class JsonStore implements Store {
       this.flush();
     }
   }
+  updateProject(id: string, input: { name: string; sourceRoots: string[] }): void {
+    const project = this.data.projects.find((w) => w.id === id);
+    if (project) {
+      project.name = input.name.trim();
+      project.sourceRoots = [...new Set(input.sourceRoots.map((item) => item.trim()).filter(Boolean))];
+      project.updatedAt = Date.now();
+      this.flush();
+    }
+  }
   deleteProject(id: string): void {
     const sessionIds = new Set((this.data.sessions ?? []).filter((session) => session.projectId === id).map((session) => session.id));
     this.data.projects = this.data.projects.filter((w) => w.id !== id);
@@ -248,7 +257,7 @@ export class JsonStore implements Store {
   }
   updateNode(
     _id: string,
-    _patch: Partial<{ title: string; titleState: DefaultTitleState; seed: unknown; frozenContext: FrozenNodeContext; systemPrompt: string; model: StoredModelSelection; thinkingLevel: ThinkingLevel; color: string; delegation: DelegationMetadata }>,
+    _patch: Partial<{ title: string; titleState: DefaultTitleState; seed: unknown; frozenContext: FrozenNodeContext; systemPrompt: string; model: StoredModelSelection; thinkingLevel: ThinkingLevel; stateColor: import("../../common/nodeState").NodeStateColor; archived: boolean; delegation: DelegationMetadata }>,
   ): void {}
   updateNodeLayout(_id: string, _layout: NodeLayout): boolean {
     return false;

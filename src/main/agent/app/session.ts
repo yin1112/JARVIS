@@ -60,6 +60,7 @@ import {
   shouldAutoTitleNode,
   UNTITLED_SESSION_TITLE,
 } from "../../../common/titleDefaults";
+import type { NodeStateColor } from "../../../common/nodeState";
 import { createTraceRepository } from "./traceRepository";
 import { createTraceTelemetryHook } from "../hooks/events/traceTelemetry";
 import { createMetricsTelemetryHook } from "../hooks/events/metricsTelemetry";
@@ -118,83 +119,8 @@ import { agentMessage } from "../../../common/agentMessages";
 // 树运算走 core/graph，上下文装配走 core/context，预算走 core/budget。
 // ---------------------------------------------------------------------------
 
-/** 运行时视角的节点（图缓存读快照，含 layout/messageMeta 等运行期字段）。 */
-export interface CanvasNode {
-  id: string;
-  sessionId: string;
-  projectId: string;
-  parentId?: string;
-  title: string;
-  titleState?: "default" | "manual";
-  seed?: Seed;
-  systemPrompt?: string;
-  model?: StoredModelSelection;
-  thinkingLevel?: ThinkingLevel;
-  color?: string;
-  layout?: NodeLayout;
-  frozenContext?: FrozenNodeContext;
-  branchPoint?: NodeBranchPoint;
-  delegation?: DelegationMetadata;
-  messages: AgentMessage[];
-  messageMeta: unknown[];
-}
-
-export interface CanvasRuntimeDeps {
-  store: StorePort;
-  events: EventSinkPort;
-  ids: IdPort;
-  clock: ClockPort;
-  /** 现取 API key（未配置返回空），用于发送前拦截。 */
-  getApiKey: () => string | undefined;
-  /** Current UI locale, used to select the built-in agent prompt. */
-  getLocale?: () => SystemPromptLocale;
-  command?: CommandPort;
-  /** Electron app.getPath("userData"). Used for session-local tool result sidecars. */
-  userDataDir?: string;
-  /** Electron app.getPath("home"). Used as the base for ~/.loom/skills. */
-  homeDir?: string;
-  /** Resolves the final selected model and its context capabilities for a node. */
-  resolveContextModel?: (nodeId: string, selection?: StoredModelSelection) => Promise<ContextModelMetadata>;
-  compaction?: {
-    summarize: CompactionServiceDeps["summarize"];
-    tailBudgetTokens?: number;
-    manualTailBudgetTokens?: number;
-    maxSummaryOutputTokens?: number;
-    attachmentBudgetTokens?: number;
-  };
-  toolResultMicroCompact?: {
-    enabled?: boolean;
-    idleGapMinutes?: number;
-    keepRecentToolResults?: number;
-  };
-  titleGenerator?: {
-    generate(input: { prompt: string; response?: string; signal?: AbortSignal }): Promise<string>;
-  };
-  memory?: {
-    retrieve(sessionId: string, query: RetrievalQuery): Promise<{ reminder?: string; issues: string[] }>;
-    memoryPrompt?(projectId?: string): string | undefined;
-    fileAccess?(projectId?: string, context?: { sessionId: string; nodeId: string }): MemoryFileAccess;
-    handleCommand(text: string, context: { sessionId: string; nodeId: string; projectId?: string }): Promise<{ handled: boolean; ok: boolean; message?: string }>;
-    afterTurn(input: { sessionId: string; nodeId: string; projectId?: string; userText: string; assistantText?: string; sourceKey?: string }): Promise<void>;
-  };
-  mcp?: McpToolProvider;
-  fileArtifacts?: {
-    register(input: Omit<FileArtifactRecord, "id" | "status" | "version"> & { id?: string; version?: string }): { ref: FileArtifactRef; record: FileArtifactRecord };
-    registerRecord(record: FileArtifactRecord): { ref: FileArtifactRef; record: FileArtifactRecord };
-  };
-  /** 注入引擎工厂：由组装根提供 pi 适配器；session 只认端口，引擎缓存持有于 runtime 记录。 */
-  createEngine: (hooks: {
-    buildContext: (nodeId: string, own: AgentMessage[]) => Message[] | Promise<Message[]>;
-    getNodeInit: (nodeId: string) => NodeInit | undefined;
-    getTools: (nodeId: string) => AgentTool[];
-    /** Runtime-owned event gateway: live-turn snapshots must observe pi deltas. */
-    events: EventSinkPort;
-    dispatcher: HookDispatcher;
-    getCurrentTurnId: (nodeId: string) => string | undefined;
-    /** unified telemetry port: pi/turn/compaction lifecycle → projections. */
-    telemetry: AgentTelemetryPort;
-  }) => EngineFactory;
-}
+export type { CanvasNode, CanvasRuntimeDeps } from "./sessionTypes";
+import type { CanvasNode, CanvasRuntimeDeps } from "./sessionTypes";
 
 interface CanvasMessageDto {
   role: "user" | "assistant" | "tool" | "skill" | "checkpoint";
@@ -302,9 +228,18 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
       }
       if (type === "turn" && payload && typeof payload === "object") {
         const lifecycle = payload as TurnLifecycleEvent;
+        const stateColor = lifecycle.state as NodeStateColor;
+        const node = runtime.get(nodeId)?.node;
+        if (node) node.stateColor = stateColor;
+        store.updateNode(nodeId, { stateColor });
         runtime.transition(nodeId, (r) => {
           if (!r.liveSnapshot) return {};
-          return { liveSnapshot: applyLifecycleToSnapshot(r.liveSnapshot, lifecycle) };
+          return {
+            liveSnapshot: applyLifecycleToSnapshot(r.liveSnapshot, lifecycle),
+            ...(lifecycle.state === "completed" || lifecycle.state === "failed" || lifecycle.state === "aborted"
+              ? { terminalStateColor: lifecycle.state }
+              : {}),
+          };
         });
       }
       // Assistant content is projected through the live-turn snapshot/patch
@@ -496,7 +431,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
       systemPrompt: record.systemPrompt,
       model: record.model,
       thinkingLevel: record.thinkingLevel,
-      color: record.color,
+      stateColor: record.stateColor,
       layout: record.layout,
       frozenContext: record.frozenContext,
       branchPoint: record.branchPoint,
@@ -527,7 +462,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
       current.seed = record.seed as Seed | undefined;
       current.systemPrompt = record.systemPrompt;
       current.model = record.model;
-      current.color = record.color;
+      current.stateColor = record.stateColor;
       current.layout = record.layout;
       current.frozenContext = record.frozenContext;
       current.branchPoint = record.branchPoint;
@@ -793,7 +728,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
     return {
       systemPrompt: systemPromptFor(n),
       model: n.model,
-      thinkingLevel: n.thinkingLevel ?? "off",
+      thinkingLevel: n.thinkingLevel ?? deps.getDefaultThinkingLevel?.(n.id) ?? "off",
       messages: effectiveMessages(n),
     };
   }
@@ -1234,8 +1169,8 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
     ) ?? 0,
     systemPrompt: n.systemPrompt,
     model: n.model,
-    thinkingLevel: n.thinkingLevel,
-    color: n.color,
+    thinkingLevel: n.thinkingLevel ?? deps.getDefaultThinkingLevel?.(n.id),
+    stateColor: n.stateColor,
     layout: n.layout,
     messages: n.messages.flatMap<CanvasMessageDto>((m, seq) => {
       const role = roleOf(m);
@@ -1711,7 +1646,11 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
     await prepareMcpTools(arg.nodeId);
     let activeTurn: { turnId: string; signal: AbortSignal } | undefined;
     let promptFromSeq = node.messages.length;
-    const shouldNameSession = !isDelegatedNode(node) && arg.text.trim().length > 0 && node.messages.length === 0;
+    const sessionBeforeTurn = store.getSession(node.sessionId);
+    const shouldNameSession = !isDelegatedNode(node) && arg.text.trim().length > 0 && (
+      Boolean(sessionBeforeTurn && shouldAutoTitleSession(sessionBeforeTurn))
+      || (node.messages.length === 0 && shouldAutoTitleNode(node))
+    );
     const query = await queries.run({
       nodeId: arg.nodeId,
       operation: "send",
@@ -1763,6 +1702,14 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
     const { result } = query;
     clearLiveTurn(arg.nodeId);
     if (!result.ok) {
+      // Lifecycle events normally persist terminal state. Reconcile again at the
+      // send boundary so an engine-side abort cannot remain "running" on reload.
+      if (result.reason === "aborted" || result.reason === "failed") {
+        const stateColor = result.reason === "aborted" ? "aborted" : "failed";
+        node.stateColor = stateColor;
+        store.updateNode(arg.nodeId, { stateColor });
+        if (activeTurn) clearTodoPlanForTurn(arg.nodeId, activeTurn.turnId);
+      }
       if (result.reason === "failed" && isContextOverflow(query.error)) return retrySendAfterOverflow(node, promptFromSeq);
       if (result.reason === "failed") events.emit(arg.nodeId, "error", String((query.error as any)?.message ?? query.error));
       return { ok: false, reason: result.reason };
@@ -1803,7 +1750,10 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
     queries.abort(nodeId);
     clearLiveTurn(nodeId);
     runtime.get(nodeId)?.manualCompact?.abort();
-    if (active) approvals.cancelByTurn(nodeId, active.turnId, "aborted");
+    if (active) {
+      clearTodoPlanForTurn(nodeId, active.turnId);
+      approvals.cancelByTurn(nodeId, active.turnId, "aborted");
+    }
     return { ok: true };
   }
 
@@ -1915,7 +1865,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
     return { ok: true };
   }
 
-  function update(arg: { nodeId: string; title?: string; color?: string }) {
+  function update(arg: { nodeId: string; title?: string; stateColor?: "idle"; archived?: boolean }) {
     const node = loadNode(arg.nodeId);
     if (!node) return { ok: false };
     const title = arg.title?.trim();
@@ -1923,10 +1873,13 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
       node.title = title;
       store.updateNode(arg.nodeId, { title, titleState: "manual" });
     }
-    if (Object.prototype.hasOwnProperty.call(arg, "color")) {
-      const color = arg.color?.trim() ?? "";
-      node.color = color || undefined;
-      store.updateNode(arg.nodeId, { color });
+    if (arg.stateColor === "idle") {
+      node.stateColor = "idle";
+      store.updateNode(arg.nodeId, { stateColor: "idle" });
+    }
+    if (typeof arg.archived === "boolean") {
+      node.archived = arg.archived;
+      store.updateNode(arg.nodeId, { archived: arg.archived });
     }
     return { ok: true, node: dto(node) };
   }

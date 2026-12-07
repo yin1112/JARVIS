@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { globalSettingsPath } from "./paths";
 import type { ModelDiagnostic, ModelRef, RegistryModel } from "./types";
 import type { ModelRegistry } from "./registry";
+import { isThinkingLevel, type ThinkingLevel } from "./thinkingLevels";
 import { migrateLegacyModelRef, parseStoredModelRef, type StoredModelSelection } from "./modelRef";
 
 type JsonObject = Record<string, unknown>;
@@ -16,6 +17,7 @@ export interface ScopedSettingsOptions {
 export interface ScopedModelSettings {
   defaults?: {
     model?: ModelRef;
+    thinkingLevel?: ThinkingLevel;
   };
   ui?: JsonObject;
 }
@@ -94,6 +96,7 @@ function normalizeSettings(value: unknown): ScopedModelSettings {
   return {
     defaults: {
       model: asModelRef(isObject(value.defaults) ? value.defaults.model : undefined),
+      thinkingLevel: isObject(value.defaults) && isThinkingLevel(value.defaults.thinkingLevel) ? value.defaults.thinkingLevel : undefined,
     },
     ui: isObject(value.ui) ? value.ui : undefined,
   };

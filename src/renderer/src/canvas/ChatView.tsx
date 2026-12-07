@@ -301,6 +301,8 @@ export default function ChatView({
               setBusy(false);
               setThinking(false);
               void refreshMetrics();
+              // Terminal state is emitted after finalize persists the engine delta.
+              onTreeChange?.();
             }
           }
           break;

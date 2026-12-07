@@ -7,11 +7,11 @@ describe("node update synchronization", () => {
     const listener = vi.fn();
     const unsubscribe = subscribeNodeUpdates(listener);
 
-    publishNodeUpdate({ id: "node-1", sessionId: "session-1", color: "blue", title: "策略研究" });
-    expect(listener).toHaveBeenCalledWith({ id: "node-1", sessionId: "session-1", color: "blue", title: "策略研究" });
+    publishNodeUpdate({ id: "node-1", sessionId: "session-1", stateColor: "completed", title: "策略研究" });
+    expect(listener).toHaveBeenCalledWith({ id: "node-1", sessionId: "session-1", stateColor: "completed", title: "策略研究" });
 
     unsubscribe();
-    publishNodeUpdate({ id: "node-1", sessionId: "session-1", color: "green" });
+    publishNodeUpdate({ id: "node-1", sessionId: "session-1", stateColor: "completed" });
     expect(listener).toHaveBeenCalledTimes(1);
   });
 });

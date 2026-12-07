@@ -734,63 +734,6 @@
   position: relative;
   cursor: auto;
 }
-/* 节点颜色标签（macOS Finder 式）：头部左侧圆点 + 取色浮层 */
-.node-color {
-  position: relative;
-  flex: none;
-  display: flex;
-  align-items: center;
-}
-.color-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: var(--r-pill);
-  border: 1.5px solid var(--border-strong);
-  background: transparent;
-  padding: 0;
-  cursor: pointer;
-  transition: box-shadow 0.14s, transform 0.14s;
-}
-.color-dot.is-set {
-  border-color: transparent;
-}
-.color-dot:hover {
-  transform: scale(1.12);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-.color-pop {
-  position: absolute;
-  top: calc(100% + 7px);
-  left: -4px;
-  z-index: 30;
-  display: grid;
-  grid-template-columns: repeat(4, auto);
-  gap: 6px;
-  padding: 8px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  box-shadow: var(--shadow-float);
-}
-.color-swatch {
-  width: 18px;
-  height: 18px;
-  border-radius: var(--r-pill);
-  border: none;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  color: var(--on-accent);
-  padding: 0;
-}
-.color-swatch.is-none {
-  background: var(--surface-2);
-  border: 1px solid var(--border-strong);
-  color: var(--muted);
-}
-.color-swatch:hover {
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
 /* 折叠子树 = 最右侧幽灵图标按钮（展开=▾ / 折叠=▸ + 计数徽标） */
 .tree-toggle {
   position: relative;

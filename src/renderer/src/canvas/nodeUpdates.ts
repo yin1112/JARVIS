@@ -5,7 +5,7 @@ import type { CanvasNodeDto } from "../env";
 const NODE_UPDATED_EVENT = "loom:node-updated";
 
 export type NodeUpdate = Pick<CanvasNodeDto, "id" | "sessionId"> &
-  Partial<Pick<CanvasNodeDto, "title" | "color">>;
+  Partial<Pick<CanvasNodeDto, "title" | "stateColor" | "archived">>;
 
 export function publishNodeUpdate(update: NodeUpdate) {
   window.dispatchEvent(new CustomEvent<NodeUpdate>(NODE_UPDATED_EVENT, { detail: update }));

@@ -59,4 +59,4 @@ export type LiveTurnEvent =
   | { type: "upsert"; snapshot: LiveTurnSnapshot }
   | LiveTurnPatch
   | { type: "replace"; nodeId: string; turnId: string; revision: number; snapshot: LiveTurnSnapshot }
-  | { type: "remove"; nodeId: string; revision: number };
+  | { type: "remove"; nodeId: string; revision: number; stateColor?: "completed" | "failed" | "aborted" };

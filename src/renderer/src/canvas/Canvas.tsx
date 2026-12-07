@@ -42,7 +42,6 @@ const NODE_H = 440; // 卡片默认高度（更高；可经 NodeResizer 拖拽�
 const GAP_X = 150; // 父子之间的水平间距（子节点在父的右侧，拉开距离）
 const ROW_H = 520; // 兄弟/叶子之间的纵向间距（默认卡片高 440，留出阅读和工具条空间）
 const READABLE_FIT_ZOOM = 0.82;
-const FOCUS_MARGIN = 64;
 
 function viewportDuration() {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : 220;
@@ -127,7 +126,7 @@ function toNode(
       frozenContextTokenEstimate: dto.frozenContextTokenEstimate,
       systemPrompt: dto.systemPrompt,
       model: dto.model || fallbackModel,
-      color: dto.color,
+      stateColor: dto.stateColor,
       branchPoint: dto.branchPoint,
       fresh,
       isRoot: !dto.parentId,
@@ -449,13 +448,13 @@ function CanvasContent({
       }
       const target = nodes.find((node) => node.id === id);
       if (target && flowRef.current) {
-        flowRef.current.setViewport({
-          x: FOCUS_MARGIN - target.position.x,
-          y: FOCUS_MARGIN - target.position.y,
-          zoom: 1,
-        }, {
-          duration: opts?.duration ?? 260,
-        });
+        const width = target.measured?.width ?? (Number(target.style?.width) || CARD_W);
+        const height = target.measured?.height ?? (Number(target.style?.height) || NODE_H);
+        flowRef.current.setCenter(
+          target.position.x + width / 2,
+          target.position.y + height / 2,
+          { zoom: 1, duration: opts?.duration ?? 260 },
+        );
       }
       setNodes((nds) => nds.map((node) => ({ ...node, selected: node.id === id })));
       if (opts?.flash) {
@@ -623,22 +622,14 @@ function CanvasContent({
         setNodes((nds) =>
           nds.map((n) => (n.id === id ? { ...n, data: { ...n.data, title } } : n)),
         );
-        publishNodeUpdate({ id, sessionId, title: updated?.node?.title ?? title, color: updated?.node?.color });
-        treeChangeRef.current?.();
-      },
-      onSetColor: async (id: string, color: string) => {
-        const updated = window.api ? await window.api.canvas.update(id, { color }) : undefined;
-        setNodes((nds) =>
-          nds.map((n) => (n.id === id ? { ...n, data: { ...n.data, color: color || undefined } } : n)),
-        );
-        publishNodeUpdate({ id, sessionId, title: updated?.node?.title, color: updated?.node?.color ?? (color || undefined) });
+        publishNodeUpdate({ id, sessionId, title: updated?.node?.title ?? title });
         treeChangeRef.current?.();
       },
       onNodeUpdated: (update: NodeUpdate) => {
         titleRef.current.set(update.id, update.title ?? titleRef.current.get(update.id) ?? "");
         setNodes((nds) => nds.map((node) =>
           node.id === update.id
-            ? { ...node, data: { ...node.data, ...(update.title !== undefined ? { title: update.title } : {}), ...(update.color !== undefined ? { color: update.color } : {}) } }
+            ? { ...node, data: { ...node.data, ...(update.title !== undefined ? { title: update.title } : {}), ...(update.stateColor !== undefined ? { stateColor: update.stateColor } : {}) } }
             : node,
         ));
         publishNodeUpdate(update);
@@ -657,7 +648,7 @@ function CanvasContent({
     titleRef.current.set(update.id, update.title ?? titleRef.current.get(update.id) ?? "");
     setNodes((nds) => nds.map((node) =>
       node.id === update.id
-        ? { ...node, data: { ...node.data, ...(update.title !== undefined ? { title: update.title } : {}), ...(update.color !== undefined ? { color: update.color } : {}) } }
+        ? { ...node, data: { ...node.data, ...(update.title !== undefined ? { title: update.title } : {}), ...(update.stateColor !== undefined ? { stateColor: update.stateColor } : {}) } }
         : node,
     ));
   }), [sessionId, setNodes]);

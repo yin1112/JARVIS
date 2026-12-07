@@ -249,25 +249,25 @@ export default function App() {
 
   const discoverExternalProjects = useCallback(async () => {
     const api = window.api?.externalAgent?.projects;
-    if (!api) return { ok: false, message: "项目发现不可用。" };
+    if (!api) return { ok: false, message: t("workbench.projectDiscoveryUnavailable") };
     return api.discover();
-  }, []);
+  }, [t]);
 
   const addExternalProjects = useCallback(async (cwds: string[]) => {
     const api = window.api?.externalAgent?.projects;
-    if (!api) return { ok: false, message: "项目发现不可用。" };
+    if (!api) return { ok: false, message: t("workbench.projectDiscoveryUnavailable") };
     const result = await api.add(cwds);
     if (result.ok && result.projects) setExternalProjects(result.projects);
     return { ok: result.ok, ...(result.message ? { message: result.message } : {}) };
-  }, []);
+  }, [t]);
 
   const removeExternalProject = useCallback(async (cwd: string) => {
     const api = window.api?.externalAgent?.projects;
-    if (!api) return { ok: false, message: "项目不可用。" };
+    if (!api) return { ok: false, message: t("workbench.projectUnavailable") };
     const result = await api.remove(cwd);
     if (result.ok && result.projects) setExternalProjects(result.projects);
     return { ok: result.ok, ...(result.message ? { message: result.message } : {}) };
-  }, []);
+  }, [t]);
 
   const loadExternalHistory = useCallback(async (cwd: string) => {
     const api = window.api?.externalAgent?.history;
@@ -295,7 +295,7 @@ export default function App() {
     title?: string;
   }) => {
     const api = window.api?.externalAgent?.history;
-    if (!api) return { ok: false, message: "历史会话不可用。" };
+    if (!api) return { ok: false, message: t("workbench.historyUnavailable") };
     const result = await api.open(input);
     if (result.ok && result.session) {
       setExternalAgents((state) =>
@@ -307,7 +307,7 @@ export default function App() {
       ...(result.session ? { sessionId: result.session.id } : {}),
       ...(result.message ? { message: result.message } : {}),
     };
-  }, []);
+  }, [t]);
 
   const startExternalAgent = useCallback(async (tool: ExternalAgentTool, cwd: string, model?: string) => {
     if (!window.api?.externalAgent) return { ok: false, message: "外部 agent 不可用。" };
@@ -588,6 +588,11 @@ export default function App() {
                   selectNode(nodeId);
                 }}
                 onOpenCreateProject={openCreateProject}
+                onUpdateProject={async (id, input) => {
+                  await window.api.projects.update(id, input);
+                  await reloadProjects();
+                }}
+                onPickProjectFolder={pickProjectFolder}
                 onRenameProject={async (id, name) => {
                   await window.api.projects.rename(id, name);
                   reloadProjects();
@@ -623,10 +628,6 @@ export default function App() {
                   if (window.api) await window.api.canvas.delete(id);
                   if (activeNodeId === id) selectNode(null);
                   setTreeVersion((version) => version + 1);
-                }}
-                onSetSessionColor={async (_sessionId, nodeId, color) => {
-                  if (window.api) await window.api.canvas.update(nodeId, { color });
-                  bumpProjectTree();
                 }}
                 theme={theme}
                 toggleTheme={toggleTheme}

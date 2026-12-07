@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react";
-import { Check, ChevronDown, ChevronRight, Folder, FolderOpen, PanelTopClose, Pencil, Pin, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronDown, ChevronRight, Folder, FolderOpen, PanelTopClose, Pencil, Pin, Settings, Trash2 } from "lucide-react";
 import { useShallow } from "zustand/shallow";
 import type { CanvasNodeDto, ProjectMeta, SessionMeta, SettingsPayload } from "./env";
 import { publishNodeUpdate, subscribeNodeUpdates } from "./canvas/nodeUpdates";
@@ -14,10 +14,10 @@ import { useI18n } from "./i18n/I18nProvider";
 import { localizedNodeTitle, localizedSessionTitle } from "./i18n/titleLabels";
 import { SettingsNav } from "./settings/SettingsNav";
 import { WorkstationProjects } from "./workbench/WorkstationProjects";
+import { ProjectSettingsDialog } from "./project/ProjectSettingsDialog";
 
 const SIDEBAR_PROJECT_EXPANSION_KEY = "loom:sidebar:expanded-projects";
 const SIDEBAR_SESSION_EXPANSION_KEY = "loom:sidebar:expanded-sessions";
-const NODE_COLORS = ["gray", "red", "orange", "yellow", "green", "blue", "purple"] as const;
 
 function readStoredSet(key: string): Set<string> {
   try {
@@ -52,43 +52,41 @@ function SidebarNodeRow({
   nodeId,
   active,
   title,
-  colorControl,
   onClick,
   paddingLeft,
   actions,
+  archived = false,
   root = false,
 }: {
   nodeId: string;
   active: boolean;
   title: string;
-  colorControl: ReactNode;
   onClick: () => void;
   paddingLeft?: number;
   actions?: ReactNode;
+  archived?: boolean;
   root?: boolean;
 }) {
-  const liveTurn = useWorkspaceStore((state) => state.turnsByNodeId[nodeId]);
-  const { t } = useI18n();
+  const stateColor = useWorkspaceStore((state) => state.nodesById[nodeId]?.stateColor ?? "idle");
   return (
     <div
-      className={`sb-session-row ${root ? "is-root" : "is-child"} ${active ? "active" : ""}`}
+      className={`sb-session-row ${root ? "is-root" : "is-child"} ${active ? "active" : ""} ${archived ? "is-archived" : ""}`}
       style={paddingLeft ? { paddingLeft } : undefined}
     >
-      {liveTurn ? (
-        <span
-          className="node-running-indicator"
-          data-testid={`node-running-${nodeId}`}
-          role="status"
-          aria-label={`${title} ${t("nav.generating")}`}
-          title={t("nav.generating")}
-        />
-      ) : colorControl}
+      <span
+        className={`node-state-dot is-${stateColor}`}
+        data-testid={stateColor === "running" ? `node-running-${nodeId}` : `node-state-${nodeId}`}
+        data-state={stateColor}
+        role="status"
+        aria-label={`${title} ${stateColor}`}
+        title={stateColor}
+      />
       <button
         className={`sb-branch sb-root-row ${active ? "active" : ""}`}
         onClick={onClick}
         aria-label={title}
       >
-        <span>{title}</span>
+        <span className={archived ? "line-through" : undefined}>{title}</span>
       </button>
       {actions}
     </div>
@@ -137,6 +135,8 @@ export default function Sidebar({
   onFocusNode,
   onOpenCreateProject,
   onRenameProject,
+  onUpdateProject,
+  onPickProjectFolder,
   onDeleteProject,
   onPinProject,
   onSelectProject,
@@ -145,7 +145,6 @@ export default function Sidebar({
   onDeleteSession,
   onRenameNode,
   onDeleteNode,
-  onSetSessionColor,
   theme,
   toggleTheme,
 }: {
@@ -156,6 +155,8 @@ export default function Sidebar({
   onFocusNode: (sessionId: string, nodeId: string) => void;
   onOpenCreateProject: () => void;
   onRenameProject: (id: string, name: string) => void;
+  onUpdateProject?: (id: string, input: { name: string; sourceRoots: string[] }) => void | Promise<void>;
+  onPickProjectFolder?: () => Promise<string | undefined>;
   onDeleteProject: (id: string) => void;
   onPinProject: (id: string, pinned: boolean) => void;
   onSelectProject?: (id: string) => void;
@@ -164,7 +165,6 @@ export default function Sidebar({
   onDeleteSession?: (id: string) => void;
   onRenameNode?: (id: string, title: string) => void;
   onDeleteNode?: (id: string) => void;
-  onSetSessionColor?: (sessionId: string, nodeId: string, color: string) => void | Promise<void>;
   theme: "light" | "dark";
   toggleTheme: () => void;
   settings?: SettingsPayload | null;
@@ -172,6 +172,7 @@ export default function Sidebar({
   const { t } = useI18n();
   const displaySessionTitle = (session: SessionMeta) => localizedSessionTitle(session.title, t, session.titleState);
   const [renaming, setRenaming] = useState<ProjectMeta | null>(null);
+  const [configuring, setConfiguring] = useState<ProjectMeta | null>(null);
   const [deleting, setDeleting] = useState<ProjectMeta | null>(null);
   const [renamingSession, setRenamingSession] = useState<SessionMeta | null>(null);
   const [deletingSession, setDeletingSession] = useState<SessionMeta | null>(null);
@@ -180,7 +181,6 @@ export default function Sidebar({
   const [projectExpanded, setProjectExpanded] = useState<Set<string>>(() => readStoredSet(SIDEBAR_PROJECT_EXPANSION_KEY));
   const [sessionExpanded, setSessionExpanded] = useState<Set<string>>(() => readStoredSet(SIDEBAR_SESSION_EXPANSION_KEY));
   const [expanded, setExpanded] = useState<Set<string>>(new Set(["agent:claude", "agent:codex"]));
-  const [sessionColorOpen, setSessionColorOpen] = useState<string | null>(null);
   const projects = useWorkspaceStore(useShallow(selectProjects));
   const sessionsById = useWorkspaceStore((state) => state.sessionsById);
   const nodesById = useWorkspaceStore((state) => state.nodesById);
@@ -190,7 +190,8 @@ export default function Sidebar({
   useEffect(() => subscribeNodeUpdates((update) => {
     useWorkspaceStore.getState().patchNode(update.id, {
       ...(update.title !== undefined ? { title: update.title } : {}),
-      ...(update.color !== undefined ? { color: update.color } : {}),
+      ...(update.stateColor !== undefined ? { stateColor: update.stateColor } : {}),
+      ...(update.archived !== undefined ? { archived: update.archived } : {}),
     });
   }), []);
 
@@ -291,7 +292,16 @@ export default function Sidebar({
   }, []);
 
   const focusNode = useCallback((sessionId: string, nodeId: string) => {
-    const session = useWorkspaceStore.getState().sessionsById[sessionId];
+    const store = useWorkspaceStore.getState();
+    const stateColor = store.nodesById[nodeId]?.stateColor;
+    // Clicking acknowledges terminal attention states, but must not overwrite
+    // a live turn's running/approval state in either the store or persistence.
+    if (stateColor !== "running" && stateColor !== "awaiting_approval") {
+      store.patchNode(nodeId, { stateColor: "idle" });
+      publishNodeUpdate({ id: nodeId, sessionId, stateColor: "idle" });
+      void window.api?.canvas?.update?.(nodeId, { stateColor: "idle" });
+    }
+    const session = store.sessionsById[sessionId];
     if (session) {
       if (session.projectId !== ctx.activeProjectId) onSelectProject?.(session.projectId);
       setProjectExpanded((prev) => new Set(prev).add(session.projectId));
@@ -301,37 +311,6 @@ export default function Sidebar({
     onFocusNode(sessionId, nodeId);
   }, [ctx.activeProjectId, ctx.setActiveNodeId, onFocusNode, onSelectProject]);
 
-  const renderNodeColor = (sessionId: string, node: CanvasNodeDto) => {
-    const colorKey = `${sessionId}:${node.id}`;
-    const updateColor = (color: string) => {
-      void onSetSessionColor?.(sessionId, node.id, color);
-      publishNodeUpdate({ id: node.id, sessionId, color: color || undefined });
-      useWorkspaceStore.getState().patchNode(node.id, { color: color || undefined });
-      setSessionColorOpen(null);
-    };
-    return (
-      <div className="session-color">
-        <button
-          className={`color-dot ${node.color ? "is-set" : ""}`}
-          style={node.color ? { background: `var(--label-${node.color})` } : undefined}
-          title={t("nav.sessionColor")}
-          aria-label={t("nav.branchColor", { title: localizedNodeTitle(node.title || DEFAULT_ROOT_TITLE, t, node.titleState) })}
-          onClick={(event) => {
-            event.stopPropagation();
-            setSessionColorOpen((current) => current === colorKey ? null : colorKey);
-          }}
-        />
-        <div className={`color-pop session-color-pop ${sessionColorOpen === colorKey ? "is-open" : ""}`}>
-          <button className="color-swatch is-none" title={t("nav.noColor")} onClick={() => updateColor("")}>{!node.color && <Check size={11} />}</button>
-          {NODE_COLORS.map((color) => (
-            <button key={color} className="color-swatch" style={{ background: `var(--label-${color})` }} title={color} onClick={() => updateColor(color)}>
-              {node.color === color && <Check size={11} />}
-            </button>
-          ))}
-        </div>
-      </div>
-    );
-  };
 
   const createSessionForProject = useCallback((projectId: string) => {
     onCreateSession?.(projectId);
@@ -384,6 +363,18 @@ export default function Sidebar({
                 }}
               >
                 <Pin size={13} fill={w.pinned ? "currentColor" : "none"} />
+              </button>
+            </Tip>
+            <Tip label={t("projectSettings.action")}>
+              <button
+                className="grid size-6 cursor-pointer place-items-center rounded-loom-sm border-0 bg-transparent p-0 text-loom-muted hover:bg-loom-text/8 hover:text-loom-text"
+                aria-label={t("projectSettings.action")}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setConfiguring(w);
+                }}
+              >
+                <Settings size={13} />
               </button>
             </Tip>
             <Tip label={t("nav.rename")}>
@@ -445,11 +436,18 @@ export default function Sidebar({
                           root={depth === 0}
                           active={ctx.activeSessionId === session.id && activeNodeId === node.id}
                           title={localizedNodeTitle(node.title || (depth === 0 ? DEFAULT_ROOT_TITLE : DEFAULT_BRANCH_TITLE), t, node.titleState)}
-                          colorControl={renderNodeColor(session.id, node)}
+                          archived={node.archived}
                           paddingLeft={depth === 0 ? 16 : 28 + (depth - 1) * 12}
                           onClick={() => focusNode(session.id, node.id)}
                           actions={(
                             <span className="session-actions">
+                              {depth > 0 && <Tip label={node.archived ? t("nav.unarchive") : t("nav.archive")}><button aria-label={`${node.archived ? t("nav.unarchive") : t("nav.archive")}${localizedNodeTitle(node.title, t, node.titleState)}`} onClick={async () => {
+                                const archived = !node.archived;
+                                const updated = await window.api?.canvas.update(node.id, { archived });
+                                if (window.api && !updated?.ok) return;
+                                useWorkspaceStore.getState().patchNode(node.id, { archived });
+                                publishNodeUpdate({ id: node.id, sessionId: node.sessionId, archived });
+                              }}>{node.archived ? <ArchiveRestore size={13} /> : <Archive size={13} />}</button></Tip>}
                               <Tip label={t("nav.rename")}><button aria-label={`${t("nav.rename")}${t("nav.branch")}`} onClick={() => setRenamingNode(node)}><Pencil size={13} /></button></Tip>
                               <Tip label={t("nav.delete")}><button aria-label={`${t("nav.delete")}${t("nav.branch")}`} onClick={() => setDeletingNode(node)}><Trash2 size={13} /></button></Tip>
                             </span>
@@ -478,7 +476,6 @@ export default function Sidebar({
         aria-label={t("nav.collapseGroup", { label })}
         onClick={() => {
           setProjectExpanded((current) => new Set([...current].filter((id) => !projectIds.has(id))));
-          setSessionColorOpen(null);
         }}
       >
         <PanelTopClose size={15} strokeWidth={1.5} />
@@ -560,6 +557,12 @@ export default function Sidebar({
         <SettingsNav value={ctx.settingsSection} onValueChange={ctx.setSettingsSection} />
       )}
 
+      <ProjectSettingsDialog
+        project={configuring}
+        onOpenChange={(open) => !open && setConfiguring(null)}
+        onPickFolder={onPickProjectFolder ?? (async () => undefined)}
+        onSubmit={onUpdateProject ?? (() => undefined)}
+      />
       <RenameDialog
         open={!!renaming}
         onOpenChange={(o) => !o && setRenaming(null)}

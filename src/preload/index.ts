@@ -7,6 +7,7 @@ import type { AgentMetricTotals } from "../common/telemetry";
 import type { McpConfigInput, McpSafeServerDto, McpSettingsSnapshot, McpSaveRequest, McpScopeContext } from "../common/mcp";
 import type { LiveTurnEvent, LiveTurnSnapshot } from "../common/liveTurns";
 import type { FileArtifactActionRequest, FileArtifactActionResult } from "../common/fileArtifacts";
+import type { ApprovalCenterEvent, ApprovalDecision, ApprovalRequest } from "../common/approval";
 import type {
   ExternalAgentEvent,
   ExternalAgentHistorySession,
@@ -29,41 +30,6 @@ import {
 } from "../common/filePreview";
 
 type CanvasEvent = { nodeId: string; type: string; payload?: unknown };
-type ApprovalScope = "once" | "node-session" | "persistent";
-type ApprovalDecision = {
-  requestId: string;
-  nodeId: string;
-  turnId: string;
-  toolCallId: string;
-  toolName: string;
-  capability?: "read" | "write" | "delete" | "network" | "external-mutation" | "mcp" | "permission-escalation" | "command";
-  normalizedTarget?: string;
-  action: "allow" | "deny";
-  scope?: ApprovalScope;
-};
-type ApprovalRequest = {
-  requestId: string;
-  nodeId: string;
-  turnId: string;
-  toolCallId: string;
-  toolName: string;
-  capability?: "read" | "write" | "delete" | "network" | "external-mutation" | "mcp" | "permission-escalation" | "command";
-  risk?: "low" | "elevated" | "high";
-  target: string;
-  normalizedTarget?: string;
-  reason?: string;
-  sandboxMode?: "read-only" | "workspace-write" | "danger-full-access";
-  approvalPolicy?: "untrusted" | "on-request" | "never";
-  reviewer?: "user" | "auto-review";
-  preview: { title: string; description?: string; args?: unknown };
-  defaultScope: ApprovalScope;
-  createdAt: number;
-  expiresAt: number;
-  revision: number;
-};
-type ApprovalCenterEvent =
-  | { type: "upsert"; request: ApprovalRequest }
-  | { type: "remove"; requestId: string; revision: number };
 type MemoryRecordDto = {
   id: string;
   type: "user" | "feedback" | "project" | "reference";
@@ -106,7 +72,7 @@ const api = {
       ipcRenderer.invoke("node:delete", nodeId),
     setSystemPrompt: (nodeId: string, text: string): Promise<{ ok: boolean }> =>
       ipcRenderer.invoke("node:setSystemPrompt", { nodeId, text }),
-    update: (nodeId: string, patch: { title?: string; color?: string }): Promise<{ ok: boolean; node?: any }> =>
+    update: (nodeId: string, patch: { title?: string; stateColor?: "idle"; archived?: boolean }): Promise<{ ok: boolean; node?: any }> =>
       ipcRenderer.invoke("node:update", { nodeId, ...patch }),
     updateLayout: (nodeId: string, layout: { x: number; y: number; width: number; height: number }): Promise<any> =>
       ipcRenderer.invoke("node:updateLayout", { nodeId, layout }),
@@ -175,7 +141,7 @@ const api = {
     setLocale: (locale: "zh-CN" | "en"): void => ipcRenderer.send("settings:locale", locale),
     getPermissions: (): Promise<any> => ipcRenderer.invoke("settings:getPermissions"),
     setPermissions: (patch: any): Promise<any> => ipcRenderer.invoke("settings:setPermissions", patch),
-    setGlobalModel: (model: { providerId: string; modelId: string }): Promise<{ ok: boolean }> =>
+    setGlobalModel: (model: { providerId: string; modelId: string; thinkingLevel?: "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" }): Promise<{ ok: boolean }> =>
       ipcRenderer.invoke("settings:setGlobalModel", model),
     addProviderModel: (input: any): Promise<{ ok: boolean }> => ipcRenderer.invoke("settings:addProviderModel", input),
     loginProvider: (providerId: string): Promise<any> => ipcRenderer.invoke("settings:loginProvider", providerId),
@@ -306,6 +272,8 @@ const api = {
     create: (input?: string | { name?: string; sourceRoots?: string[] }): Promise<any> => ipcRenderer.invoke("project:create", input),
     rename: (id: string, name: string): Promise<any> =>
       ipcRenderer.invoke("project:rename", { id, name }),
+    update: (id: string, input: { name: string; sourceRoots: string[] }): Promise<any> =>
+      ipcRenderer.invoke("project:update", { id, ...input }),
     delete: (id: string): Promise<any> => ipcRenderer.invoke("project:delete", id),
     pin: (id: string, pinned: boolean): Promise<any> =>
       ipcRenderer.invoke("project:pin", { id, pinned }),

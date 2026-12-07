@@ -6,6 +6,7 @@ import type { FileListResult, FilePreviewResult, FileSearchRequest, FileSearchRe
 import type { FileArtifactActionRequest, FileArtifactActionResult, FileArtifactRef } from "../../../common/fileArtifacts";
 import type { McpConfigInput, McpSafeServerDto, McpSettingsSnapshot, McpSaveRequest, McpScopeContext } from "../../../common/mcp";
 import type { LiveTurnContentPart, LiveTurnEvent, LiveTurnPatch, LiveTurnSnapshot } from "../../../common/liveTurns";
+import type { ApprovalCenterEvent, ApprovalDecision, ApprovalRequest } from "../../../common/approval";
 import type {
   ExternalAgentEvent,
   ExternalAgentHistorySession,
@@ -108,7 +109,8 @@ export interface CanvasNodeDto {
   systemPrompt?: string;
   model?: ModelSelection;
   thinkingLevel?: ThinkingLevel;
-  color?: string;
+  stateColor?: import("../../../common/nodeState").NodeStateColor;
+  archived?: boolean;
   layout?: { x: number; y: number; width: number; height: number };
   branchPoint?: NodeBranchPoint;
   messages: NodeMsg[];
@@ -172,8 +174,6 @@ export interface TodoPlanEventPayload {
 export type TurnOperationKind = "send" | "regenerate" | "edit-resend";
 export type TurnState = "running" | "awaiting_approval" | "completed" | "aborted" | "failed";
 export type { LiveTurnContentPart, LiveTurnEvent, LiveTurnPatch, LiveTurnSnapshot } from "../../../common/liveTurns";
-export type ApprovalScope = "once" | "node-session" | "persistent";
-
 export interface TurnCanvasEventPayload {
   nodeId: string;
   turnId: string;
@@ -190,46 +190,10 @@ export interface TurnCanvasEventPayload {
   };
 }
 
-export interface ApprovalRequestPayload {
-  requestId: string;
-  nodeId: string;
-  turnId: string;
-  toolCallId: string;
-  toolName: string;
-  capability?: "read" | "write" | "delete" | "network" | "external-mutation" | "mcp" | "permission-escalation" | "command";
-  risk?: "low" | "elevated" | "high";
-  target: string;
-  normalizedTarget?: string;
-  reason?: string;
-  sandboxMode?: "read-only" | "workspace-write" | "danger-full-access";
-  approvalPolicy?: "untrusted" | "on-request" | "never";
-  reviewer?: "user" | "auto-review";
-  preview: {
-    title: string;
-    description?: string;
-    args?: unknown;
-  };
-  defaultScope: ApprovalScope;
-  createdAt: number;
-  expiresAt: number;
-  revision: number;
-}
-
-export type ApprovalCenterEvent =
-  | { type: "upsert"; request: ApprovalRequestPayload }
-  | { type: "remove"; requestId: string; revision: number };
-
-export interface ApprovalDecisionPayload {
-  requestId: string;
-  nodeId: string;
-  turnId: string;
-  toolCallId: string;
-  toolName: string;
-  capability?: ApprovalRequestPayload["capability"];
-  normalizedTarget?: string;
-  action: "allow" | "deny";
-  scope?: ApprovalScope;
-}
+export type ApprovalScope = import("../../../common/approval").ApprovalScope;
+export type ApprovalRequestPayload = ApprovalRequest;
+export type ApprovalDecisionPayload = ApprovalDecision;
+export type { ApprovalCenterEvent };
 
 export interface ToolCanvasEventPayload {
   state: "start" | "update" | "end";
@@ -331,6 +295,7 @@ export interface SettingsPayload {
   };
   modelRegistry?: ModelRegistryPayload;
   globalDefaultModel?: { providerId: string; modelId: string };
+  globalDefaultThinkingLevel?: ThinkingLevel;
   sources: { baseUrl: string; model: string; key: string };
   hasKey: boolean;
   legacyKeyPresent?: boolean;
@@ -480,7 +445,7 @@ declare global {
         editResend: (arg: { nodeId: string; seq: number; text: string }) => Promise<{ ok: boolean }>;
         delete: (nodeId: string) => Promise<{ ok: boolean; deletedIds: string[] }>;
         setSystemPrompt: (nodeId: string, text: string) => Promise<{ ok: boolean }>;
-        update: (nodeId: string, patch: { title?: string; color?: string }) => Promise<{ ok: boolean; node?: CanvasNodeDto }>;
+        update: (nodeId: string, patch: { title?: string; stateColor?: "idle"; archived?: boolean }) => Promise<{ ok: boolean; node?: CanvasNodeDto }>;
         updateLayout: (
           nodeId: string,
           layout: { x: number; y: number; width: number; height: number },
@@ -517,7 +482,7 @@ declare global {
         setLocale: (locale: "zh-CN" | "en") => void;
         getPermissions: () => Promise<NonNullable<SettingsPayload["permissions"]>>;
         setPermissions: (patch: Partial<NonNullable<SettingsPayload["permissions"]>>) => Promise<{ ok: boolean; permissions: NonNullable<SettingsPayload["permissions"]> }>;
-        setGlobalModel: (model: { providerId: string; modelId: string }) => Promise<{ ok: boolean }>;
+        setGlobalModel: (model: { providerId: string; modelId: string; thinkingLevel?: ThinkingLevel }) => Promise<{ ok: boolean }>;
         addProviderModel: (input: AddProviderModelPayload) => Promise<{ ok: boolean }>;
         loginProvider: (providerId: string) => Promise<{ ok: boolean; type?: "oauth"; error?: string }>;
         cancelLoginProvider: (providerId: string) => Promise<{ ok: boolean }>;
@@ -625,6 +590,7 @@ declare global {
         list: () => Promise<ProjectMeta[]>;
         create: (input?: string | { name?: string; sourceRoots?: string[] }) => Promise<ProjectMeta>;
         rename: (id: string, name: string) => Promise<{ ok: boolean }>;
+        update: (id: string, input: { name: string; sourceRoots: string[] }) => Promise<{ ok: boolean }>;
         delete: (id: string) => Promise<{ ok: boolean }>;
         pin: (id: string, pinned: boolean) => Promise<{ ok: boolean }>;
         updateUi: (id: string, ui: { activeSessionId?: string }) => Promise<{ ok: boolean }>;

@@ -15,6 +15,7 @@ export interface NodeRuntime {
   node: CanvasNode;
   pendingSkillIds: string[];
   liveSnapshot?: LiveTurnSnapshot;
+  terminalStateColor?: "completed" | "failed" | "aborted";
   manualCompact?: AbortController;
   /** 当前活跃 turn（turnRunner 写入）。 */
   activeTurn?: ActiveTurn;
@@ -96,7 +97,8 @@ export function createNodeRuntimeStore(deps: NodeRuntimeStoreDeps): NodeRuntimeS
         next.liveSnapshot = { ...next.liveSnapshot, revision: rev };
         deps.publishLive(event);
       } else {
-        deps.publishLive({ type: "remove", nodeId, revision: rev });
+        deps.publishLive({ type: "remove", nodeId, revision: rev, stateColor: next.terminalStateColor });
+        next.terminalStateColor = undefined;
       }
     }
     if (next.todoPlan !== cur.todoPlan && next.todoPlan) {

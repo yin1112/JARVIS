@@ -81,6 +81,88 @@ describe("Message thinking", () => {
   });
 });
 
+describe("Message math", () => {
+  it("renders single-dollar inline math inside an ordered-list item", () => {
+    const { container } = render(<Message role="assistant" text={"2. 为什么结果写成 $4x^2+y^2$"} />);
+
+    expect(container.querySelectorAll(".katex").length).toBe(1);
+    expect(container.querySelector(".katex-display")).toBeNull();
+    expect(container.textContent).toContain("为什么结果写成");
+  });
+
+  it("renders explicit display LaTeX without treating prose parentheses as math", () => {
+    const text = [
+      String.raw`\[A=\begin{bmatrix}a&b\\c&d\end{bmatrix}\]`,
+      "当 (A) 为对称矩阵时，即 (b=c)，有",
+      String.raw`\[x^\top A x=a x_1^2+2b x_1x_2+d x_2^2\]`,
+    ].join("\n\n");
+    const { container } = render(<Message role="assistant" text={text} />);
+
+    expect(container.querySelectorAll(".katex-display").length).toBe(2);
+    expect(container.querySelectorAll(".katex").length).toBe(2);
+    expect(container.textContent).toContain("当 (A) 为对称矩阵时，即 (b=c)，有");
+  });
+
+  it("renders left/right grouping without corrupting parentheses into delimiters", () => {
+    const text = "\\[x^\\mathrm{T}Ax=x^\\mathrm{T}\\left(\\frac{A+A^\\mathrm{T}}{2}\\right)x.\\]";
+    const { container } = render(<Message role="assistant" text={text} />);
+
+    expect(container.querySelectorAll(".katex-display").length).toBe(1);
+    expect(container.querySelector(".katex-error")).toBeNull();
+  });
+
+  it("renders the reported advanced formula set", () => {
+    const formulas = [
+      String.raw`\\left(\\frac{a+b}{c+d}\\right)^2`,
+      String.raw`x^\\top\\left(\\frac{A+A^\\top}{2}\\right)x`,
+      String.raw`\\left[1+\\left(\\frac{x}{a}\\right)^2\\right]^{-1}`,
+      String.raw`\\operatorname{tr}(A)=\\sum_{i=1}^{n}a_{ii}`,
+      String.raw`\\det(AB)=\\det(A)\\det(B)`,
+      String.raw`\\operatorname{rank}(A)\\leq\\min(m,n)`,
+      String.raw`\\ker(A)=\\{x\\in\\mathbb{R}^n:Ax=0\\}`,
+      String.raw`\\mathbb{R}^n=\\ker(A)\\oplus\\operatorname{im}(A^\\top)`,
+      String.raw`\\lim_{n\\to\\infty}\\left(1+\\frac{1}{n}\\right)^n=e`,
+      String.raw`\\frac{d}{dx}f(g(x))=f'(g(x))g'(x)`,
+      String.raw`\\nabla f(x)=\\begin{bmatrix}\\frac{\\partial f}{\\partial x_1}\\\\\\vdots\\\\\\frac{\\partial f}{\\partial x_n}\\end{bmatrix}`,
+      String.raw`\\nabla^2f(x)=\\begin{bmatrix}\\frac{\\partial^2f}{\\partial x_1^2}&\\frac{\\partial^2f}{\\partial x_1\\partial x_2}\\\\\\frac{\\partial^2f}{\\partial x_2\\partial x_1}&\\frac{\\partial^2f}{\\partial x_2^2}\\end{bmatrix}`,
+      String.raw`\\int_a^b f(x)\\,dx`,
+      String.raw`P(A\\mid B)=\\frac{P(A\\cap B)}{P(B)}`,
+      String.raw`P(A\\cup B)=P(A)+P(B)-P(A\\cap B)`,
+      String.raw`P(A)=\\sum_iP(A\\mid B_i)P(B_i)`,
+      String.raw`P(B_j\\mid A)=\\frac{P(A\\mid B_j)P(B_j)}{\\sum_iP(A\\mid B_i)P(B_i)}`,
+      String.raw`\\mathbb{E}[X]=\\sum_xxP(X=x)`,
+      String.raw`\\operatorname{Var}(X)=\\mathbb{E}[X^2]-\\mathbb{E}[X]^2`,
+      String.raw`\\operatorname{Cov}(X,Y)=\\mathbb{E}[(X-\\mathbb{E}X)(Y-\\mathbb{E}Y)]`,
+      String.raw`f(x)=\\frac{1}{\\sqrt{2\\pi\\sigma^2}}\\exp\\left(-\\frac{(x-\\mu)^2}{2\\sigma^2}\\right)`,
+      String.raw`X\\sim\\mathcal{N}(\\mu,\\sigma^2)`,
+      String.raw`(A\\cup B)^c=A^c\\cap B^c`,
+      String.raw`f(x)=\\begin{cases}x^2,&x\\geq0,\\\\-x,&x<0.\\end{cases}`,
+      String.raw`\\mathcal{F}\\{f\\}(\\omega)=\\int_{-\\infty}^{\\infty}f(t)e^{-i\\omega t}\\,dt`,
+    ];
+    const delimiter = "\\";
+    formulas.map((formula) => formula.split("\\\\").join("\\")).forEach((formula, index) => {
+      const text = `${delimiter}[${formula}${delimiter}]`;
+      const { container, unmount } = render(<Message role="assistant" text={text} />);
+      expect(container.querySelectorAll(".katex-display").length, `formula ${index + 1}: ${formula}`).toBe(1);
+      expect(container.querySelector(".katex-error"), `formula ${index + 1}: ${formula}`).toBeNull();
+      unmount();
+    });
+  });
+
+  it("uses Streamdown to tolerate incomplete streaming math and code fences", () => {
+    const { container, rerender } = render(<Message role="assistant" text={"Result: $$\n\\frac{1}{"} streaming />);
+    expect(container.querySelector(".katex-error")).toBeNull();
+
+    rerender(<Message role="assistant" text={"\`\`\`ts\nconst value = 1"} streaming />);
+    expect(container.querySelector("pre, code")).toBeTruthy();
+  });
+
+  it("does not expose unsafe javascript links", () => {
+    render(<Message role="assistant" text={"[unsafe](javascript:alert(1))"} />);
+    expect(screen.queryByRole("link", { name: "unsafe" })).toBeNull();
+  });
+});
+
 describe("Message error", () => {
   it("uses the shared Loom button style for retry", () => {
     const onRetry = vi.fn();
@@ -246,7 +328,7 @@ describe("Message file references", () => {
     render(<Message role="assistant" text="[OpenAI](https://openai.com)" />);
 
     const link = screen.getByRole("link", { name: "OpenAI" });
-    expect(link.getAttribute("href")).toBe("https://openai.com");
+    expect(link.getAttribute("href")).toBe("https://openai.com/");
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noreferrer");
   });

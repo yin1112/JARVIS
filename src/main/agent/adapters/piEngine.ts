@@ -184,7 +184,7 @@ export function createPiEngine(deps: PiEngineDeps): EngineFactory {
     };
   }
 
-  function attributedStream(stream: any, ref: { providerId: string; modelId: string }) {
+  function attributedStream(stream: any, ref: { providerId: string; modelId: string }, onError?: (error: unknown) => void) {
     return {
       ...stream,
       [Symbol.asyncIterator]() {
@@ -194,6 +194,7 @@ export function createPiEngine(deps: PiEngineDeps): EngineFactory {
             try {
               return await iterator.next();
             } catch (error) {
+              onError?.(error);
               throw attributeModelError(error, ref);
             }
           },
@@ -203,6 +204,7 @@ export function createPiEngine(deps: PiEngineDeps): EngineFactory {
         try {
           return await stream.result();
         } catch (error) {
+          onError?.(error);
           throw attributeModelError(error, ref);
         }
       },
@@ -221,7 +223,7 @@ export function createPiEngine(deps: PiEngineDeps): EngineFactory {
     const toolStartedAt = new Map<string, number>();
     const endedLlmRequests = new Set<string>();
     const now = () => Date.now();
-    const endLlm = (requestId: string, message: unknown, status: "ok" | "error" | "aborted") => {
+    const endLlm = (requestId: string, message: unknown, status: "ok" | "error" | "aborted", error?: unknown) => {
       if (endedLlmRequests.has(requestId)) return;
       endedLlmRequests.add(requestId);
       while (endedLlmRequests.size > MAX_ENDED_LLM_REQUESTS) {
@@ -245,7 +247,7 @@ export function createPiEngine(deps: PiEngineDeps): EngineFactory {
         ...(startedAt !== undefined ? { durationMs: Math.max(0, now() - startedAt) } : {}),
         ...(firstTokenAt !== undefined && startedAt !== undefined ? { ttftMs: Math.max(0, firstTokenAt - startedAt) } : {}),
         ...(usage ? { usage } : {}),
-        ...(response ? { attributes: { response } } : {}),
+        ...(response || error !== undefined ? { attributes: { ...(response ? { response } : {}), ...(error !== undefined ? { error } : {}) } } : {}),
       });
       llmStartedAt.delete(requestId);
       llmFirstTokenAt.delete(requestId);
@@ -284,9 +286,11 @@ export function createPiEngine(deps: PiEngineDeps): EngineFactory {
           },
         });
         try {
-          return attributedStream(modelContext.models.streamSimple(requestModel, context, options), ref);
+          return attributedStream(modelContext.models.streamSimple(requestModel, context, options), ref, (error) => {
+            endLlm(requestId, { provider: ref.providerId, model: ref.modelId }, "error", error);
+          });
         } catch (error) {
-          endLlm(requestId, { provider: ref.providerId, model: ref.modelId }, "error");
+          endLlm(requestId, { provider: ref.providerId, model: ref.modelId }, "error", error);
           throw attributeModelError(error, ref);
         }
       },
@@ -398,7 +402,9 @@ export function createPiEngine(deps: PiEngineDeps): EngineFactory {
           if (event.message?.role === "assistant") {
             if (activeLlmRequestId) {
               const stopReason = String((event.message as any).stopReason ?? "stop");
-              endLlm(activeLlmRequestId, event.message, stopReason === "aborted" ? "aborted" : stopReason === "error" ? "error" : "ok");
+              const status = stopReason === "aborted" ? "aborted" : stopReason === "error" ? "error" : "ok";
+              const providerError = status === "error" ? ((event.message as any).error ?? (event.message as any).errorMessage ?? event.message) : undefined;
+              endLlm(activeLlmRequestId, event.message, status, providerError);
             }
           }
           break;

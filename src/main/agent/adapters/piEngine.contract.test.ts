@@ -42,7 +42,9 @@ describe("piEngine hook contract", () => {
     const src = readFileSync(join(process.cwd(), "src/main/agent/adapters/piEngine.ts"), "utf-8");
 
     expect(src).toContain("const response = summarizeAssistantResponse(message)");
-    expect(src).toContain("...(response ? { attributes: { response } } : {})");
+    expect(src).toContain("...(response || error !== undefined ? { attributes:");
+    expect(src).toContain("...(response ? { response } : {})");
+    expect(src).toContain("...(error !== undefined ? { error } : {})");
   });
 
   it("cleans terminal LLM timing state", () => {

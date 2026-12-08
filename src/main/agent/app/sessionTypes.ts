@@ -84,6 +84,7 @@ export interface CanvasRuntimeDeps {
   };
   mcp?: McpToolProvider;
   hooks?: AgentHook[];
+  onHookError?: (error: unknown, context: { hook: string; phase: string }) => void;
   fileArtifacts?: {
     register(input: Omit<FileArtifactRecord, "id" | "status" | "version"> & { id?: string; version?: string }): { ref: FileArtifactRef; record: FileArtifactRecord };
     registerRecord(record: FileArtifactRecord): { ref: FileArtifactRef; record: FileArtifactRecord };

@@ -25,6 +25,7 @@ export function createNodeQueryEngine(deps: { engine: LlmEnginePort; turns: Turn
     request.onTurnStarted?.(turn);
     let handle: Awaited<ReturnType<LlmEnginePort["ensure"]>> | undefined;
     let from = 0;
+    let prepared = false;
     let error: unknown;
 
     try {
@@ -32,6 +33,7 @@ export function createNodeQueryEngine(deps: { engine: LlmEnginePort; turns: Turn
       turn.setAbortHandle(handle);
       const invocation = await request.prepare(handle);
       from = invocation.from ?? handle.messages.length;
+      prepared = true;
       if (invocation.kind === "prompt") await handle.prompt(invocation.message);
       else await handle.continue();
       const assistantError = assistantErrorFromDelta(handle.messages.slice(from));
@@ -41,7 +43,7 @@ export function createNodeQueryEngine(deps: { engine: LlmEnginePort; turns: Turn
     } finally {
       // Invalidated queries belong to a removed or superseded node and must
       // never persist a late engine delta. Aborted queries still retain output.
-      if (handle && !turn.isStale() && (!error || turn.signal.aborted)) await request.finalize(handle, from);
+      if (handle && prepared && !turn.isStale()) await request.finalize(handle, from);
     }
 
     return { result: deps.turns.settle(turn, error), error };

@@ -38,6 +38,8 @@ import { createNetworkRuntime, type NetworkRuntime } from "./networkProxy";
 import { readWindowsFixedProxy } from "./windowsProxySettings";
 import type { PermissionSettingsDto, UpdatePermissionsResult } from "../common/settings";
 import { safeExternalUrl } from "../common/externalUrl";
+import { normalizeRendererDiagnosticReport } from "../common/diagnostics";
+import { diagnostics, installProcessDiagnostics, observePromise } from "./diagnostics";
 
 // ---------------------------------------------------------------------------
 // 主进程：持久化(store) + 设置 + 会话 + 画布引擎(pi 多节点)。
@@ -71,6 +73,8 @@ function cancelProviderAuth(providerId: string) {
 // productName 只在 electron-builder 打包时写入 Info.plist；开发态 Electron
 // 二进制没有 Info.plist，app.getName() 默认返回 "Electron"，必须显式覆盖。
 app.setName(PRODUCT_NAME);
+installProcessDiagnostics();
+diagnostics().info("application.start", { version: app.getVersion(), packaged: app.isPackaged });
 const developmentIcon = developmentIconPath(process.cwd(), app.isPackaged);
 
 function resolvedTheme(): "light" | "dark" {
@@ -98,6 +102,13 @@ function registerIpc() {
   });
 
   // ---- settings ----
+  ipcMain.on("diagnostics:renderer-error", (event, value: unknown) => {
+    if (event.sender !== win?.webContents) return;
+    const report = normalizeRendererDiagnosticReport(value);
+    if (!report) return;
+    diagnostics().error(`renderer.${report.event}`, report.message, { ...report });
+  });
+
   ipcMain.on("settings:locale", (_event, locale: unknown) => {
     menuLocale = locale === "en" ? "en" : "zh-CN";
     invalidateAgent();
@@ -529,11 +540,17 @@ function createWindow() {
   win.webContents.on("did-start-navigation", (_event, _url, _isInPlace, isMainFrame) => {
     if (isMainFrame) markRendererNotReady(windowRef);
   });
-  win.webContents.on("render-process-gone", () => markRendererNotReady(windowRef));
+  win.webContents.on("render-process-gone", (_event, details) => {
+    markRendererNotReady(windowRef);
+    diagnostics().error("electron.renderer_process_gone", undefined, { reason: details.reason, exitCode: details.exitCode });
+  });
+  win.webContents.on("did-fail-load", (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
+    if (isMainFrame) diagnostics().error("electron.renderer_load_failed", errorDescription, { errorCode, validatedURL });
+  });
   win.webContents.on("destroyed", () => markRendererNotReady(windowRef));
   win.on("closed", () => {
     markRendererNotReady(windowRef);
-    void externalAgents?.stop();
+    if (externalAgents) observePromise(externalAgents.stop(), "external_agents.stop.failed");
     externalAgents = null;
     win = null;
   });
@@ -564,7 +581,7 @@ app.whenReady().then(async () => {
     settings: () => store.getSettings().memory,
     extractor: createRuntimeMemoryExtractor({ loadRegistry: () => ModelRegistry.load(), network }),
   });
-  void memory.initialize();
+  observePromise(memory.initialize(), "memory.initialize.failed");
   ensureJARVISAgentDefaults({ homeDir: app.getPath("home"), legacyApiKeyPresent: Boolean(store.getApiKeyEnc()) });
   await pinExistingSessionModelDefaults(store, app.getPath("home"));
   reconcileInterruptedSessionState(store);
@@ -583,7 +600,7 @@ app.whenReady().then(async () => {
 app.on("before-quit", () => {
   mcpIpcDispose?.();
   mcpIpcDispose = undefined;
-  void canvas?.closeMcp();
+  if (canvas) observePromise(canvas.closeMcp(), "mcp.shutdown.failed");
   void externalAgents?.stop();
   externalAgents = null;
 });

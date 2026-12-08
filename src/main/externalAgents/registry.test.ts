@@ -234,7 +234,7 @@ describe("ExternalAgentRegistry", () => {
     expect(await registry.discoverProjects()).toHaveLength(1);
 
     const session = await registry.start("codex", { cwd: "/tmp/new-project" });
-    expect(persistedProjects.has(session.projectCwd)).toBe(true);
+    expect(persistedProjects.has(resolve(session.projectCwd))).toBe(true);
   });
 
   it("opens history read-only for Claude and dedupes the native session", async () => {

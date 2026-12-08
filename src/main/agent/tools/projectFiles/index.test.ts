@@ -7,6 +7,7 @@ import { fileVersion, MAX_MUTATION_DIFF_INPUT_BYTES, withFileMutationQueue } fro
 import { markdownForRecord } from "../../../memory/markdown";
 import { MemoryFileAccess } from "../../../memory/fileAccess";
 import { MemoryStore } from "../../../memory/storage";
+import { symlinkSupport } from "../../../../test/symlinkSupport";
 
 const dirs: string[] = [];
 
@@ -163,7 +164,7 @@ describe("project coding tools", () => {
     expect(result.details).toMatchObject({ path: ".", truncation: { truncated: true, reason: "entries" } });
   });
 
-  it("rejects path traversal and escaping symbolic links", async () => {
+  (symlinkSupport.file ? it : it.skip)("rejects path traversal and escaping symbolic links", async () => {
     const root = projectRoot();
     const outside = mkdtempSync(join(tmpdir(), "Jarvis-project-outside-"));
     dirs.push(outside);
@@ -406,7 +407,7 @@ describe("project coding tools", () => {
     expect(readFileSync(target, "utf-8")).toBe("allowed\n");
   });
 
-  it("rejects unsafe or unguarded external mutations", async () => {
+  (symlinkSupport.file ? it : it.skip)("rejects unsafe or unguarded external mutations", async () => {
     const root = projectRoot();
     const outside = mkdtempSync(join(tmpdir(), "Jarvis-project-external-mutation-boundary-"));
     const other = mkdtempSync(join(tmpdir(), "Jarvis-project-external-mutation-other-"));
@@ -453,7 +454,7 @@ describe("project coding tools", () => {
     expect(all.details).toMatchObject({ replacements: 2 });
   });
 
-  it("rejects mutation boundaries, missing parents, symlinks, invalid UTF-8, and missing matches", async () => {
+  (symlinkSupport.file ? it : it.skip)("rejects mutation boundaries, missing parents, symlinks, invalid UTF-8, and missing matches", async () => {
     const root = projectRoot();
     const outside = mkdtempSync(join(tmpdir(), "Jarvis-project-outside-"));
     dirs.push(outside);

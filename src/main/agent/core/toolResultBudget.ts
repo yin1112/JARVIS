@@ -1,10 +1,7 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
 import type { Message, TextContent, ToolResultMessage } from "@earendil-works/pi-ai";
 
 export const DEFAULT_MAX_TOOL_RESULT_GROUP_CHARS = 200_000;
 export const DEFAULT_TOOL_RESULT_PREVIEW_BYTES = 2_000;
-export const TOOL_RESULTS_SUBDIR = "tool-results";
 
 export interface ToolResultBudgetState {
   seenIds: Set<string>;
@@ -44,18 +41,6 @@ interface ToolResultItem {
 
 export function createToolResultBudgetState(): ToolResultBudgetState {
   return { seenIds: new Set(), replacements: new Map() };
-}
-
-export function toolResultSidecarDir(userDataDir: string, sessionId: string): string {
-  return join(userDataDir, "sessions", safePathSegment(sessionId), TOOL_RESULTS_SUBDIR);
-}
-
-export function toolResultSidecarPath(userDataDir: string, sessionId: string, toolCallId: string, extension: ".txt" | ".json" = ".txt"): string {
-  return join(toolResultSidecarDir(userDataDir, sessionId), `${safePathSegment(toolCallId)}${extension}`);
-}
-
-export function toolResultSidecarPathForMessage(userDataDir: string, sessionId: string, message: ToolResultMessage): string {
-  return toolResultSidecarPath(userDataDir, sessionId, message.toolCallId, sidecarExtensionFor(message));
 }
 
 export function applyToolResultBudget(
@@ -112,26 +97,6 @@ export function applyToolResultBudget(
   });
 
   return { messages: out, persistedResults };
-}
-
-export function persistToolResultSidecars(requests: PersistedToolResultRequest[]): void {
-  for (const request of requests) {
-    tryPersistToolResultSidecar(request);
-  }
-}
-
-/** Persist one sidecar and report whether the replacement is safe to expose. */
-export function tryPersistToolResultSidecar(request: PersistedToolResultRequest): boolean {
-  if (!request.path) return true;
-  try {
-    mkdirSync(dirname(request.path), { recursive: true });
-    if (existsSync(request.path)) return true;
-    writeFileSync(request.path, request.content, { encoding: "utf-8", flag: "wx" });
-    return true;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "EEXIST") return true;
-    return false;
-  }
 }
 
 function forEachToolResultGroup(messages: Message[], visit: (group: ToolResultMessage[], indexes: number[]) => void): void {
@@ -221,10 +186,6 @@ function toolResultVisibleText(message: ToolResultMessage): string {
     .join("\n");
 }
 
-function sidecarExtensionFor(message: ToolResultMessage): ".txt" | ".json" {
-  return message.content.length === 1 && message.content[0]?.type === "text" ? ".txt" : ".json";
-}
-
 export function serializeToolResultSidecarContent(message: ToolResultMessage): string {
   if (message.content.length === 1 && message.content[0]?.type === "text") return message.content[0].text;
   return JSON.stringify({
@@ -232,8 +193,4 @@ export function serializeToolResultSidecarContent(message: ToolResultMessage): s
     toolName: message.toolName,
     content: message.content,
   }, null, 2);
-}
-
-function safePathSegment(value: string): string {
-  return value.replace(/[^A-Za-z0-9._-]/g, "_") || "unknown";
 }

@@ -146,6 +146,8 @@ src/renderer/   React UI, conversations, canvas, workspace, and settings
 prototype/      Canvas visual prototype
 ```
 
+See [ARCHITECTURE.md](ARCHITECTURE.md) for process boundaries, Agent layers, IPC rules, and automated guardrails.
+
 ## Repository Identity
 
 The project and repository are now named **JARVIS**. This repository is maintained independently and does not track the former JARVIS fork/upstream. Existing `.Jarvis` data and configuration paths remain unchanged for backward compatibility.

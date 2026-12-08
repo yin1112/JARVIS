@@ -9,11 +9,8 @@ import {
   DEFAULT_MAX_TOOL_RESULT_GROUP_CHARS,
   DEFAULT_TOOL_RESULT_PREVIEW_BYTES,
   generateToolResultPreview,
-  persistToolResultSidecars,
-  toolResultSidecarDir,
-  toolResultSidecarPath,
-  toolResultSidecarPathForMessage,
 } from "./toolResultBudget";
+import { persistToolResultSidecars, toolResultSidecarDir, toolResultSidecarPath, toolResultSidecarPathForMessage } from "../app/toolResultSidecars";
 
 const user = (text: string): Message => ({ role: "user", content: text, timestamp: 0 });
 const toolResult = (id: string, toolName: string, text: string): ToolResultMessage => ({

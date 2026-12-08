@@ -29,10 +29,9 @@ import {
 import {
   applyToolResultBudget,
   createToolResultBudgetState,
-  toolResultSidecarPathForMessage,
-  tryPersistToolResultSidecar,
   type ToolResultBudgetState,
 } from "../core/toolResultBudget";
+import { toolResultSidecarPathForMessage, tryPersistToolResultSidecar } from "./toolResultSidecars";
 import {
   applyToolResultMicroCompact,
   createToolResultMicroCompactState,

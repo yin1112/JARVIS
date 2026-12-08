@@ -1,6 +1,6 @@
 import { readFileSync, mkdtempSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
-import { join } from "path";
+import { join, resolve } from "path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ExternalAgentEvent } from "../../common/externalAgents";
 import { CodexAppServerDriver } from "./codexAppServerDriver";
@@ -195,7 +195,7 @@ describe("CodexAppServerDriver", () => {
     expect(candidates).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ cwd: process.cwd(), sessionCount: 1 }),
-        expect.objectContaining({ cwd: "/tmp/other", sessionCount: 1 }),
+        expect.objectContaining({ cwd: resolve("/tmp/other"), sessionCount: 1 }),
       ]),
     );
 

@@ -146,6 +146,8 @@ src/renderer/   React 界面、对话、画布、工作区和设置
 prototype/      画布视觉原型
 ```
 
+进程边界、Agent 分层、IPC 规则和自动化约束见 [ARCHITECTURE.md](ARCHITECTURE.md)。
+
 ## 仓库身份
 
 项目与仓库现已更名为 **JARVIS**。本仓库独立维护，不再跟踪原 JARVIS fork/upstream。为保持向后兼容，现有 `.Jarvis` 数据与配置路径暂不改名。

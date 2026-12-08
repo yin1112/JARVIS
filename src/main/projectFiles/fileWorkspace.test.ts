@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { FILE_PREVIEW_MAX_BYTES } from "../../common/filePreview";
 import type { Project, Store } from "../store/store";
 import { ProjectFileWorkspace } from "./fileWorkspace";
+import { symlinkSupport } from "../../test/symlinkSupport";
 
 const directories: string[] = [];
 
@@ -57,7 +58,7 @@ describe("ProjectFileWorkspace", () => {
     });
   });
 
-  it("rejects traversal and escaping symlinks", async () => {
+  (symlinkSupport.file ? it : it.skip)("rejects traversal and escaping symlinks", async () => {
     const { root, project } = projectRoot();
     const outside = mkdtempSync(join(tmpdir(), "Jarvis-file-workspace-outside-"));
     directories.push(outside);

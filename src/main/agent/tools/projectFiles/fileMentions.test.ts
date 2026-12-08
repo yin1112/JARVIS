@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { findProjectFileCandidates, resolveProjectFileMentions } from "./fileMentions";
+import { symlinkSupport } from "../../../../test/symlinkSupport";
 
 const dirs: string[] = [];
 
@@ -56,7 +57,7 @@ describe("project file mentions", () => {
     expect(candidates.map((candidate) => candidate.path)).toEqual(["src/index.ts"]);
   });
 
-  it("resolves text files but reports binary, missing, and escaping mentions individually", async () => {
+  (symlinkSupport.file ? it : it.skip)("resolves text files but reports binary, missing, and escaping mentions individually", async () => {
     const root = project();
     const outside = mkdtempSync(join(tmpdir(), "Jarvis-file-mentions-outside-"));
     dirs.push(outside);

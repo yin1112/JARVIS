@@ -29,7 +29,7 @@ describe("JsonStore canonical project contract", () => {
     const store = new JsonStore(file);
 
     expect(store.listProjects()).toEqual([
-      { id: "project-1", name: "Project", createdAt: 1, updatedAt: 1, pinned: false, order: 0, sourceRoots: [] },
+      { id: "project-1", name: "Project", createdAt: 1, updatedAt: 1, pinned: false, order: 0, sourceRoots: [], showArchivedChildren: false },
     ]);
   });
 

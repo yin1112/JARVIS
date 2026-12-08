@@ -1783,7 +1783,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
     }
     await maybeCompactNode(node, "threshold", { turnId: result.turnId });
     if (!isDelegatedNode(node)) {
-      void deps.memory?.afterTurn({
+      const backgroundMemory = deps.memory?.afterTurn({
         sessionId: node.sessionId,
         nodeId: node.id,
         projectId: node.projectId,
@@ -1793,6 +1793,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
           : undefined,
         sourceKey: `${result.turnId}:${arg.text}`,
       });
+      if (backgroundMemory) void backgroundMemory.catch((error) => deps.onHookError?.(error, { hook: "memory", phase: "afterTurn" }));
     }
     return { ok: true };
   }

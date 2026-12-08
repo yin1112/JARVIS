@@ -138,11 +138,18 @@ describe("Message structured parts", () => {
 });
 
 describe("Message math", () => {
-  it("renders a compact equation from a mistaken text fence as display math", () => {
+  it("renders a compact equation from a mistaken text fence with a source disclosure", () => {
     const { container } = render(<Message role="assistant" text={"```text\nL(x)=0\n```"} />);
 
     expect(container.querySelectorAll(".katex-display").length, container.innerHTML).toBe(1);
-    expect(container.querySelector('[data-streamdown="code-block"]')).toBeNull();
+    expect(container.querySelector(".m__repaired-math details summary")?.textContent).toBe("查看源码");
+    expect(container.querySelector(".m__repaired-math details code")?.textContent).toBe("L(x)=0");
+  });
+
+  it("does not guess text-fence math while the message is still streaming", () => {
+    const { container } = render(<Message role="assistant" text={"```text\nL(x)=0\n```"} streaming />);
+    expect(container.querySelector(".m__repaired-math")).toBeNull();
+    expect(container.querySelector('[data-streamdown="code-block"]')).toBeTruthy();
   });
 
   it("renders single-dollar inline math inside an ordered-list item", () => {

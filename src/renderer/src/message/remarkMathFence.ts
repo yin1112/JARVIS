@@ -53,18 +53,32 @@ export function remarkRepairMathFences() {
           delete node.lang;
           node.data = {
             ...node.data,
-            hName: "pre",
-            hChildren: [{
-              type: "element",
-              tagName: "code",
-              properties: { className: ["language-math", "math-display"] },
-              children: [{ type: "text", value: formula }],
-            }],
+            hName: "div",
+            hChildren: [
+              {
+                type: "element",
+                tagName: "pre",
+                properties: {},
+                children: [{
+                  type: "element",
+                  tagName: "code",
+                  properties: { className: ["language-math", "math-display"] },
+                  children: [{ type: "text", value: formula }],
+                }],
+              },
+              {
+                type: "element",
+                tagName: "details",
+                properties: {},
+                children: [
+                  { type: "element", tagName: "summary", properties: {}, children: [{ type: "text", value: "查看源码" }] },
+                  { type: "element", tagName: "pre", properties: { title: "jarvis-math-source" }, children: [{ type: "element", tagName: "code", properties: {}, children: [{ type: "text", value: formula }] }] },
+                ],
+              },
+            ],
             hProperties: {
               ...node.data?.hProperties,
-              title: `jarvis-repaired-math:${formula}`,
-              "data-repaired-math": "true",
-              "data-math-source": formula,
+              title: "jarvis-repaired-math",
             },
           };
         }

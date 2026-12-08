@@ -24,18 +24,18 @@ describe("remarkRepairMathFences", () => {
 
     expect(mathNode.type).toBe("math");
     expect(mathNode.value).toBe("L(x)=0");
-    expect(mathNode.data.hName).toBe("pre");
+    expect(mathNode.data.hName).toBe("div");
     expect(mathNode.data.hChildren[0]).toMatchObject({
       type: "element",
-      tagName: "code",
-      properties: { className: ["language-math", "math-display"] },
-      children: [{ type: "text", value: "L(x)=0" }],
+      tagName: "pre",
+      children: [{
+        tagName: "code",
+        properties: { className: ["language-math", "math-display"] },
+        children: [{ type: "text", value: "L(x)=0" }],
+      }],
     });
-    expect(mathNode.data.hProperties).toEqual({
-      title: "jarvis-repaired-math:L(x)=0",
-      "data-repaired-math": "true",
-      "data-math-source": "L(x)=0",
-    });
+    expect(mathNode.data.hChildren[1]).toMatchObject({ tagName: "details" });
+    expect(mathNode.data.hProperties).toEqual({ title: "jarvis-repaired-math" });
     expect(codeNode.data).toBeUndefined();
   });
 });

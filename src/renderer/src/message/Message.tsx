@@ -1,4 +1,4 @@
-import { memo, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Streamdown, defaultComponents, defaultUrlTransform } from "streamdown";
 import { createMathPlugin } from "@streamdown/math";
 import { code } from "@streamdown/code";
@@ -54,38 +54,25 @@ function MarkdownImage({ src, alt }: { src?: string; alt?: string }) {
 
 type ArtifactOpenHandler = (id: string, directOpen?: boolean) => void;
 
-function RepairedMathBlock({ children, source, className }: { children: ReactNode; source: string; className?: string }) {
-  const [showSource, setShowSource] = useState(false);
-  return (
-    <div className="m__repaired-math" data-view={showSource ? "source" : "formula"}>
-      <div className="m__repaired-math-toolbar">
-        <button type="button" onClick={() => setShowSource((current) => !current)}>
-          {showSource ? "显示公式" : "查看源码"}
-        </button>
-      </div>
-      {showSource
-        ? <pre className="m__repaired-math-source"><code>{source}</code></pre>
-        : <div className={cn("m__repaired-math-formula", className)}>{children}</div>}
-    </div>
-  );
+function MarkdownDiv({ children, className, title, node: _node, ...props }: any) {
+  if (title === "jarvis-repaired-math") {
+    return <div className={cn("m__repaired-math", className)} {...props}>{children}</div>;
+  }
+  return <div className={className} title={title} {...props}>{children}</div>;
 }
 
 const DefaultMarkdownPre = defaultComponents.pre as any;
-const REPAIRED_MATH_TITLE = "jarvis-repaired-math:";
 
-function MarkdownPre({ children, className, title, ...props }: any) {
-  const source = typeof title === "string" && title.startsWith(REPAIRED_MATH_TITLE)
-    ? title.slice(REPAIRED_MATH_TITLE.length)
-    : undefined;
-  if (source) {
-    return <RepairedMathBlock source={source} className={className}>{children}</RepairedMathBlock>;
+function MarkdownPre({ children, className, title, node: _node, ...props }: any) {
+  if (title === "jarvis-math-source") {
+    return <pre className={cn("m__repaired-math-source", className)} {...props}>{children}</pre>;
   }
   return <DefaultMarkdownPre className={className} title={title} {...props}>{children}</DefaultMarkdownPre>;
 }
 
 function markdownComponents(resolveArtifact: ReturnType<typeof createArtifactResolver>, onArtifactOpen?: ArtifactOpenHandler) {
   return {
-    pre: MarkdownPre,
+    div: MarkdownDiv,
     img: ({ src, alt }: any) => <MarkdownImage src={src} alt={alt} />,
     inlineCode: ({ children }: any) => {
       const raw = String(children ?? "");

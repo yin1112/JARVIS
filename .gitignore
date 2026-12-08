@@ -24,3 +24,11 @@ openspec/
 /release-fix/
 /.loom/
 /release-jarvis-final/
+/release-*/
+/vitest*.json
+/renderer-test-results.json
+/composer-test-results.json
+/message-test-current.json
+/chat-migration-results*.json
+/build/*debug*.json
+/build/vitest*.json

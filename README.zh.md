@@ -105,9 +105,9 @@ JARVIS 的 Agent 能力由分层的测试与验证 harness 支撑，覆盖上下
 
 发布包会放在 GitHub Releases 中：
 
-**[下载最新版本](https://github.com/onenameneo/JARVIS/releases)**
+**[下载最新版本](https://github.com/yin1112/JARVIS/releases)**
 
-当前版本为 `v0.1.0` 预览版。当前发布包未进行平台签名，macOS 和 Windows 首次运行时可能显示系统安全提示。
+当前版本为 `v0.1.1` 预览版。当前发布包未进行平台签名，macOS 和 Windows 首次运行时可能显示系统安全提示。
 
 ### 从源码运行
 
@@ -131,7 +131,7 @@ pnpm dist:win    # 构建 Windows 安装包
 pnpm dist:linux  # 构建 Linux 安装包
 ```
 
-本地构建产物位于 `dist/`。正式发布时，推送形如 `v0.1.0` 的 Git tag，GitHub Actions 会自动构建各平台产物并创建 Draft Release。
+本地构建产物位于 `dist/`。正式发布时，推送形如 `v0.1.1` 的 Git tag，GitHub Actions 会自动构建各平台产物并创建 Draft Release。
 
 ## 技术栈
 
@@ -152,4 +152,4 @@ prototype/      画布视觉原型
 
 ## 开源状态
 
-JARVIS 目前处于 `0.1.0` 预览阶段。核心对话、项目会话、分支画布、上下文管理、Agent 工具、MCP、长期记忆和本地 Agent 观察已经接入；界面细节、跨平台分发和更多 Provider 支持仍在持续打磨。
+JARVIS 目前处于 `0.1.1` 预览阶段。核心对话、项目会话、分支画布、上下文管理、Agent 工具、MCP、长期记忆和本地 Agent 观察已经接入；界面细节、跨平台分发和更多 Provider 支持仍在持续打磨。

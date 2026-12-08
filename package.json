@@ -43,7 +43,8 @@
     "prestart": "pnpm run prepare:electron",
     "start": "ELECTRON_RUN_AS_NODE= electron-vite preview",
     "test": "ELECTRON_RUN_AS_NODE=1 electron ./node_modules/vitest/vitest.mjs run",
-    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json"
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "verify": "pnpm run typecheck && pnpm run test && pnpm run build"
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "^1.9.0",

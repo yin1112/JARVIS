@@ -105,9 +105,9 @@ JARVIS’s Agent capabilities are supported by a layered testing and validation 
 
 Release packages will be available on GitHub Releases:
 
-**[Download the latest release](https://github.com/onenameneo/JARVIS/releases)**
+**[Download the latest release](https://github.com/yin1112/JARVIS/releases)**
 
-The current version is `v0.1.0` preview. Release packages are currently unsigned, so macOS and Windows may show a security warning on first launch.
+The current version is `v0.1.1` preview. Release packages are currently unsigned, so macOS and Windows may show a security warning on first launch.
 
 ### Run from Source
 
@@ -131,7 +131,7 @@ pnpm dist:win    # Build a Windows package
 pnpm dist:linux  # Build a Linux package
 ```
 
-Local build artifacts are written to `dist/`. For a release, push a Git tag such as `v0.1.0`; GitHub Actions will build platform artifacts and create a Draft Release automatically.
+Local build artifacts are written to `dist/`. For a release, push a Git tag such as `v0.1.1`; GitHub Actions will build platform artifacts and create a Draft Release automatically.
 
 ## Tech Stack
 
@@ -152,4 +152,4 @@ The project and repository are now named **JARVIS**. This repository is maintain
 
 ## Project Status
 
-JARVIS is currently in the `0.1.0` preview stage. Core conversations, project sessions, branching canvas, context management, Agent tools, MCP, long-term memory, and local Agent activity are integrated; UI details, cross-platform distribution, and broader Provider support are still being refined.
+JARVIS is currently in the `0.1.1` preview stage. Core conversations, project sessions, branching canvas, context management, Agent tools, MCP, long-term memory, and local Agent activity are integrated; UI details, cross-platform distribution, and broader Provider support are still being refined.

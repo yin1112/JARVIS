@@ -1,4 +1,5 @@
-import { BrowserWindow, ipcMain } from "electron";
+import { BrowserWindow } from "electron";
+import { createIpcRegistrar } from "./ipc/registry";
 import type { NodeLayout, Store } from "./store/store";
 import { resolveModelConfig } from "./settings";
 import { sendToWindow } from "./ipcSafeSend";
@@ -45,6 +46,7 @@ export type { Seed };
 
 export function registerCanvas(opts: { getWin: () => BrowserWindow | null; store: Store; network: NetworkRuntime; userDataDir?: string; homeDir?: string; memory?: MemoryRuntimePort; getLocale?: () => "zh-CN" | "en"; fileArtifacts?: FileArtifactRegistry }) {
   const { getWin, store } = opts;
+  const ipc = createIpcRegistrar(getWin);
 
   const events = createIpcEventSink(getWin);
   const clock = systemClock;
@@ -181,46 +183,46 @@ export function registerCanvas(opts: { getWin: () => BrowserWindow | null; store
 
   // ---- IPC：一一转调 session（channel/入参/出参不变）------------------------
 
-  ipcMain.handle("node:list", (_e, sessionId: string) => runtime.list(sessionId));
-  ipcMain.handle("node:plan", (_e, nodeId: string) => runtime.plan(nodeId));
-  ipcMain.handle("node:open", (_e, sessionId: string) => runtime.open(sessionId));
-  ipcMain.handle("node:create", (_e, arg: { sessionId: string; parentId?: string; seed?: Seed; title?: string; includeParentContext?: boolean }) =>
+  ipc.handle("node:list", (_e, sessionId: string) => runtime.list(sessionId));
+  ipc.handle("node:plan", (_e, nodeId: string) => runtime.plan(nodeId));
+  ipc.handle("node:open", (_e, sessionId: string) => runtime.open(sessionId));
+  ipc.handle("node:create", (_e, arg: { sessionId: string; parentId?: string; seed?: Seed; title?: string; includeParentContext?: boolean }) =>
     runtime.create(arg),
   );
-  ipcMain.handle("node:branchFromMessage", (_e, arg: { nodeId: string; sourceSeq: number; mode: "new-session" | "canvas-node" }) =>
+  ipc.handle("node:branchFromMessage", (_e, arg: { nodeId: string; sourceSeq: number; mode: "new-session" | "canvas-node" }) =>
     runtime.branchFromMessage(arg),
   );
-  ipcMain.handle("node:send", (_e, arg: { nodeId: string; text: string; images?: { data: string; mimeType: string }[]; skillIds?: string[]; mentions?: FileMentionRef[]; selectionNotes?: SelectionContextNote[] }) =>
+  ipc.handle("node:send", (_e, arg: { nodeId: string; text: string; images?: { data: string; mimeType: string }[]; skillIds?: string[]; mentions?: FileMentionRef[]; selectionNotes?: SelectionContextNote[] }) =>
     runtime.send(arg),
   );
-  ipcMain.handle("node:fileCandidates", (_e, arg: { nodeId: string; query?: string }) => runtime.fileCandidates(arg));
-  ipcMain.handle("node:abort", (_e, nodeId: string) => runtime.abort(nodeId));
-  ipcMain.handle("node:compact", (_e, nodeId: string) => runtime.compact(nodeId));
-  ipcMain.handle("node:regenerate", (_e, nodeId: string) => runtime.regenerate(nodeId));
-  ipcMain.handle("node:editResend", (_e, arg: { nodeId: string; seq: number; text: string }) => runtime.editResend(arg));
-  ipcMain.handle("node:setSystemPrompt", (_e, arg: { nodeId: string; text: string }) => runtime.setSystemPrompt(arg));
-  ipcMain.handle("node:update", (_e, arg: { nodeId: string; title?: string; stateColor?: "idle"; archived?: boolean }) => runtime.update(arg));
-  ipcMain.handle("node:updateLayout", (_e, arg: { nodeId: string; layout: NodeLayout }) => runtime.updateLayout(arg));
-  ipcMain.handle("node:updateLayouts", (_e, items: Array<{ id: string; layout: NodeLayout }>) =>
+  ipc.handle("node:fileCandidates", (_e, arg: { nodeId: string; query?: string }) => runtime.fileCandidates(arg));
+  ipc.handle("node:abort", (_e, nodeId: string) => runtime.abort(nodeId));
+  ipc.handle("node:compact", (_e, nodeId: string) => runtime.compact(nodeId));
+  ipc.handle("node:regenerate", (_e, nodeId: string) => runtime.regenerate(nodeId));
+  ipc.handle("node:editResend", (_e, arg: { nodeId: string; seq: number; text: string }) => runtime.editResend(arg));
+  ipc.handle("node:setSystemPrompt", (_e, arg: { nodeId: string; text: string }) => runtime.setSystemPrompt(arg));
+  ipc.handle("node:update", (_e, arg: { nodeId: string; title?: string; stateColor?: "idle"; archived?: boolean }) => runtime.update(arg));
+  ipc.handle("node:updateLayout", (_e, arg: { nodeId: string; layout: NodeLayout }) => runtime.updateLayout(arg));
+  ipc.handle("node:updateLayouts", (_e, items: Array<{ id: string; layout: NodeLayout }>) =>
     runtime.updateLayouts(items),
   );
-  ipcMain.handle("node:delete", (_e, nodeId: string) => runtime.deleteNode(nodeId));
-  ipcMain.handle("node:budget", (_e, arg: string | { nodeId: string; preview?: ComposerBudgetPreviewInput }) =>
+  ipc.handle("node:delete", (_e, nodeId: string) => runtime.deleteNode(nodeId));
+  ipc.handle("node:budget", (_e, arg: string | { nodeId: string; preview?: ComposerBudgetPreviewInput }) =>
     typeof arg === "string" ? runtime.budget(arg) : runtime.budget(arg.nodeId, arg.preview),
   );
-  ipcMain.handle("node:trace", (_e, nodeId: string) => runtime.trace(nodeId));
-  ipcMain.handle("node:metrics", (_e, nodeId: string) => runtime.metrics(nodeId));
-  ipcMain.handle("node:models", () => runtime.models());
-  ipcMain.handle("node:setModel", (_e, arg: { nodeId: string; model: StoredModelSelection }) => runtime.setModel(arg));
-  ipcMain.handle("node:setThinkingLevel", (_e, arg: { nodeId: string; thinkingLevel: ThinkingLevel }) => runtime.setThinkingLevel(arg));
-  ipcMain.handle("node:reset", (_e, nodeId: string) => runtime.reset(nodeId));
-  ipcMain.handle("node:skills", (_e, nodeId: string) => runtime.listSkills(nodeId));
-  ipcMain.handle("node:enableSkill", (_e, arg: { nodeId: string; skillId: string }) => runtime.enableSkill(arg));
-  ipcMain.handle("node:disableSkill", (_e, arg: { nodeId: string; skillId: string }) => runtime.disableSkill(arg));
-  ipcMain.handle("turns:list", () => runtime.liveTurns());
-  ipcMain.handle("turn:current", (_e, nodeId: string) => runtime.liveTurn(nodeId));
-  ipcMain.handle("approval:list", () => runtime.listApprovals());
-  ipcMain.handle("approval:decide", (_e, decision: ApprovalDecision) => runtime.decideApproval(decision));
+  ipc.handle("node:trace", (_e, nodeId: string) => runtime.trace(nodeId));
+  ipc.handle("node:metrics", (_e, nodeId: string) => runtime.metrics(nodeId));
+  ipc.handle("node:models", () => runtime.models());
+  ipc.handle("node:setModel", (_e, arg: { nodeId: string; model: StoredModelSelection }) => runtime.setModel(arg));
+  ipc.handle("node:setThinkingLevel", (_e, arg: { nodeId: string; thinkingLevel: ThinkingLevel }) => runtime.setThinkingLevel(arg));
+  ipc.handle("node:reset", (_e, nodeId: string) => runtime.reset(nodeId));
+  ipc.handle("node:skills", (_e, nodeId: string) => runtime.listSkills(nodeId));
+  ipc.handle("node:enableSkill", (_e, arg: { nodeId: string; skillId: string }) => runtime.enableSkill(arg));
+  ipc.handle("node:disableSkill", (_e, arg: { nodeId: string; skillId: string }) => runtime.disableSkill(arg));
+  ipc.handle("turns:list", () => runtime.liveTurns());
+  ipc.handle("turn:current", (_e, nodeId: string) => runtime.liveTurn(nodeId));
+  ipc.handle("approval:list", () => runtime.listApprovals());
+  ipc.handle("approval:decide", (_e, decision: ApprovalDecision) => runtime.decideApproval(decision));
 
   /** 设置变更（模型/baseUrl/key）→ 丢弃所有引擎，下次发送按新配置重建。 */
   return {

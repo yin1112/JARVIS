@@ -96,10 +96,13 @@ function fakeStore(): Store {
   } as unknown as Store;
 }
 
+const testWebContents = { id: 1 };
+const testWindow = { webContents: testWebContents, isDestroyed: () => false };
+
 async function invoke(channel: string, arg: unknown): Promise<any> {
   const handler = harness.handlers.get(channel);
   if (!handler) throw new Error(`Missing IPC handler: ${channel}`);
-  return await handler({}, arg);
+  return await handler({ sender: testWebContents, senderFrame: { url: "file:///renderer/index.html" } }, arg);
 }
 
 const source = () =>
@@ -137,7 +140,7 @@ describe("external agent production assembly", () => {
   });
 
   it("does not silently start Claude for an unregistered agent", async () => {
-    const runtime = registerExternalAgents({ getWin: () => null, store: fakeStore() });
+    const runtime = registerExternalAgents({ getWin: () => testWindow as never, store: fakeStore() });
     try {
       for (const channel of ["externalAgent:start", "externalAgent:history:open"]) {
         const result = await invoke(channel, { tool: "codebuddy", cwd: "/tmp", nativeSessionId: "test" });
@@ -149,7 +152,7 @@ describe("external agent production assembly", () => {
   });
 
   it("accepts an image-only submission and keeps image bytes out of the event stream", async () => {
-    const runtime = registerExternalAgents({ getWin: () => null, store: fakeStore() });
+    const runtime = registerExternalAgents({ getWin: () => testWindow as never, store: fakeStore() });
     try {
       const { session } = await invoke("externalAgent:start", { tool: "claude", cwd: "/tmp/project" });
       const image = { mimeType: "image/png", data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1ioAAAAASUVORK5CYII=" };
@@ -167,7 +170,7 @@ describe("external agent production assembly", () => {
   });
 
   it("routes driver events through the registry before the renderer sees them", async () => {
-    const runtime = registerExternalAgents({ getWin: () => null, store: fakeStore() });
+    const runtime = registerExternalAgents({ getWin: () => testWindow as never, store: fakeStore() });
     const started = await invoke("externalAgent:start", { tool: "claude", cwd: "/tmp/project" });
     expect(started.ok).toBe(true);
 
@@ -193,7 +196,7 @@ describe("external agent production assembly", () => {
 
   it("broadcasts metadata-consistent session events when opening and resuming titled history", async () => {
     const historyCwd = resolve("/tmp/history");
-    const runtime = registerExternalAgents({ getWin: () => null, store: fakeStore() });
+    const runtime = registerExternalAgents({ getWin: () => testWindow as never, store: fakeStore() });
     const opened = await invoke("externalAgent:history:open", {
       tool: "codex",
       nativeSessionId: "history-native",
@@ -237,7 +240,7 @@ describe("external agent production assembly", () => {
   });
 
   it("returns cached model snapshots and supports forceRefresh via externalAgent:models", async () => {
-    const runtime = registerExternalAgents({ getWin: () => null, store: fakeStore() });
+    const runtime = registerExternalAgents({ getWin: () => testWindow as never, store: fakeStore() });
     try {
       const first = await invoke("externalAgent:models", { tool: "claude", cwd: "/tmp/project" });
       expect(first).toMatchObject({

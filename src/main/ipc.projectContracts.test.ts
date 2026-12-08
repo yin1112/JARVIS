@@ -59,13 +59,13 @@ describe("main/preload project IPC contracts", () => {
     const preloadSource = readSource("src/preload/index.ts");
     const envSource = readSource("src/renderer/src/env.d.ts");
 
-    expect(canvasSource).toContain('ipcMain.handle("node:compact"');
+    expect(canvasSource).toContain('ipc.handle("node:compact"');
     expect(canvasSource).toContain("createRuntimeSummarizer");
     expect(canvasSource).toContain("compaction: {");
     expect(canvasSource).toContain("summarize: (input, options) => summarizer.summarize(input, options)");
     expect(canvasSource).toContain("maxTokens: options.maxOutputTokens");
     expect(preloadSource).toContain('compact: (nodeId: string)');
-    expect(preloadSource).toContain('ipcRenderer.invoke("node:compact", nodeId)');
+    expect(preloadSource).toContain('invoke("node:compact", nodeId)');
     expect(envSource).toContain('type: "compaction"');
     expect(envSource).toContain("CompactionCanvasEventPayload");
   });
@@ -75,10 +75,10 @@ describe("main/preload project IPC contracts", () => {
     const preloadSource = readSource("src/preload/index.ts");
     const envSource = readSource("src/renderer/src/env.d.ts");
 
-    expect(canvasSource).toContain('ipcMain.handle("node:branchFromMessage"');
+    expect(canvasSource).toContain('ipc.handle("node:branchFromMessage"');
     expect(canvasSource).toContain("runtime.branchFromMessage");
     expect(preloadSource).toContain('branchFromMessage:');
-    expect(preloadSource).toContain('ipcRenderer.invoke("node:branchFromMessage"');
+    expect(preloadSource).toContain('invoke("node:branchFromMessage"');
     expect(envSource).toContain("branchFromMessage");
     expect(envSource).toContain('mode: "new-session" | "canvas-node"');
   });
@@ -110,10 +110,10 @@ describe("main/preload project IPC contracts", () => {
     const envSource = readSource("src/renderer/src/env.d.ts");
     const approvalContract = readSource("src/common/approval.ts");
 
-    expect(mainSource).not.toContain('ipcMain.handle("settings:getPermissions"');
-    expect(mainSource).toContain('ipcMain.handle("settings:setPermissions"');
-    expect(preloadSource).not.toContain('ipcRenderer.invoke("settings:getPermissions")');
-    expect(preloadSource).toContain('ipcRenderer.invoke("settings:setPermissions", patch)');
+    expect(mainSource).not.toContain('ipc.handle("settings:getPermissions"');
+    expect(mainSource).toContain('ipc.handle("settings:setPermissions"');
+    expect(preloadSource).not.toContain('invoke("settings:getPermissions")');
+    expect(preloadSource).toContain('invoke("settings:setPermissions", patch)');
     expect(envSource).toContain('from "../../../common/settings"');
     expect(preloadSource).toContain('from "../common/settings"');
     expect(envSource).toContain('from "../../../common/approval"');
@@ -128,10 +128,10 @@ describe("main/preload project IPC contracts", () => {
     const preloadSource = readSource("src/preload/index.ts");
     const envSource = readSource("src/renderer/src/env.d.ts");
 
-    expect(mainSource).toContain('ipcMain.handle("artifact:action"');
+    expect(mainSource).toContain('ipc.handle("artifact:action"');
     expect(mainSource).toContain("parseArtifactActionRequest");
     expect(mainSource).toContain("fileArtifacts.resolve");
-    expect(preloadSource).toContain('ipcRenderer.invoke("artifact:action", request)');
+    expect(preloadSource).toContain('invoke("artifact:action", request)');
     expect(envSource).toContain("action: (request: FileArtifactActionRequest)");
     expect(envSource).toContain("FileArtifactRef");
   });

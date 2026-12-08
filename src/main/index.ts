@@ -40,6 +40,7 @@ import type { PermissionSettingsDto, UpdatePermissionsResult } from "../common/s
 import { safeExternalUrl } from "../common/externalUrl";
 import { normalizeRendererDiagnosticReport } from "../common/diagnostics";
 import { diagnostics, installProcessDiagnostics, observePromise } from "./diagnostics";
+import { createIpcRegistrar } from "./ipc/registry";
 
 // ---------------------------------------------------------------------------
 // 主进程：持久化(store) + 设置 + 会话 + 画布引擎(pi 多节点)。
@@ -94,6 +95,7 @@ function invalidateAgent() {
 }
 
 function registerIpc() {
+  const ipc = createIpcRegistrar(() => win);
   const fileWorkspace = new ProjectFileWorkspace(store);
   ipcMain.on("renderer:ready", (event) => {
     const current = win;
@@ -125,7 +127,7 @@ function registerIpc() {
     if (payload.cancelled) pending.reject(new Error("Authentication cancelled."));
     else pending.resolve(typeof payload.value === "string" ? payload.value : "");
   });
-  ipcMain.handle("settings:get", async () => {
+  ipc.handle("settings:get", async () => {
     const s = store.getSettings();
     const registry = await ModelRegistry.load();
     const scoped = loadScopedModelSettings({ homeDir: app.getPath("home") });
@@ -150,7 +152,7 @@ function registerIpc() {
       resolvedTheme: resolvedTheme(),
     };
   });
-  ipcMain.handle("settings:set", (_e, patch) => {
+  ipc.handle("settings:set", (_e, patch) => {
     store.patchSettings(patch ?? {});
     applyThemeSource();
     invalidateAgent();
@@ -158,30 +160,30 @@ function registerIpc() {
     return { ok: true, appearance: store.getSettings().appearance, permissions: store.getSettings().permissions };
   });
 
-  ipcMain.handle("settings:setPermissions", (_e, patch: Partial<PermissionSettingsDto>): UpdatePermissionsResult => {
+  ipc.handle("settings:setPermissions", (_e, patch: Partial<PermissionSettingsDto>): UpdatePermissionsResult => {
     const next = store.patchSettings({ permissions: patch ?? {} });
     invalidateAgent();
     return { ok: true, permissions: next.permissions };
   });
 
-  ipcMain.handle("settings:openModelsJson", async () => {
+  ipc.handle("settings:openModelsJson", async () => {
     const result = ensureJARVISAgentDefaults({ homeDir: app.getPath("home"), legacyApiKeyPresent: Boolean(store.getApiKeyEnc()) });
     const filePath = modelsJsonPath(app.getPath("home"));
     if (!existsSync(filePath)) writeFileSync(filePath, '{\n  "providers": {}\n}\n', "utf-8");
     const error = await shell.openPath(filePath);
     return { ok: !error, path: filePath, error: error || undefined, diagnostics: result.diagnostics };
   });
-  ipcMain.handle("settings:setGlobalModel", (_e, model: { providerId: string; modelId: string; thinkingLevel?: ThinkingLevel }) => {
+  ipc.handle("settings:setGlobalModel", (_e, model: { providerId: string; modelId: string; thinkingLevel?: ThinkingLevel }) => {
     writeGlobalDefaultModel(app.getPath("home"), model, isThinkingLevel(model.thinkingLevel) ? model.thinkingLevel : undefined);
     invalidateAgent();
     return { ok: true };
   });
-  ipcMain.handle("settings:addProviderModel", (_e, input) => {
+  ipc.handle("settings:addProviderModel", (_e, input) => {
     addProviderModelConfig(app.getPath("home"), input);
     invalidateAgent();
     return { ok: true };
   });
-  ipcMain.handle("settings:loginProvider", async (event, providerId: unknown) => {
+  ipc.handle("settings:loginProvider", async (event, providerId: unknown) => {
     if (typeof providerId !== "string" || !providerId.trim()) return { ok: false, error: "Invalid provider." };
     const registry = await ModelRegistry.load();
     const provider = registry.listProviders().find((item) => item.id === providerId);
@@ -228,12 +230,12 @@ function registerIpc() {
       }
     }
   });
-  ipcMain.handle("settings:cancelLoginProvider", (_event, providerId: unknown) => {
+  ipc.handle("settings:cancelLoginProvider", (_event, providerId: unknown) => {
     if (typeof providerId !== "string" || !providerId.trim()) return { ok: false };
     cancelProviderAuth(providerId);
     return { ok: true };
   });
-  ipcMain.handle("settings:logoutProvider", async (_event, providerId: unknown) => {
+  ipc.handle("settings:logoutProvider", async (_event, providerId: unknown) => {
     if (typeof providerId !== "string" || !providerId.trim()) return { ok: false };
     cancelProviderAuth(providerId);
     const registry = await ModelRegistry.load();
@@ -242,12 +244,12 @@ function registerIpc() {
     invalidateAgent();
     return { ok: true };
   });
-  ipcMain.handle("settings:deleteProviderModel", (_e, model: { providerId: string; modelId: string }) => {
+  ipc.handle("settings:deleteProviderModel", (_e, model: { providerId: string; modelId: string }) => {
     deleteProviderModelConfig(app.getPath("home"), model);
     invalidateAgent();
     return { ok: true };
   });
-  ipcMain.handle("settings:deleteProvider", async (_e, providerId: unknown) => {
+  ipc.handle("settings:deleteProvider", async (_e, providerId: unknown) => {
     if (typeof providerId !== "string" || !providerId.trim()) return { ok: false };
     cancelProviderAuth(providerId);
     deleteProviderConfig(app.getPath("home"), providerId);
@@ -255,12 +257,12 @@ function registerIpc() {
     invalidateAgent();
     return { ok: true };
   });
-  ipcMain.handle("settings:refreshModelCatalog", async () => {
+  ipc.handle("settings:refreshModelCatalog", async () => {
     const result = await refreshModelsDevCatalog({ homeDir: app.getPath("home"), force: true });
     if (result.status === "updated") invalidateAgent();
     return result;
   });
-  ipcMain.handle("settings:skills", (_event, projectId?: string) => {
+  ipc.handle("settings:skills", (_event, projectId?: string) => {
     const projects = store.listProjects();
     const scopedProjectId = typeof projectId === "string" && projects.some((project) => project.id === projectId)
       ? projectId
@@ -273,17 +275,17 @@ function registerIpc() {
       homeDir: app.getPath("home"),
     });
   });
-  ipcMain.handle("settings:addSkillSource", (_e, path: string) => {
+  ipc.handle("settings:addSkillSource", (_e, path: string) => {
     const result = addGlobalSkillSource(store, path);
     invalidateAgent();
     return result;
   });
-  ipcMain.handle("settings:removeSkillSource", (_e, path: string) => {
+  ipc.handle("settings:removeSkillSource", (_e, path: string) => {
     const result = removeGlobalSkillSource(store, path);
     invalidateAgent();
     return result;
   });
-  ipcMain.handle("settings:openSkillSource", async (_e, path: string) => openSkillSource(path));
+  ipc.handle("settings:openSkillSource", async (_e, path: string) => openSkillSource(path));
   mcpIpcDispose = canvas
       ? registerMcpIpc({
         getWin: () => win,
@@ -321,13 +323,13 @@ function registerIpc() {
     void memory?.recordSession();
     return project;
   };
-  ipcMain.handle("project:list", () => store.listProjects());
-  ipcMain.handle("project:create", (_e, input?: string | { name?: string; sourceRoots?: string[] }) => createProject(input));
-  ipcMain.handle("project:rename", (_e, { id, name }) => {
+  ipc.handle("project:list", () => store.listProjects());
+  ipc.handle("project:create", (_e, input?: string | { name?: string; sourceRoots?: string[] }) => createProject(input));
+  ipc.handle("project:rename", (_e, { id, name }) => {
     store.renameProject(id, name);
     return { ok: true };
   });
-  ipcMain.handle("project:update", async (_e, { id, name, sourceRoots, showArchivedChildren, defaultModel, defaultThinkingLevel }) => {
+  ipc.handle("project:update", async (_e, { id, name, sourceRoots, showArchivedChildren, defaultModel, defaultThinkingLevel }) => {
     initializeProjectDirectories(sourceRoots ?? []);
     const model = defaultModel && typeof defaultModel.providerId === "string" && typeof defaultModel.modelId === "string"
       ? { providerId: defaultModel.providerId.trim(), modelId: defaultModel.modelId.trim() }
@@ -343,20 +345,20 @@ function registerIpc() {
     store.updateProject?.(id, { name, sourceRoots, showArchivedChildren, defaultModel: model, defaultThinkingLevel: thinkingLevel });
     return { ok: true };
   });
-  ipcMain.handle("project:delete", (_e, id: string) => {
+  ipc.handle("project:delete", (_e, id: string) => {
     canvas?.disposeProject(id);
     store.deleteProject(id);
     return { ok: true };
   });
-  ipcMain.handle("project:pin", (_e, { id, pinned }) => {
+  ipc.handle("project:pin", (_e, { id, pinned }) => {
     store.setPinned(id, pinned);
     return { ok: true };
   });
-  ipcMain.handle("project:updateUi", (_e, { id, ui }) => {
+  ipc.handle("project:updateUi", (_e, { id, ui }) => {
     store.updateProjectUi?.(id, ui);
     return { ok: true };
   });
-  ipcMain.handle("project:pickSourceRoot", async () => {
+  ipc.handle("project:pickSourceRoot", async () => {
     const options: Electron.OpenDialogOptions = {
       properties: ["openDirectory", "createDirectory"],
       title: "选择项目文件夹",
@@ -364,25 +366,25 @@ function registerIpc() {
     const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
     return { canceled: result.canceled, path: result.filePaths[0] };
   });
-  ipcMain.handle("file:list", (event, request: unknown) => {
+  ipc.handle("file:list", (event, request: unknown) => {
     assertRendererSender(event, win);
     return fileWorkspace.list(parseFileWorkspaceRequest(request));
   });
-  ipcMain.handle("file:search", (event, request: unknown) => {
+  ipc.handle("file:search", (event, request: unknown) => {
     assertRendererSender(event, win);
     return fileWorkspace.search(parseFileSearchRequest(request));
   });
-  ipcMain.handle("file:preview", (event, request: unknown) => {
+  ipc.handle("file:preview", (event, request: unknown) => {
     assertRendererSender(event, win);
     return fileWorkspace.preview(parseFileWorkspaceRequest(request));
   });
-  ipcMain.handle("file:open", async (event, request: unknown) => {
+  ipc.handle("file:open", async (event, request: unknown) => {
     assertRendererSender(event, win);
     const filePath = await fileWorkspace.absoluteFilePath(parseFileWorkspaceRequest(request));
     const error = await shell.openPath(filePath);
     return { ok: !error, error: error || undefined };
   });
-  ipcMain.handle("artifact:action", async (event, request: unknown) => {
+  ipc.handle("artifact:action", async (event, request: unknown) => {
     assertRendererSender(event, win);
     const parsed = parseArtifactActionRequest(request);
     const resolved = fileArtifacts.resolve(parsed.id, parsed.action);
@@ -395,31 +397,31 @@ function registerIpc() {
     const error = await shell.openPath(resolved.record.absolutePath);
     return { ok: !error, error: error ? "open-failed" : undefined, message: error || undefined };
   });
-  ipcMain.handle("session:list", (_e, projectId: string) => {
+  ipc.handle("session:list", (_e, projectId: string) => {
     return store.listSessions(projectId);
   });
-  ipcMain.handle("session:create", async (_e, { projectId, title }: { projectId: string; title?: string }) => {
+  ipc.handle("session:create", async (_e, { projectId, title }: { projectId: string; title?: string }) => {
     const session = store.createSession(projectId, title ?? DEFAULT_SESSION_TITLE, { titleState: title ? "manual" : "default" });
     await createSessionRoot(projectId, session.id);
     void memory?.recordSession();
     return session;
   });
-  ipcMain.handle("session:rename", (_e, { id, title }: { id: string; title: string }) => {
+  ipc.handle("session:rename", (_e, { id, title }: { id: string; title: string }) => {
     store.renameSession(id, title, { titleState: "manual" });
     return { ok: true };
   });
-  ipcMain.handle("session:archive", (_e, { id, archived }: { id: string; archived: boolean }) => {
+  ipc.handle("session:archive", (_e, { id, archived }: { id: string; archived: boolean }) => {
     store.setSessionArchived?.(id, archived);
     return { ok: true };
   });
-  ipcMain.handle("session:delete", (_e, id: string) => {
+  ipc.handle("session:delete", (_e, id: string) => {
     const session = store.getSession(id);
     if (!session) return { ok: false };
     canvas?.disposeSession(id);
     store.deleteSession(id);
     return { ok: true };
   });
-  ipcMain.handle("session:updateUi", (_e, { id, ui }: { id: string; ui: { activeNodeId?: string; mode?: "chat" | "canvas" } }) => {
+  ipc.handle("session:updateUi", (_e, { id, ui }: { id: string; ui: { activeNodeId?: string; mode?: "chat" | "canvas" } }) => {
     store.updateSessionUi?.(id, ui);
     return { ok: true };
   });
@@ -430,33 +432,33 @@ function registerIpc() {
       throw new Error("记忆所属项目不存在。");
     }
   };
-  ipcMain.handle("memory:list", async (_e, arg: { projectId?: string; includeArchived?: boolean } = {}) => {
+  ipc.handle("memory:list", async (_e, arg: { projectId?: string; includeArchived?: boolean } = {}) => {
     if (!memory) return { records: [], issues: [], stats: await Promise.resolve({ active: 0, candidates: 0, archived: 0, stale: 0, conflicted: 0, issues: 0 }) };
     const scan = await memory.list(arg.projectId, arg.includeArchived);
     return { ...scan, stats: await memory.stats() };
   });
-  ipcMain.handle("memory:stats", () => memory?.stats() ?? { active: 0, candidates: 0, archived: 0, stale: 0, conflicted: 0, issues: 0 });
-  ipcMain.handle("memory:preview", (_e, id: string) => memory?.preview(id));
-  ipcMain.handle("memory:remember", (_e, input: MemoryWriteInput) => {
+  ipc.handle("memory:stats", () => memory?.stats() ?? { active: 0, candidates: 0, archived: 0, stale: 0, conflicted: 0, issues: 0 });
+  ipc.handle("memory:preview", (_e, id: string) => memory?.preview(id));
+  ipc.handle("memory:remember", (_e, input: MemoryWriteInput) => {
     assertMemoryProjectScope(input?.scope);
     return memory?.remember(input);
   });
-  ipcMain.handle("memory:edit", (_e, arg: { id: string; patch: Partial<MemoryWriteInput> }) => {
+  ipc.handle("memory:edit", (_e, arg: { id: string; patch: Partial<MemoryWriteInput> }) => {
     assertMemoryProjectScope(arg?.patch?.scope);
     return memory?.edit(arg.id, arg.patch);
   });
-  ipcMain.handle("memory:restore", (_e, id: string) => memory?.restore(id));
-  ipcMain.handle("memory:purge", (_e, id: string) => memory?.purge(id));
-  ipcMain.handle("memory:archive", (_e, arg: { id: string; reason?: string }) => memory?.archive(arg.id, arg.reason));
-  ipcMain.handle("memory:forget", (_e, arg: { id: string; reason?: string }) => memory?.forget(arg.id, arg.reason));
-  ipcMain.handle("memory:approve", (_e, arg: { id: string; overrides?: Parameters<MemoryRuntimeService["approveCandidate"]>[1] }) => {
+  ipc.handle("memory:restore", (_e, id: string) => memory?.restore(id));
+  ipc.handle("memory:purge", (_e, id: string) => memory?.purge(id));
+  ipc.handle("memory:archive", (_e, arg: { id: string; reason?: string }) => memory?.archive(arg.id, arg.reason));
+  ipc.handle("memory:forget", (_e, arg: { id: string; reason?: string }) => memory?.forget(arg.id, arg.reason));
+  ipc.handle("memory:approve", (_e, arg: { id: string; overrides?: Parameters<MemoryRuntimeService["approveCandidate"]>[1] }) => {
     assertMemoryProjectScope(arg?.overrides?.scope);
     return memory?.approveCandidate(arg.id, arg.overrides);
   });
-  ipcMain.handle("memory:reject", (_e, arg: { id: string; reason?: string }) => memory?.rejectCandidate(arg.id, arg.reason));
-  ipcMain.handle("memory:autodreamStatus", () => memory?.autoDreamStatus());
-  ipcMain.handle("memory:autodreamRun", () => memory?.maybeRunAutoDream());
-  ipcMain.handle("memory:autodreamCancel", () => {
+  ipc.handle("memory:reject", (_e, arg: { id: string; reason?: string }) => memory?.rejectCandidate(arg.id, arg.reason));
+  ipc.handle("memory:autodreamStatus", () => memory?.autoDreamStatus());
+  ipc.handle("memory:autodreamRun", () => memory?.maybeRunAutoDream());
+  ipc.handle("memory:autodreamCancel", () => {
     memory?.cancelAutoDream();
     return { ok: true };
   });

@@ -1,7 +1,8 @@
 import type { ExternalPromptInput } from "../../common/externalPrompt";
 import { parsePromptImages } from "./promptImages";
 import { isExternalAgentTool } from "../../common/externalAgentSupport";
-import { BrowserWindow, dialog, ipcMain } from "electron";
+import { BrowserWindow, dialog } from "electron";
+import { createIpcRegistrar } from "../ipc/registry";
 import type { ExternalAgentEvent, ExternalAgentTool } from "../../common/externalAgents";
 import type { Store } from "../store/store";
 import { sendToWindow } from "../ipcSafeSend";
@@ -21,6 +22,7 @@ export function registerExternalAgents(opts: {
   network?: NetworkRuntime;
 }): ExternalAgentRuntime {
   const { getWin, store, network } = opts;
+  const ipc = createIpcRegistrar(getWin);
   let registry!: ExternalAgentRegistry;
   const fromDriver = (event: ExternalAgentEvent) => registry.handleDriverEvent(event);
   registry = new ExternalAgentRegistry(store, [
@@ -32,11 +34,11 @@ export function registerExternalAgents(opts: {
 
   const fail = (error: unknown) => ({ ok: false, message: String((error as Error)?.message ?? error) });
 
-  ipcMain.handle("externalAgent:list", () => registry.list());
+  ipc.handle("externalAgent:list", () => registry.list());
 
-  ipcMain.handle("externalAgent:projects:list", () => registry.listProjects());
+  ipc.handle("externalAgent:projects:list", () => registry.listProjects());
 
-  ipcMain.handle(
+  ipc.handle(
     "externalAgent:models",
     async (_event, arg: { tool?: ExternalAgentTool; cwd?: string; forceRefresh?: boolean }) => {
       if (!isExternalAgentTool(arg?.tool)) return fail(new TypeError("externalAgent: unsupported tool"));
@@ -59,7 +61,7 @@ export function registerExternalAgents(opts: {
     },
   );
 
-  ipcMain.handle("externalAgent:projects:discover", async () => {
+  ipc.handle("externalAgent:projects:discover", async () => {
     try {
       return { ok: true, candidates: await registry.discoverProjects() };
     } catch (error) {
@@ -67,19 +69,19 @@ export function registerExternalAgents(opts: {
     }
   });
 
-  ipcMain.handle("externalAgent:projects:add", (_event, arg: { cwds?: string[] }) => {
+  ipc.handle("externalAgent:projects:add", (_event, arg: { cwds?: string[] }) => {
     const cwds = Array.isArray(arg?.cwds) ? arg.cwds.filter((cwd): cwd is string => typeof cwd === "string") : [];
     if (!cwds.length) return fail(new Error("请选择至少一个项目。"));
     return { ok: true, projects: registry.addProjects(cwds) };
   });
 
-  ipcMain.handle("externalAgent:projects:remove", (_event, arg: { cwd?: string }) => {
+  ipc.handle("externalAgent:projects:remove", (_event, arg: { cwd?: string }) => {
     if (!arg?.cwd) return fail(new Error("未知项目。"));
     registry.removeProject(arg.cwd);
     return { ok: true, projects: registry.listProjects() };
   });
 
-  ipcMain.handle("externalAgent:history:list", async (_event, arg: { cwd?: string; limit?: number }) => {
+  ipc.handle("externalAgent:history:list", async (_event, arg: { cwd?: string; limit?: number }) => {
     if (!arg?.cwd) return fail(new Error("未知项目。"));
     try {
       return { ok: true, sessions: await registry.listHistory(arg.cwd, arg.limit) };
@@ -88,7 +90,7 @@ export function registerExternalAgents(opts: {
     }
   });
 
-  ipcMain.handle(
+  ipc.handle(
     "externalAgent:history:open",
     async (
       _event,
@@ -113,7 +115,7 @@ export function registerExternalAgents(opts: {
     },
   );
 
-  ipcMain.handle(
+  ipc.handle(
     "externalAgent:start",
     async (_event, arg: { tool?: ExternalAgentTool; cwd?: string; model?: string; resume?: string }) => {
       const tool = arg?.tool;
@@ -133,7 +135,7 @@ export function registerExternalAgents(opts: {
     },
   );
 
-  ipcMain.handle("externalAgent:prompt", async (_event, arg: Partial<ExternalPromptInput>) => {
+  ipc.handle("externalAgent:prompt", async (_event, arg: Partial<ExternalPromptInput>) => {
     const images = parsePromptImages(arg?.images);
     if (!images) return { ok: false, reason: "invalid-images" };
     const text = typeof arg?.text === "string" ? arg.text.trim() : "";
@@ -146,7 +148,7 @@ export function registerExternalAgents(opts: {
     }
   });
 
-  ipcMain.handle("externalAgent:setModel", async (_event, arg: { sessionId?: string; model?: string }) => {
+  ipc.handle("externalAgent:setModel", async (_event, arg: { sessionId?: string; model?: string }) => {
     if (!arg?.sessionId) return fail(new Error("未知会话。"));
     const model = typeof arg.model === "string" ? arg.model.trim() : "";
     if (!model) return fail(new Error("模型不能为空。"));
@@ -158,7 +160,7 @@ export function registerExternalAgents(opts: {
     }
   });
 
-  ipcMain.handle("externalAgent:cancel", async (_event, arg: { sessionId?: string }) => {
+  ipc.handle("externalAgent:cancel", async (_event, arg: { sessionId?: string }) => {
     if (!arg?.sessionId) return fail(new Error("未知会话。"));
     try {
       await registry.cancel(arg.sessionId);
@@ -168,7 +170,7 @@ export function registerExternalAgents(opts: {
     }
   });
 
-  ipcMain.handle(
+  ipc.handle(
     "externalAgent:respondPermission",
     async (_event, arg: { sessionId?: string; requestId?: string; optionId?: string | null }) => {
       if (!arg?.sessionId || !arg?.requestId) return fail(new Error("未知权限请求。"));
@@ -181,7 +183,7 @@ export function registerExternalAgents(opts: {
     },
   );
 
-  ipcMain.handle(
+  ipc.handle(
     "externalAgent:answerQuestion",
     async (
       _event,
@@ -197,7 +199,7 @@ export function registerExternalAgents(opts: {
     },
   );
 
-  ipcMain.handle("externalAgent:stop", async (_event, arg: { sessionId?: string }) => {
+  ipc.handle("externalAgent:stop", async (_event, arg: { sessionId?: string }) => {
     if (!arg?.sessionId) return fail(new Error("未知会话。"));
     try {
       await registry.stop(arg.sessionId);
@@ -207,7 +209,7 @@ export function registerExternalAgents(opts: {
     }
   });
 
-  ipcMain.handle("externalAgent:pickDir", async () => {
+  ipc.handle("externalAgent:pickDir", async () => {
     const win = getWin();
     const options: Electron.OpenDialogOptions = { properties: ["openDirectory"] };
     const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
@@ -219,26 +221,7 @@ export function registerExternalAgents(opts: {
     async stop() {
       unsubscribe();
       await registry.disposeAll();
-      for (const channel of [
-        "externalAgent:list",
-        "externalAgent:start",
-        "externalAgent:prompt",
-        "externalAgent:cancel",
-        "externalAgent:setModel",
-        "externalAgent:respondPermission",
-        "externalAgent:answerQuestion",
-        "externalAgent:stop",
-        "externalAgent:pickDir",
-        "externalAgent:models",
-        "externalAgent:projects:list",
-        "externalAgent:projects:discover",
-        "externalAgent:projects:add",
-        "externalAgent:projects:remove",
-        "externalAgent:history:list",
-        "externalAgent:history:open",
-      ]) {
-        ipcMain.removeHandler(channel);
-      }
+      ipc.dispose();
     },
   };
 }

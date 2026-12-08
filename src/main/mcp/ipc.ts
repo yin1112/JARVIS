@@ -1,5 +1,5 @@
-import { ipcMain, type BrowserWindow } from "electron";
-import { assertRendererSender } from "../fileIpcAuthorization";
+import type { BrowserWindow } from "electron";
+import { createIpcRegistrar } from "../ipc/registry";
 import { sendToWindow } from "../ipcSafeSend";
 import { normalizeMcpServerConfig, type McpSecretReference } from "./config";
 import { removeMcpConsent, removeMcpServerConfig, loadMcpConfiguration, saveMcpServerConfig, type McpResolvedServer } from "./store";
@@ -70,8 +70,8 @@ export function safeProjection(server: McpResolvedServer, manager: McpConnection
 }
 
 export function registerMcpIpc(options: McpIpcOptions): () => void {
-  const channels = ["mcp:list", "mcp:get", "mcp:save", "mcp:remove", "mcp:setEnabled", "mcp:consent", "mcp:test", "mcp:reconnect", "mcp:refresh"] as const;
-  const removeHandlers = () => channels.forEach((channel) => ipcMain.removeHandler(channel));
+  const ipc = createIpcRegistrar(options.getWin);
+
   const projectFor = (projectId: unknown) => typeof projectId === "string" && projectId.trim() ? options.resolveProject?.(projectId) : undefined;
   const requireProject = (projectId: unknown) => {
     const project = projectFor(projectId);
@@ -90,20 +90,17 @@ export function registerMcpIpc(options: McpIpcOptions): () => void {
     return load().servers.find((server) => server.config.id === id && (server.scope ?? "global") === "global");
   };
 
-  ipcMain.handle("mcp:list", (event, arg: { projectId?: unknown } = {}) => {
-    assertRendererSender(event, options.getWin());
+  ipc.handle("mcp:list", (event, arg: { projectId?: unknown } = {}) => {
     const project = arg.projectId ? requireProject(arg.projectId) : undefined;
     const loaded = load(project?.id);
     return { servers: loaded.servers.map((server) => safeProjection(server, options.manager, options.provider)), diagnostics: loaded.diagnostics, revision: Math.max(...loaded.servers.map((server) => server.config.revision), 0), projectId: project?.id };
   });
-  ipcMain.handle("mcp:get", (event, arg: { id: string; scope?: McpScope; projectId?: string }) => {
-    assertRendererSender(event, options.getWin());
+  ipc.handle("mcp:get", (event, arg: { id: string; scope?: McpScope; projectId?: string }) => {
     if (!/^[a-z][a-z0-9-]{0,63}$/.test(arg?.id ?? "")) throw new Error("Invalid MCP server id.");
     const server = find(arg.id, arg.scope, arg.projectId);
     return server ? safeProjection(server, options.manager, options.provider) : undefined;
   });
-  ipcMain.handle("mcp:save", (event, arg: { config: unknown; scope?: McpScope; projectId?: string; preserveSensitiveHeaders?: unknown; clearSensitiveHeaders?: unknown; preserveEnvironmentNames?: unknown }) => {
-    assertRendererSender(event, options.getWin());
+  ipc.handle("mcp:save", (event, arg: { config: unknown; scope?: McpScope; projectId?: string; preserveSensitiveHeaders?: unknown; clearSensitiveHeaders?: unknown; preserveEnvironmentNames?: unknown }) => {
     const normalized = normalizeMcpServerConfig(arg?.config);
     if (!normalized.config) return { ok: false, issues: normalized.issues };
     const headerNames = (value: unknown) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && /^[A-Za-z0-9-]{1,128}$/.test(item)) : [];
@@ -115,8 +112,7 @@ export function registerMcpIpc(options: McpIpcOptions): () => void {
     }
     catch (error) { return { ok: false, issues: [{ code: "persistence", path: "", message: error instanceof Error ? error.message : String(error) }] }; }
   });
-  ipcMain.handle("mcp:remove", async (event, arg: { id: string; scope?: McpScope; projectId?: string }) => {
-    assertRendererSender(event, options.getWin());
+  ipc.handle("mcp:remove", async (event, arg: { id: string; scope?: McpScope; projectId?: string }) => {
     if (!/^[a-z][a-z0-9-]{0,63}$/.test(arg?.id ?? "")) throw new Error("Invalid MCP registration request.");
     const scope = arg.scope ?? "global";
     const source = find(arg.id, scope, arg.projectId);
@@ -128,8 +124,7 @@ export function registerMcpIpc(options: McpIpcOptions): () => void {
     removeMcpConsent({ homeDir: options.homeDir, serverId: arg.id, serverKey: key });
     return { ok: true };
   });
-  ipcMain.handle("mcp:setEnabled", async (event, arg: { id: string; enabled: boolean; scope?: McpScope; projectId?: string }) => {
-    assertRendererSender(event, options.getWin());
+  ipc.handle("mcp:setEnabled", async (event, arg: { id: string; enabled: boolean; scope?: McpScope; projectId?: string }) => {
     if (!/^[a-z][a-z0-9-]{0,63}$/.test(arg?.id ?? "") || typeof arg?.enabled !== "boolean") throw new Error("Invalid MCP enablement request.");
     const scope = arg.scope ?? "global";
     const source = find(arg.id, scope, arg.projectId);
@@ -141,7 +136,6 @@ export function registerMcpIpc(options: McpIpcOptions): () => void {
   });
 
   async function connectAction(event: Electron.IpcMainInvokeEvent, arg: { id: string; consented?: boolean; scope?: McpScope; projectId?: string }) {
-    assertRendererSender(event, options.getWin());
     if (!/^[a-z][a-z0-9-]{0,63}$/.test(arg?.id ?? "") || (arg.consented !== undefined && typeof arg.consented !== "boolean")) throw new Error("Invalid MCP connection request.");
     const source = find(arg.id, arg.scope, arg.projectId);
     if (!source) throw new Error("MCP server registration not found.");
@@ -151,8 +145,7 @@ export function registerMcpIpc(options: McpIpcOptions): () => void {
     const catalog = handle && options.provider ? await options.provider.refresh(source) : undefined;
     return { ok: Boolean(handle), status: options.manager.status(source.config.id, key), catalog: catalog ? { revision: catalog.revision, toolCount: catalog.tools.length } : undefined };
   }
-  ipcMain.handle("mcp:consent", async (event, arg: { id: string; revision: number; scope?: McpScope; projectId?: string }) => {
-    assertRendererSender(event, options.getWin());
+  ipc.handle("mcp:consent", async (event, arg: { id: string; revision: number; scope?: McpScope; projectId?: string }) => {
     if (!Number.isInteger(arg?.revision) || (arg?.revision ?? -1) < 0) throw new Error("Invalid MCP consent request.");
     const source = find(arg.id, arg.scope, arg.projectId);
     if (!source || source.config.revision !== arg.revision) throw new Error("MCP configuration changed; review consent again.");
@@ -162,10 +155,10 @@ export function registerMcpIpc(options: McpIpcOptions): () => void {
     const catalog = handle && options.provider ? await options.provider.refresh(source) : undefined;
     return { ok: Boolean(handle), status: options.manager.status(source.config.id, key), catalog: catalog ? { revision: catalog.revision, toolCount: catalog.tools.length } : undefined };
   });
-  ipcMain.handle("mcp:test", connectAction);
-  ipcMain.handle("mcp:reconnect", connectAction);
-  ipcMain.handle("mcp:refresh", connectAction);
-  return () => removeHandlers();
+  ipc.handle("mcp:test", connectAction);
+  ipc.handle("mcp:reconnect", connectAction);
+  ipc.handle("mcp:refresh", connectAction);
+  return () => ipc.dispose();
 }
 
 export function emitMcpStatus(getWin: () => BrowserWindow | null, status: unknown) { sendToWindow(getWin, "mcp:status", status); }

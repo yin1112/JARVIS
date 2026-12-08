@@ -24,10 +24,15 @@ describe("remarkRepairMathFences", () => {
 
     expect(mathNode.type).toBe("math");
     expect(mathNode.value).toBe("L(x)=0");
-    expect(mathNode.data.hName).toBe("div");
-    expect(mathNode.data.hChildren).toEqual([{ type: "text", value: "L(x)=0" }]);
+    expect(mathNode.data.hName).toBe("pre");
+    expect(mathNode.data.hChildren[0]).toMatchObject({
+      type: "element",
+      tagName: "code",
+      properties: { className: ["language-math", "math-display"] },
+      children: [{ type: "text", value: "L(x)=0" }],
+    });
     expect(mathNode.data.hProperties).toEqual({
-      className: ["math", "math-display"],
+      title: "jarvis-repaired-math:L(x)=0",
       "data-repaired-math": "true",
       "data-math-source": "L(x)=0",
     });

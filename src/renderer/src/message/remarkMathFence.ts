@@ -62,6 +62,7 @@ export function remarkRepairMathFences() {
             }],
             hProperties: {
               ...node.data?.hProperties,
+              title: `jarvis-repaired-math:${formula}`,
               "data-repaired-math": "true",
               "data-math-source": formula,
             },

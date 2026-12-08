@@ -1,5 +1,5 @@
 import { memo, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Streamdown, defaultUrlTransform } from "streamdown";
+import { Streamdown, defaultComponents, defaultUrlTransform } from "streamdown";
 import { createMathPlugin } from "@streamdown/math";
 import { code } from "@streamdown/code";
 import remarkGfm from "remark-gfm";
@@ -70,17 +70,22 @@ function RepairedMathBlock({ children, source, className }: { children: ReactNod
   );
 }
 
-function MarkdownDiv({ children, className, node: _node, ...props }: any) {
-  const source = typeof props["data-math-source"] === "string" ? props["data-math-source"] : undefined;
-  if (props["data-repaired-math"] === "true" && source) {
+const DefaultMarkdownPre = defaultComponents.pre as any;
+const REPAIRED_MATH_TITLE = "jarvis-repaired-math:";
+
+function MarkdownPre({ children, className, title, ...props }: any) {
+  const source = typeof title === "string" && title.startsWith(REPAIRED_MATH_TITLE)
+    ? title.slice(REPAIRED_MATH_TITLE.length)
+    : undefined;
+  if (source) {
     return <RepairedMathBlock source={source} className={className}>{children}</RepairedMathBlock>;
   }
-  return <div className={className} {...props}>{children}</div>;
+  return <DefaultMarkdownPre className={className} title={title} {...props}>{children}</DefaultMarkdownPre>;
 }
 
 function markdownComponents(resolveArtifact: ReturnType<typeof createArtifactResolver>, onArtifactOpen?: ArtifactOpenHandler) {
   return {
-    div: MarkdownDiv,
+    pre: MarkdownPre,
     img: ({ src, alt }: any) => <MarkdownImage src={src} alt={alt} />,
     inlineCode: ({ children }: any) => {
       const raw = String(children ?? "");

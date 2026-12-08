@@ -1,3 +1,4 @@
+import type { MemoryWriteDto } from "../../../common/contracts/memory";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   normalizeMemoryListResult,
@@ -105,10 +106,10 @@ export function useMemoryManagement({ projectId, enabled = true, autoDreamEnable
   const reject = useCallback((id: string, reason = "rejected from memory settings") => mutate(() => window.api!.memory.reject(id, reason)), [mutate]);
   const archive = useCallback((id: string, reason = "archived from memory settings") => mutate(() => window.api!.memory.archive(id, reason)), [mutate]);
   const forget = useCallback((id: string, reason = "forgotten from memory settings") => mutate(() => window.api!.memory.forget(id, reason)), [mutate]);
-  const edit = useCallback((id: string, patch: Record<string, unknown>) => mutate(() => window.api!.memory.edit({ id, patch })), [mutate]);
+  const edit = useCallback((id: string, patch: Partial<MemoryWriteDto>) => mutate(() => window.api!.memory.edit({ id, patch })), [mutate]);
   const restore = useCallback((id: string) => mutate(() => window.api!.memory.restore(id)), [mutate]);
   const purge = useCallback((id: string) => mutate(() => window.api!.memory.purge(id)), [mutate]);
-  const remember = useCallback((input: Record<string, unknown>) => mutate(() => window.api!.memory.remember(input)), [mutate]);
+  const remember = useCallback((input: MemoryWriteDto) => mutate(() => window.api!.memory.remember(input)), [mutate]);
 
   const runAutoDream = useCallback(async () => {
     if (!window.api?.memory || !autoDreamEnabled) return false;

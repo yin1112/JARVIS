@@ -199,6 +199,21 @@ const toolResult = (toolCallId: string, toolName: string, text: string): AgentMe
   }) as unknown as AgentMessage;
 
 describe("createAgentSession turn runner integration", () => {
+  it("preserves durable node fields in the renderer DTO", () => {
+    const store = new MemoryStore();
+    Object.assign(store.getNode("n1")!, { archived: true, titleState: "manual" as const });
+    const session = createAgentSession({
+      store,
+      events: events().sink,
+      ids: { message: () => "message" },
+      clock: { now: () => 1 },
+      getApiKey: () => "key",
+      createEngine: () => createEngine(createHandle([], vi.fn())),
+    });
+
+    expect(session.open("sess")[0]).toMatchObject({ archived: true, titleState: "manual" });
+  });
+
   it("creates an independent chat branch from a message boundary", () => {
     const store = new MemoryStore([user("first"), assistant("answer"), user("later")]);
     const source = store.getNode("n1")!;

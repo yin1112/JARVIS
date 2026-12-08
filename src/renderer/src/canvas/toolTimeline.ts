@@ -10,8 +10,8 @@ export interface ToolCallView {
   summary?: string;
   args?: unknown;
   details?: unknown;
-  startedAt: number;
-  updatedAt: number;
+  startedAt?: number;
+  updatedAt?: number;
 }
 
 export function isToolCanvasEventPayload(payload: unknown): payload is ToolCanvasEventPayload {

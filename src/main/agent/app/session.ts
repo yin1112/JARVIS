@@ -123,48 +123,7 @@ import type { JarvisMessagePart } from "../../../common/messageParts";
 export type { CanvasNode, CanvasRuntimeDeps } from "./sessionTypes";
 import type { CanvasNode, CanvasRuntimeDeps } from "./sessionTypes";
 
-interface CanvasMessageDto {
-  role: "user" | "assistant" | "tool" | "skill" | "checkpoint";
-  text: string;
-  thinking?: string;
-  parts?: JarvisMessagePart[];
-  images?: { data: string; mimeType: string }[];
-  fileMentions?: FileMentionRef[];
-  selectionNotes?: SelectionContextNote[];
-  artifacts?: FileArtifactRef[];
-  seq: number;
-  usage?: LlmUsage;
-  meta?: unknown;
-  checkpoint?: {
-    id: string;
-    kind: "context" | "frozen-branch";
-    reason?: JARVISCompactionReason;
-    createdAt: number;
-    coverage: { fromSeq: number; toSeq: number };
-    retainedTail?: { fromSeq: number; toSeq: number };
-    diagnostics: JARVISBudgetDiagnostics;
-    summaryUsage?: JARVISUsageDiagnostic;
-  };
-  toolCall?: {
-    id: string;
-    name: string;
-    state: "start" | "update" | "end";
-    isError: boolean;
-    summary?: string;
-    args?: unknown;
-    details?: unknown;
-    startedAt: number;
-    updatedAt: number;
-  };
-  skillEvent?: {
-    eventId: string;
-    action: "skill-enabled" | "skill-disabled";
-    skillId: string;
-    name: string;
-    sourcePath: string;
-    hash: string;
-  };
-}
+import type { CanvasMessageDto, CanvasNodeDto } from "../../../common/contracts/canvas";
 
 const TODO_PLAN_SYSTEM_PROMPT = [
   "## Execution planning",
@@ -322,6 +281,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
       model: record.model,
       thinkingLevel: record.thinkingLevel,
       stateColor: record.stateColor,
+      archived: record.archived,
       layout: record.layout,
       frozenContext: record.frozenContext,
       branchPoint: record.branchPoint,
@@ -1089,7 +1049,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
     return delivered ? "delivered" : "undelivered";
   }
 
-  const dto = (n: CanvasNode) => ({
+  const dto = (n: CanvasNode): CanvasNodeDto => ({
     id: n.id,
     sessionId: n.sessionId,
     projectId: n.projectId,
@@ -1097,6 +1057,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
     delegation: n.delegation,
     delegationStatus: delegationStatusOf(n),
     title: n.title,
+    titleState: n.titleState,
     seed: n.seed,
     branchPoint: n.branchPoint,
     hasFrozenContext: Boolean(n.frozenContext?.messages.length),
@@ -1109,6 +1070,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
     model: n.model,
     thinkingLevel: n.thinkingLevel ?? deps.getDefaultThinkingLevel?.(n.id),
     stateColor: n.stateColor,
+    archived: n.archived,
     layout: n.layout,
     messages: n.messages.flatMap<CanvasMessageDto>((m, seq) => {
       const role = roleOf(m);
@@ -1173,8 +1135,6 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
               isError: Boolean(anyMsg.isError),
               summary: text || (anyMsg.isError ? "error" : "done"),
               details: anyMsg.details ?? anyMsg.content,
-              startedAt: 0,
-              updatedAt: 0,
             },
           },
         ];

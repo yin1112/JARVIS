@@ -1,6 +1,9 @@
 import type { ExternalPromptInput } from "../common/externalPrompt";
 import { contextBridge, ipcRenderer } from "electron";
 import type { IpcInvokeChannel } from "../common/ipcChannels";
+import type { CanvasNodeDto, NodeSeedDto } from "../common/contracts/canvas";
+import type { MemoryListDto, MemoryRecordDto, MemoryStatsDto, MemoryWriteDto } from "../common/contracts/memory";
+import type { ProjectDto, SessionDto, ThinkingLevelDto } from "../common/contracts/workspace";
 import type { FileMentionRef } from "../common/fileMentions";
 import type { ComposerBudgetPreviewInput } from "../common/composerBudget";
 import type { SelectionContextNote } from "../common/selectionContext";
@@ -10,7 +13,7 @@ import type { LiveTurnEvent, LiveTurnSnapshot } from "../common/liveTurns";
 import type { FileArtifactActionRequest, FileArtifactActionResult } from "../common/fileArtifacts";
 import type { ApprovalCenterEvent, ApprovalDecision, ApprovalRequest } from "../common/approval";
 import type { PermissionSettingsDto, UpdatePermissionsResult } from "../common/settings";
-import type { ThinkingLevel } from "../main/modelConfig/thinkingLevels";
+
 import type {
   ExternalAgentEvent,
   ExternalAgentHistorySession,
@@ -33,20 +36,6 @@ import {
 } from "../common/filePreview";
 
 type CanvasEvent = { nodeId: string; type: string; payload?: unknown };
-type MemoryRecordDto = {
-  id: string;
-  type: "user" | "feedback" | "project" | "reference";
-  scope: { kind: "user" } | { kind: "project"; projectId: string };
-  status: "active" | "candidate" | "rejected" | "archived" | "stale" | "conflicted";
-  confidence: number;
-  description: string;
-  content: string;
-  source: { trigger: string; sessionId?: string; nodeId?: string; excerpt?: string };
-  createdAt: number;
-  updatedAt: number;
-  supersedes?: string[];
-  archivedReason?: string;
-};
 type MemoryEvent = { type: "changed" | "extraction" | "autodream"; [key: string]: unknown };
 
 const invoke = (channel: IpcInvokeChannel, ...args: unknown[]): Promise<any> => ipcRenderer.invoke(channel, ...args);
@@ -58,10 +47,10 @@ const api = {
     reportError: (report: unknown) => ipcRenderer.send("diagnostics:renderer-error", report),
   },
   canvas: {
-    list: (sessionId: string): Promise<any[]> => invoke("node:list", sessionId),
+    list: (sessionId: string): Promise<CanvasNodeDto[]> => invoke("node:list", sessionId),
     plan: (nodeId: string): Promise<any> => invoke("node:plan", nodeId),
-    open: (sessionId: string): Promise<any[]> => invoke("node:open", sessionId),
-    create: (arg: { sessionId: string; parentId?: string; seed?: any; title?: string; includeParentContext?: boolean }): Promise<any> =>
+    open: (sessionId: string): Promise<CanvasNodeDto[]> => invoke("node:open", sessionId),
+    create: (arg: { sessionId: string; parentId?: string; seed?: NodeSeedDto; title?: string; includeParentContext?: boolean }): Promise<CanvasNodeDto> =>
       invoke("node:create", arg),
     branchFromMessage: (arg: { nodeId: string; sourceSeq: number; mode: "new-session" | "canvas-node" }): Promise<any> =>
       invoke("node:branchFromMessage", arg),
@@ -70,7 +59,7 @@ const api = {
     fileCandidates: (nodeId: string, query?: string): Promise<{ ok: boolean; candidates?: Array<{ root: string; rootName: string; path: string; kind: "file" }>; reason?: string }> =>
       invoke("node:fileCandidates", { nodeId, query }),
     abort: (nodeId: string): Promise<{ ok: boolean }> => invoke("node:abort", nodeId),
-    compact: (nodeId: string): Promise<{ ok: boolean; node?: any; reason?: string; error?: string }> => invoke("node:compact", nodeId),
+    compact: (nodeId: string): Promise<{ ok: boolean; node?: CanvasNodeDto; reason?: string; error?: string }> => invoke("node:compact", nodeId),
     regenerate: (nodeId: string): Promise<{ ok: boolean }> => invoke("node:regenerate", nodeId),
     editResend: (arg: { nodeId: string; seq: number; text: string }): Promise<{ ok: boolean }> =>
       invoke("node:editResend", arg),
@@ -78,7 +67,7 @@ const api = {
       invoke("node:delete", nodeId),
     setSystemPrompt: (nodeId: string, text: string): Promise<{ ok: boolean }> =>
       invoke("node:setSystemPrompt", { nodeId, text }),
-    update: (nodeId: string, patch: { title?: string; stateColor?: "idle"; archived?: boolean }): Promise<{ ok: boolean; node?: any }> =>
+    update: (nodeId: string, patch: { title?: string; stateColor?: "idle"; archived?: boolean }): Promise<{ ok: boolean; node?: CanvasNodeDto }> =>
       invoke("node:update", { nodeId, ...patch }),
     updateLayout: (nodeId: string, layout: { x: number; y: number; width: number; height: number }): Promise<any> =>
       invoke("node:updateLayout", { nodeId, layout }),
@@ -86,7 +75,7 @@ const api = {
       invoke("node:updateLayouts", items),
     setModel: (nodeId: string, model: string | { providerId: string; modelId: string }): Promise<{ ok: boolean }> =>
       invoke("node:setModel", { nodeId, model }),
-    setThinkingLevel: (nodeId: string, thinkingLevel: string): Promise<{ ok: boolean }> =>
+    setThinkingLevel: (nodeId: string, thinkingLevel: ThinkingLevelDto): Promise<{ ok: boolean }> =>
       invoke("node:setThinkingLevel", { nodeId, thinkingLevel }),
     models: (): Promise<{ id: string; name: string }[]> => invoke("node:models"),
     budget: (nodeId: string, preview?: ComposerBudgetPreviewInput): Promise<{
@@ -194,17 +183,17 @@ const api = {
     },
   },
   memory: {
-    list: (arg?: { projectId?: string; includeArchived?: boolean }): Promise<{ records: MemoryRecordDto[]; issues: Array<{ path: string; message: string }>; stats: any }> =>
+    list: (arg?: { projectId?: string; includeArchived?: boolean }): Promise<MemoryListDto> =>
       invoke("memory:list", arg),
-    stats: (): Promise<any> => invoke("memory:stats"),
+    stats: (): Promise<MemoryStatsDto> => invoke("memory:stats"),
     preview: (id: string): Promise<any> => invoke("memory:preview", id),
-    remember: (input: any): Promise<MemoryRecordDto> => invoke("memory:remember", input),
-    edit: (arg: { id: string; patch: any }): Promise<MemoryRecordDto | undefined> => invoke("memory:edit", arg),
+    remember: (input: MemoryWriteDto): Promise<MemoryRecordDto> => invoke("memory:remember", input),
+    edit: (arg: { id: string; patch: Partial<MemoryWriteDto> }): Promise<MemoryRecordDto | undefined> => invoke("memory:edit", arg),
     restore: (id: string): Promise<MemoryRecordDto | undefined> => invoke("memory:restore", id),
     purge: (id: string): Promise<MemoryRecordDto | undefined> => invoke("memory:purge", id),
     archive: (id: string, reason?: string): Promise<MemoryRecordDto | undefined> => invoke("memory:archive", { id, reason }),
     forget: (id: string, reason?: string): Promise<MemoryRecordDto | undefined> => invoke("memory:forget", { id, reason }),
-    approve: (id: string, overrides?: any): Promise<MemoryRecordDto | undefined> => invoke("memory:approve", { id, overrides }),
+    approve: (id: string, overrides?: Partial<MemoryWriteDto>): Promise<MemoryRecordDto | undefined> => invoke("memory:approve", { id, overrides }),
     reject: (id: string, reason?: string): Promise<MemoryRecordDto | undefined> => invoke("memory:reject", { id, reason }),
     autodreamStatus: (): Promise<any> => invoke("memory:autodreamStatus"),
     autodreamRun: (): Promise<any> => invoke("memory:autodreamRun"),
@@ -275,11 +264,11 @@ const api = {
     },
   },
   projects: {
-    list: (): Promise<any[]> => invoke("project:list"),
-    create: (input?: string | { name?: string; sourceRoots?: string[] }): Promise<any> => invoke("project:create", input),
+    list: (): Promise<ProjectDto[]> => invoke("project:list"),
+    create: (input?: string | { name?: string; sourceRoots?: string[] }): Promise<ProjectDto> => invoke("project:create", input),
     rename: (id: string, name: string): Promise<any> =>
       invoke("project:rename", { id, name }),
-    update: (id: string, input: { name: string; sourceRoots: string[]; showArchivedChildren?: boolean; defaultModel?: { providerId: string; modelId: string }; defaultThinkingLevel?: ThinkingLevel }): Promise<any> =>
+    update: (id: string, input: { name: string; sourceRoots: string[]; showArchivedChildren?: boolean; defaultModel?: { providerId: string; modelId: string }; defaultThinkingLevel?: ThinkingLevelDto }): Promise<any> =>
       invoke("project:update", { id, ...input }),
     delete: (id: string): Promise<any> => invoke("project:delete", id),
     pin: (id: string, pinned: boolean): Promise<any> =>
@@ -304,8 +293,8 @@ const api = {
       invoke("artifact:action", request),
   },
   sessions: {
-    list: (projectId: string): Promise<any[]> => invoke("session:list", projectId),
-    create: (projectId: string, title?: string): Promise<any> =>
+    list: (projectId: string): Promise<SessionDto[]> => invoke("session:list", projectId),
+    create: (projectId: string, title?: string): Promise<SessionDto> =>
       invoke("session:create", { projectId, title }),
     rename: (id: string, title: string): Promise<any> =>
       invoke("session:rename", { id, title }),

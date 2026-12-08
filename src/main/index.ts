@@ -41,6 +41,7 @@ import { safeExternalUrl } from "../common/externalUrl";
 import { normalizeRendererDiagnosticReport } from "../common/diagnostics";
 import { diagnostics, installProcessDiagnostics, observePromise } from "./diagnostics";
 import { createIpcRegistrar } from "./ipc/registry";
+import { toMemoryRecordDto, toMemoryStatsDto, toProjectDto, toSessionDto } from "./ipc/domainMappers";
 
 // ---------------------------------------------------------------------------
 // 主进程：持久化(store) + 设置 + 会话 + 画布引擎(pi 多节点)。
@@ -321,9 +322,9 @@ function registerIpc() {
     const session = store.ensureDefaultSession(project.id);
     await createSessionRoot(project.id, session.id);
     void memory?.recordSession();
-    return project;
+    return toProjectDto(project);
   };
-  ipc.handle("project:list", () => store.listProjects());
+  ipc.handle("project:list", () => store.listProjects().map(toProjectDto));
   ipc.handle("project:create", (_e, input?: string | { name?: string; sourceRoots?: string[] }) => createProject(input));
   ipc.handle("project:rename", (_e, { id, name }) => {
     store.renameProject(id, name);
@@ -398,13 +399,13 @@ function registerIpc() {
     return { ok: !error, error: error ? "open-failed" : undefined, message: error || undefined };
   });
   ipc.handle("session:list", (_e, projectId: string) => {
-    return store.listSessions(projectId);
+    return store.listSessions(projectId).map(toSessionDto);
   });
   ipc.handle("session:create", async (_e, { projectId, title }: { projectId: string; title?: string }) => {
     const session = store.createSession(projectId, title ?? DEFAULT_SESSION_TITLE, { titleState: title ? "manual" : "default" });
     await createSessionRoot(projectId, session.id);
     void memory?.recordSession();
-    return session;
+    return toSessionDto(session);
   });
   ipc.handle("session:rename", (_e, { id, title }: { id: string; title: string }) => {
     store.renameSession(id, title, { titleState: "manual" });
@@ -435,27 +436,45 @@ function registerIpc() {
   ipc.handle("memory:list", async (_e, arg: { projectId?: string; includeArchived?: boolean } = {}) => {
     if (!memory) return { records: [], issues: [], stats: await Promise.resolve({ active: 0, candidates: 0, archived: 0, stale: 0, conflicted: 0, issues: 0 }) };
     const scan = await memory.list(arg.projectId, arg.includeArchived);
-    return { ...scan, stats: await memory.stats() };
+    return { records: scan.records.map(toMemoryRecordDto), issues: scan.issues, stats: toMemoryStatsDto(await memory.stats()) };
   });
-  ipc.handle("memory:stats", () => memory?.stats() ?? { active: 0, candidates: 0, archived: 0, stale: 0, conflicted: 0, issues: 0 });
+  ipc.handle("memory:stats", async () => toMemoryStatsDto(memory ? await memory.stats() : { active: 0, candidates: 0, archived: 0, stale: 0, conflicted: 0, issues: 0 }));
   ipc.handle("memory:preview", (_e, id: string) => memory?.preview(id));
-  ipc.handle("memory:remember", (_e, input: MemoryWriteInput) => {
+  ipc.handle("memory:remember", async (_e, input: MemoryWriteInput) => {
     assertMemoryProjectScope(input?.scope);
-    return memory?.remember(input);
+    const record = await memory?.remember(input);
+    return record ? toMemoryRecordDto(record) : undefined;
   });
-  ipc.handle("memory:edit", (_e, arg: { id: string; patch: Partial<MemoryWriteInput> }) => {
+  ipc.handle("memory:edit", async (_e, arg: { id: string; patch: Partial<MemoryWriteInput> }) => {
     assertMemoryProjectScope(arg?.patch?.scope);
-    return memory?.edit(arg.id, arg.patch);
+    const record = await memory?.edit(arg.id, arg.patch);
+    return record ? toMemoryRecordDto(record) : undefined;
   });
-  ipc.handle("memory:restore", (_e, id: string) => memory?.restore(id));
-  ipc.handle("memory:purge", (_e, id: string) => memory?.purge(id));
-  ipc.handle("memory:archive", (_e, arg: { id: string; reason?: string }) => memory?.archive(arg.id, arg.reason));
-  ipc.handle("memory:forget", (_e, arg: { id: string; reason?: string }) => memory?.forget(arg.id, arg.reason));
-  ipc.handle("memory:approve", (_e, arg: { id: string; overrides?: Parameters<MemoryRuntimeService["approveCandidate"]>[1] }) => {
+  ipc.handle("memory:restore", async (_e, id: string) => {
+    const record = await memory?.restore(id);
+    return record ? toMemoryRecordDto(record) : undefined;
+  });
+  ipc.handle("memory:purge", async (_e, id: string) => {
+    const record = await memory?.purge(id);
+    return record ? toMemoryRecordDto(record) : undefined;
+  });
+  ipc.handle("memory:archive", async (_e, arg: { id: string; reason?: string }) => {
+    const record = await memory?.archive(arg.id, arg.reason);
+    return record ? toMemoryRecordDto(record) : undefined;
+  });
+  ipc.handle("memory:forget", async (_e, arg: { id: string; reason?: string }) => {
+    const record = await memory?.forget(arg.id, arg.reason);
+    return record ? toMemoryRecordDto(record) : undefined;
+  });
+  ipc.handle("memory:approve", async (_e, arg: { id: string; overrides?: Parameters<MemoryRuntimeService["approveCandidate"]>[1] }) => {
     assertMemoryProjectScope(arg?.overrides?.scope);
-    return memory?.approveCandidate(arg.id, arg.overrides);
+    const record = await memory?.approveCandidate(arg.id, arg.overrides);
+    return record ? toMemoryRecordDto(record) : undefined;
   });
-  ipc.handle("memory:reject", (_e, arg: { id: string; reason?: string }) => memory?.rejectCandidate(arg.id, arg.reason));
+  ipc.handle("memory:reject", async (_e, arg: { id: string; reason?: string }) => {
+    const record = await memory?.rejectCandidate(arg.id, arg.reason);
+    return record ? toMemoryRecordDto(record) : undefined;
+  });
   ipc.handle("memory:autodreamStatus", () => memory?.autoDreamStatus());
   ipc.handle("memory:autodreamRun", () => memory?.maybeRunAutoDream());
   ipc.handle("memory:autodreamCancel", () => {

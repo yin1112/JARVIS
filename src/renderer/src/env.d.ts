@@ -1,4 +1,7 @@
 import type { ExternalPromptInput } from "../../common/externalPrompt";
+import type { CanvasMessageDto, CanvasNodeDto, NodeBranchPointDto, NodeSeedDto, SkillEffectiveDto as SharedSkillEffectiveDto, ToolCallDto } from "../../common/contracts/canvas";
+import type { BranchSourceDto, ModelRefDto, ProjectDto, SessionDto, ThinkingLevelDto } from "../../common/contracts/workspace";
+import type { MemoryListDto, MemoryRecordDto, MemoryStatsDto, MemoryWriteDto } from "../../common/contracts/memory";
 import type { AgentMetricTotals, LlmUsage } from "../../../common/telemetry";
 import type { ComposerBudgetPreviewInput } from "../../../common/composerBudget";
 import type { SelectionContextNote } from "../../../common/selectionContext";
@@ -33,98 +36,13 @@ export type {
 
 export {};
 
-export interface ToolCallDto {
-  id: string;
-  name: string;
-  state: "start" | "update" | "end";
-  isError: boolean;
-  summary?: string;
-  args?: unknown;
-  details?: unknown;
-  startedAt: number;
-  updatedAt: number;
-}
+export type { CanvasNodeDto, ToolCallDto };
+export type NodeMsg = CanvasMessageDto;
+export type NodeSeed = NodeSeedDto;
+export type NodeBranchPoint = NodeBranchPointDto;
+export type ModelSelection = string | ModelRefDto;
+export type ThinkingLevel = ThinkingLevelDto;
 
-export interface NodeMsg {
-  role: "user" | "assistant" | "tool" | "skill" | "checkpoint";
-  text: string;
-  thinking?: string;
-  parts?: JarvisMessagePart[];
-  images?: { data: string; mimeType: string }[];
-  fileMentions?: FileMentionRef[];
-  selectionNotes?: SelectionContextNote[];
-  artifacts?: FileArtifactRef[];
-  seq: number;
-  usage?: Partial<LlmUsage>;
-  meta?: unknown;
-  checkpoint?: {
-    id: string;
-    kind: "context" | "frozen-branch";
-    reason?: "manual" | "threshold" | "overflow";
-    createdAt: number;
-    coverage: { fromSeq: number; toSeq: number };
-    retainedTail?: { fromSeq: number; toSeq: number };
-    diagnostics: {
-      before: { tokens: number; exact: boolean };
-      after: { tokens: number; exact: boolean };
-    };
-    summaryUsage?: {
-      inputTokens?: number;
-      outputTokens?: number;
-      totalTokens?: number;
-      exact: boolean;
-    };
-  };
-  toolCall?: ToolCallDto;
-  skillEvent?: {
-    eventId: string;
-    action: "skill-enabled" | "skill-disabled";
-    skillId: string;
-    name: string;
-    sourcePath: string;
-    hash: string;
-  };
-}
-export interface NodeSeed {
-  text: string;
-  from: string;
-  parent: string;
-}
-export type ModelSelection = string | { providerId: string; modelId: string };
-export type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
-export interface CanvasNodeDto {
-  id: string;
-  sessionId: string;
-  projectId: string;
-  parentId?: string;
-  delegation?: {
-    source: { nodeId: string; turnId: string; toolCallId: string };
-    task: { title: string; prompt: string; workingInstructions?: string };
-    initial: { capabilities: string[]; projectRoots: string[]; executionPromptSnapshot: string };
-  };
-  delegationStatus?: "running" | "delivered" | "undelivered";
-  title: string;
-  titleState?: "default" | "manual";
-  seed?: NodeSeed;
-  hasFrozenContext?: boolean;
-  frozenContextMessageCount?: number;
-  frozenContextTokenEstimate?: number;
-  systemPrompt?: string;
-  model?: ModelSelection;
-  thinkingLevel?: ThinkingLevel;
-  stateColor?: import("../../../common/nodeState").NodeStateColor;
-  archived?: boolean;
-  layout?: { x: number; y: number; width: number; height: number };
-  branchPoint?: NodeBranchPoint;
-  messages: NodeMsg[];
-  skills?: SkillEffectiveDto[];
-  skillContext?: {
-    eventIds: string[];
-    cacheKey: string;
-    firstDivergence: "skill-context-tail" | "none";
-    mode: "system" | "structured-user";
-  };
-}
 export interface NodeBudget {
   withoutAncestors: number;
   withAncestors: number;
@@ -241,44 +159,9 @@ export type TypedCanvasEvent =
   | { nodeId: string; type: "compaction"; payload: CompactionCanvasEventPayload }
   | CanvasEvent;
 
-export interface ProjectMeta {
-  id: string;
-  name: string;
-  createdAt: number;
-  updatedAt: number;
-  pinned: boolean;
-  order: number;
-  sourceRoots?: string[];
-  showArchivedChildren?: boolean;
-  defaultModel?: { providerId: string; modelId: string };
-  defaultThinkingLevel?: ThinkingLevel;
-  ui?: { activeSessionId?: string };
-}
-
-export interface SessionMeta {
-  id: string;
-  projectId: string;
-  title: string;
-  titleState?: "default" | "manual";
-  createdAt: number;
-  updatedAt: number;
-  order: number;
-  ui?: { activeNodeId?: string; mode?: "chat" | "canvas" };
-  branchSource?: BranchSource;
-  archived?: boolean;
-}
-
-export interface BranchSource {
-  projectId: string;
-  sessionId: string;
-  nodeId: string;
-  messageSeq: number;
-}
-
-export interface NodeBranchPoint {
-  sourceNodeId: string;
-  sourceMessageSeq: number;
-}
+export type ProjectMeta = ProjectDto;
+export type SessionMeta = SessionDto;
+export type BranchSource = BranchSourceDto;
 
 export interface SettingsPayload {
   access: { provider: string; baseUrl: string; model: string };
@@ -333,15 +216,7 @@ export interface SkillCatalogItemDto {
   diagnostics: SkillDiagnosticDto[];
 }
 
-export interface SkillEffectiveDto {
-  id: string;
-  name: string;
-  description: string;
-  sourceScope: "global" | "project";
-  sourcePath: string;
-  hash: string;
-  diagnostics: SkillDiagnosticDto[];
-}
+export type SkillEffectiveDto = SharedSkillEffectiveDto;
 
 export interface SkillCatalogDto {
   sources: Array<{ id: string; scope: "global" | "project"; rootPath: string; projectName?: string; trusted: boolean; registered: boolean; projectId?: string }>;
@@ -520,36 +395,19 @@ declare global {
         onStatus: (listener: (status: unknown) => void) => () => void;
       };
       memory: {
-        list: (arg?: { projectId?: string; includeArchived?: boolean }) => Promise<{
-          records: Array<{
-            id: string;
-            type: "user" | "feedback" | "project" | "reference";
-            scope: { kind: "user" } | { kind: "project"; projectId: string };
-            status: "active" | "candidate" | "rejected" | "archived" | "stale" | "conflicted";
-            confidence: number;
-            description: string;
-            content: string;
-            source: { trigger: string; sessionId?: string; nodeId?: string; excerpt?: string };
-            createdAt: number;
-            updatedAt: number;
-            supersedes?: string[];
-            archivedReason?: string;
-          }>;
-          issues: Array<{ path: string; message: string }>;
-          stats: { active: number; candidates: number; archived: number; stale: number; conflicted: number; issues: number };
-        }>;
-        stats: () => Promise<{ active: number; candidates: number; archived: number; stale: number; conflicted: number; issues: number }>;
+        list: (arg?: { projectId?: string; includeArchived?: boolean }) => Promise<MemoryListDto>;
+        stats: () => Promise<MemoryStatsDto>;
         preview: (id: string) => Promise<{ record: unknown; markdown: string } | undefined>;
-        remember: (input: any) => Promise<any>;
-        edit: (arg: { id: string; patch: any }) => Promise<any>;
-        restore: (id: string) => Promise<any>;
-        purge: (id: string) => Promise<any>;
-        archive: (id: string, reason?: string) => Promise<any>;
-        forget: (id: string, reason?: string) => Promise<any>;
-        approve: (id: string, overrides?: any) => Promise<any>;
-        reject: (id: string, reason?: string) => Promise<any>;
-        autodreamStatus: () => Promise<any>;
-        autodreamRun: () => Promise<any>;
+        remember: (input: MemoryWriteDto) => Promise<MemoryRecordDto | undefined>;
+        edit: (arg: { id: string; patch: Partial<MemoryWriteDto> }) => Promise<MemoryRecordDto | undefined>;
+        restore: (id: string) => Promise<MemoryRecordDto | undefined>;
+        purge: (id: string) => Promise<MemoryRecordDto | undefined>;
+        archive: (id: string, reason?: string) => Promise<MemoryRecordDto | undefined>;
+        forget: (id: string, reason?: string) => Promise<MemoryRecordDto | undefined>;
+        approve: (id: string, overrides?: Partial<MemoryWriteDto>) => Promise<MemoryRecordDto | undefined>;
+        reject: (id: string, reason?: string) => Promise<MemoryRecordDto | undefined>;
+        autodreamStatus: () => Promise<unknown>;
+        autodreamRun: () => Promise<unknown>;
         autodreamCancel: () => Promise<{ ok: boolean }>;
         onEvent: (cb: (event: { type: string; [key: string]: unknown }) => void) => () => void;
       };
@@ -626,4 +484,4 @@ declare global {
     };
   }
 }
-import type { FileCandidate, FileMentionRef } from "../../../common/fileMentions";
+import type { FileCandidate, FileMentionRef } from "../../common/fileMentions";

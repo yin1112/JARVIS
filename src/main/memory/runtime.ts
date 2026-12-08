@@ -8,11 +8,22 @@ import { defaultMemoryRoot, MemoryStore } from "./storage";
 import { buildMemoryPrompt } from "./prompt";
 import type { MemoryRecord, MemoryStats, MemoryWriteInput } from "./types";
 import type { MemorySettings } from "../store/store";
+import { toMemoryRecordDto } from "./projection";
 
 export type MemoryRuntimeEvent =
   | { type: "changed"; action: string; record?: MemoryRecord }
   | { type: "extraction"; sessionId: string; candidates: MemoryRecord[]; skipped: boolean; error?: string }
   | { type: "autodream"; progress: AutoDreamProgress | { phase: "completed" | "failed" | "cancelled"; summary?: AutoDreamRunSummary } };
+
+function publicMemoryEvent(event: MemoryRuntimeEvent): unknown {
+  if (event.type === "changed") {
+    return { ...event, record: event.record ? toMemoryRecordDto(event.record) : undefined };
+  }
+  if (event.type === "extraction") {
+    return { ...event, candidates: event.candidates.map(toMemoryRecordDto) };
+  }
+  return event;
+}
 
 export interface MemoryCommandContext {
   sessionId: string;
@@ -76,7 +87,7 @@ export function createMemoryRuntime(options: {
   };
   const emit = (event: MemoryRuntimeEvent) => {
     for (const listener of listeners) listener(event);
-    sendToWindow(options.getWin ?? (() => null), "memory:event", event);
+    sendToWindow(options.getWin ?? (() => null), "memory:event", publicMemoryEvent(event));
   };
 
   const runtime = {

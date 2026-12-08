@@ -1,29 +1,9 @@
-export type MemoryRecordType = "user" | "feedback" | "project" | "reference";
-export type MemoryRecordStatus = "active" | "candidate" | "rejected" | "archived" | "stale" | "conflicted";
+import type { MemoryRecordDto, MemoryStatsDto, MemoryStatusDto, MemoryTriggerDto, MemoryTypeDto } from "../../../common/contracts/memory";
 
-export type MemoryRecord = {
-  id: string;
-  type: MemoryRecordType;
-  scope: { kind: "user" } | { kind: "project"; projectId: string };
-  status: MemoryRecordStatus;
-  confidence: number;
-  description: string;
-  content: string;
-  source: { trigger: string; sessionId?: string; nodeId?: string; excerpt?: string };
-  createdAt?: number;
-  updatedAt: number;
-  supersedes?: string[];
-  archivedReason?: string;
-};
-
-export type MemoryStats = {
-  active: number;
-  candidates: number;
-  archived: number;
-  stale: number;
-  conflicted: number;
-  issues: number;
-};
+export type MemoryRecordType = MemoryTypeDto;
+export type MemoryRecordStatus = MemoryStatusDto;
+export type MemoryRecord = MemoryRecordDto;
+export type MemoryStats = MemoryStatsDto;
 
 export type MemoryFilter = "all" | "candidate" | "active" | "archived";
 
@@ -41,6 +21,7 @@ export type AutoDreamStatus = {
 
 const RECORD_TYPES: MemoryRecordType[] = ["user", "feedback", "project", "reference"];
 const RECORD_STATUSES: MemoryRecordStatus[] = ["active", "candidate", "rejected", "archived", "stale", "conflicted"];
+const MEMORY_TRIGGERS: MemoryTriggerDto[] = ["explicit", "manual", "extracted", "autodream"];
 
 function isRecordType(value: unknown): value is MemoryRecordType {
   return typeof value === "string" && RECORD_TYPES.includes(value as MemoryRecordType);
@@ -72,6 +53,7 @@ export function normalizeMemoryRecord(value: unknown): MemoryRecord | null {
     : rawScope.kind === "user" ? { kind: "user" as const } : null;
   if (!normalizedScope) return null;
   const rawSource = source as Record<string, unknown>;
+  if (typeof rawSource.trigger !== "string" || !MEMORY_TRIGGERS.includes(rawSource.trigger as MemoryTriggerDto)) return null;
   return {
     id: item.id,
     type: item.type,
@@ -81,13 +63,14 @@ export function normalizeMemoryRecord(value: unknown): MemoryRecord | null {
     description: item.description,
     content: item.content,
     source: {
-      trigger: typeof rawSource.trigger === "string" ? rawSource.trigger : "unknown",
+      trigger: rawSource.trigger as MemoryTriggerDto,
       ...(typeof rawSource.sessionId === "string" ? { sessionId: rawSource.sessionId } : {}),
       ...(typeof rawSource.nodeId === "string" ? { nodeId: rawSource.nodeId } : {}),
       ...(typeof rawSource.excerpt === "string" ? { excerpt: rawSource.excerpt } : {}),
     },
-    ...(typeof item.createdAt === "number" ? { createdAt: item.createdAt } : {}),
+    createdAt: typeof item.createdAt === "number" ? item.createdAt : item.updatedAt,
     updatedAt: item.updatedAt,
+    ...(typeof item.lastConfirmedAt === "number" ? { lastConfirmedAt: item.lastConfirmedAt } : {}),
     ...(Array.isArray(item.supersedes) ? { supersedes: item.supersedes.filter((id): id is string => typeof id === "string") } : {}),
     ...(typeof item.archivedReason === "string" ? { archivedReason: item.archivedReason } : {}),
   };

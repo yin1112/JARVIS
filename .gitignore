@@ -22,3 +22,5 @@ openspec/
 /release-build-2/
 /release-current/
 /release-fix/
+/.loom/
+/release-jarvis-final/

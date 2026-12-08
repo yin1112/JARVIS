@@ -16,6 +16,7 @@ import type { AgentTool } from "../core/tool";
 import type { CompactionServiceDeps } from "./compactionService";
 import type {
   AgentTelemetryPort,
+  AgentHook,
   ClockPort,
   CommandPort,
   EngineFactory,
@@ -82,6 +83,7 @@ export interface CanvasRuntimeDeps {
     afterTurn(input: { sessionId: string; nodeId: string; projectId?: string; userText: string; assistantText?: string; sourceKey?: string }): Promise<void>;
   };
   mcp?: McpToolProvider;
+  hooks?: AgentHook[];
   fileArtifacts?: {
     register(input: Omit<FileArtifactRecord, "id" | "status" | "version"> & { id?: string; version?: string }): { ref: FileArtifactRef; record: FileArtifactRecord };
     registerRecord(record: FileArtifactRecord): { ref: FileArtifactRef; record: FileArtifactRecord };

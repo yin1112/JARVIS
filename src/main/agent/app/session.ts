@@ -842,7 +842,8 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
   const tools = createToolRegistry(createDefaultReadonlyTools(clock));
 
   // Hook 扩展面：能力经 registerHook 落卡片；工具生命周期经稳定 JARVIS 事件输出。
-  const hookRegistry = createHookRegistry();
+  const hookRegistry = createHookRegistry({ onError: deps.onHookError });
+  for (const hook of deps.hooks ?? []) hookRegistry.use(hook);
   hookRegistry.use(createToolLifecycleHook(events));
   const traces = createTraceRepository({ now: clock.now });
   hookRegistry.use(createTraceTelemetryHook(traces));

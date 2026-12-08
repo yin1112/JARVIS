@@ -28,6 +28,8 @@ import { connectEnabledMcpServers } from "./mcp/startup";
 import type { McpProjectContext } from "./mcp/provider";
 import type { FileArtifactRegistry } from "./fileArtifacts";
 import type { NetworkRuntime } from "./networkProxy";
+import { diagnostics, observePromise } from "./diagnostics";
+import { createDiagnosticsTelemetryHook } from "./diagnostics/agentTelemetry";
 
 // ---------------------------------------------------------------------------
 // 画布引擎接线（主进程）：组装洋葱四圈 + 把 node:* IPC 绑定到 ② runtime。
@@ -103,17 +105,19 @@ export function registerCanvas(opts: { getWin: () => BrowserWindow | null; store
     },
     homeDir: opts.homeDir,
   });
-  void connectEnabledMcpServers({
+  observePromise(connectEnabledMcpServers({
     servers: loadMcpConfiguration({ homeDir: opts.homeDir }).servers,
     manager: mcpManager,
     provider: mcpProvider,
-  });
+  }), "mcp.startup.connect_enabled");
 
   const runtime = createCanvasRuntime({
     store,
     events,
     ids,
     clock,
+    hooks: [createDiagnosticsTelemetryHook(diagnostics())],
+    onHookError: (error, context) => diagnostics().error("agent.hook.failed", error, context),
     getApiKey: () => "registry-managed",
     getLocale: opts.getLocale,
     command: createCommandPort({ network: opts.network }),

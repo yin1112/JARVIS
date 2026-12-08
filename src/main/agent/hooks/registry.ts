@@ -39,7 +39,7 @@ function applyOverride(ctx: HookToolResultContext, o: ResultOverride | undefined
   };
 }
 
-export function createHookRegistry(): HookRegistry {
+export function createHookRegistry(options: { onError?: (error: unknown, context: { hook: string; phase: string }) => void } = {}): HookRegistry {
   const hooks: AgentHook[] = [];
 
   return {
@@ -63,7 +63,7 @@ export function createHookRegistry(): HookRegistry {
         try {
           o = await h.onToolResult?.(applyOverride(ctx, override));
         } catch (err) {
-          console.error(`[hook:${h.name}] onToolResult failed`, err);
+          options.onError?.(err, { hook: h.name, phase: "onToolResult" });
           continue;
         }
         if (o) override = mergeOverride(override, o);
@@ -85,7 +85,7 @@ export function createHookRegistry(): HookRegistry {
         try {
           h.onEvent(nodeId, event);
         } catch (err) {
-          console.error(`[hook:${h.name}] onEvent failed`, err);
+          options.onError?.(err, { hook: h.name, phase: "onEvent" });
         }
       }
     },
@@ -96,7 +96,7 @@ export function createHookRegistry(): HookRegistry {
         try {
           h.onTelemetry(event);
         } catch (err) {
-          console.error(`[hook:${h.name}] onTelemetry failed`, err);
+          options.onError?.(err, { hook: h.name, phase: "onTelemetry" });
         }
       }
     },

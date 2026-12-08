@@ -429,6 +429,7 @@ declare global {
       platform: NodeJS.Platform;
       lifecycle: {
         ready: () => void;
+        reportError: (report: { event: "window.error" | "window.unhandledrejection" | "react.error"; message: string; stack?: string; source?: string; line?: number; column?: number; route?: string }) => void;
       };
       canvas: {
         list: (sessionId: string) => Promise<CanvasNodeDto[]>;

@@ -52,6 +52,7 @@ const api = {
   platform: process.platform,
   lifecycle: {
     ready: () => ipcRenderer.send("renderer:ready"),
+    reportError: (report: unknown) => ipcRenderer.send("diagnostics:renderer-error", report),
   },
   canvas: {
     list: (sessionId: string): Promise<any[]> => ipcRenderer.invoke("node:list", sessionId),

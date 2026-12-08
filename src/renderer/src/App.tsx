@@ -66,10 +66,9 @@ export default function App() {
   const selectProject = useWorkspaceStore((state) => state.selectProject);
   const selectSession = useWorkspaceStore((state) => state.selectSession);
   const selectNode = useWorkspaceStore((state) => state.selectNode);
-  const [sessionMode, setSessionMode] = useState<"chat" | "canvas" | null>(null);
+  const setSessionUi = useWorkspaceStore((state) => state.setSessionUi);
+  const sessionMode = useWorkspaceStore((state) => state.activeSessionMode);
   const [focusMessageSeq, setFocusMessageSeq] = useState<number | null>(null);
-  const sessionUiStateRef = useRef(new Map<string, { nodeId: string | null; mode: "chat" | "canvas" | null }>());
-  const previousSessionIdRef = useRef<string | null>(null);
   const sessionLoadRequestRef = useRef(0);
   const pendingProjectIdRef = useRef<string | null>(null);
   const [treeVersion, setTreeVersion] = useState(0);
@@ -175,17 +174,6 @@ export default function App() {
     reloadSessions(activeProjectId);
   }, [activeProjectId, reloadSessions]);
 
-  useEffect(() => {
-    const previous = previousSessionIdRef.current;
-    if (activeSessionId && previous !== activeSessionId) {
-      const saved = sessionUiStateRef.current.get(activeSessionId);
-      const persisted = useWorkspaceStore.getState().sessionsById[activeSessionId]?.ui;
-      selectNode(saved?.nodeId ?? persisted?.activeNodeId ?? null);
-      setSessionMode(saved?.mode ?? persisted?.mode ?? null);
-    }
-    previousSessionIdRef.current = activeSessionId;
-  }, [activeSessionId, selectNode]);
-
   const updateSessionUi = useCallback((patch: { activeNodeId?: string; mode?: "chat" | "canvas" }) => {
     const updateUi = window.api?.sessions?.updateUi;
     if (!activeSessionId || !updateUi) return;
@@ -193,28 +181,17 @@ export default function App() {
   }, [activeSessionId]);
 
   const setPersistedSessionMode = useCallback((mode: "chat" | "canvas") => {
-    setSessionMode(mode);
-    if (activeSessionId) {
-      sessionUiStateRef.current.set(activeSessionId, {
-        nodeId: useWorkspaceStore.getState().activeNodeId,
-        mode,
-      });
-    }
+    if (activeSessionId) setSessionUi(activeSessionId, { mode });
     updateSessionUi({ mode });
-  }, [activeSessionId, updateSessionUi]);
+  }, [activeSessionId, setSessionUi, updateSessionUi]);
 
   const setPersistedActiveNode = useCallback((nodeId: string | null) => {
     selectNode(nodeId);
     if (activeSessionId && nodeId) {
-      const remembered = sessionUiStateRef.current.get(activeSessionId);
-      const persisted = useWorkspaceStore.getState().sessionsById[activeSessionId]?.ui;
-      sessionUiStateRef.current.set(activeSessionId, {
-        nodeId,
-        mode: sessionMode ?? remembered?.mode ?? persisted?.mode ?? null,
-      });
+      setSessionUi(activeSessionId, { activeNodeId: nodeId });
       updateSessionUi({ activeNodeId: nodeId });
     }
-  }, [activeSessionId, selectNode, sessionMode, updateSessionUi]);
+  }, [activeSessionId, selectNode, setSessionUi, updateSessionUi]);
 
   useEffect(() => {
     const updateUi = window.api?.projects?.updateUi;
@@ -421,13 +398,12 @@ export default function App() {
       await reloadSessions(projectId);
       selectProject(projectId);
     }
-    sessionUiStateRef.current.set(result.sessionId, { nodeId: result.nodeId ?? null, mode: "chat" });
+    setSessionUi(result.sessionId, { ...(result.nodeId ? { activeNodeId: result.nodeId } : {}), mode: "chat" });
     setFocusMessageSeq(null);
     selectSession(result.sessionId);
-    setSessionMode("chat");
     selectNode(result.nodeId ?? null);
     setActiveSurface("project");
-  }, [activeProjectId, reloadSessions, selectNode, selectProject, selectSession]);
+  }, [activeProjectId, reloadSessions, selectNode, selectProject, selectSession, setSessionUi]);
 
   const returnToBranchSource = useCallback(async (source: BranchSource) => {
     const sourceSessions = await reloadSessions(source.projectId);
@@ -435,13 +411,12 @@ export default function App() {
     // Keep the derived chat usable instead of navigating to an empty surface.
     if (!sourceSessions.some((session) => session.id === source.sessionId)) return;
     selectProject(source.projectId);
-    sessionUiStateRef.current.set(source.sessionId, { nodeId: source.nodeId, mode: "chat" });
+    setSessionUi(source.sessionId, { activeNodeId: source.nodeId, mode: "chat" });
     selectSession(source.sessionId);
-    setSessionMode("chat");
     selectNode(source.nodeId);
     setFocusMessageSeq(source.messageSeq);
     setActiveSurface("project");
-  }, [reloadSessions, selectNode, selectProject, selectSession]);
+  }, [reloadSessions, selectNode, selectProject, selectSession, setSessionUi]);
 
   // 原生菜单动作
   useEffect(() => {
@@ -512,8 +487,7 @@ export default function App() {
       selectProject(projectId);
       selectSession(sessionId);
       selectNode(nodeId);
-      setSessionMode("chat");
-      sessionUiStateRef.current.set(sessionId, { nodeId, mode: "chat" });
+      setSessionUi(sessionId, { activeNodeId: nodeId, mode: "chat" });
       void window.api?.sessions?.updateUi?.(sessionId, { activeNodeId: nodeId, mode: "chat" });
       setActiveSurface("project");
     },
@@ -604,16 +578,15 @@ export default function App() {
                 onFocusNode={(sessionId, nodeId) => {
                   setFocusMessageSeq(null);
                   const session = useWorkspaceStore.getState().sessionsById[sessionId];
-                  const remembered = sessionUiStateRef.current.get(sessionId);
+                  const remembered = useWorkspaceStore.getState().sessionUiById[sessionId];
                   const nextMode = sessionId === activeSessionId
                     ? sessionMode ?? remembered?.mode ?? session?.ui?.mode ?? "chat"
                     : remembered?.mode ?? session?.ui?.mode ?? "chat";
-                  sessionUiStateRef.current.set(sessionId, { nodeId, mode: nextMode });
+                  setSessionUi(sessionId, { activeNodeId: nodeId, mode: nextMode });
                   const nextProjectId = session?.projectId ?? pendingProjectIdRef.current;
                   pendingProjectIdRef.current = null;
                   if (nextProjectId) selectProject(nextProjectId);
                   selectSession(sessionId);
-                  setSessionMode(nextMode);
                   void window.api?.sessions?.updateUi?.(sessionId, { activeNodeId: nodeId, mode: nextMode });
                   setActiveSurface("project");
                   selectNode(nodeId);

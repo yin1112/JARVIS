@@ -171,4 +171,29 @@ describe("workspace store", () => {
 
     expect(useWorkspaceStore.getState().approvalsById.r1?.nodeId).toBe("node-a");
   });
+  it("restores the active Node and mode from the Session UI projection", () => {
+    const store = useWorkspaceStore.getState();
+    store.hydrateSessions("project-a", [{ ...session("session-a", "project-a"), ui: { activeNodeId: "node-a", mode: "canvas" } }]);
+
+    store.selectSession("session-a");
+
+    expect(useWorkspaceStore.getState()).toMatchObject({
+      activeSessionId: "session-a",
+      activeNodeId: "node-a",
+      activeSessionMode: "canvas",
+    });
+  });
+
+  it("keeps Session UI drafts isolated while navigating", () => {
+    const store = useWorkspaceStore.getState();
+    store.hydrateSessions("project-a", [session("session-a", "project-a"), session("session-b", "project-a")]);
+    store.setSessionUi("session-a", { activeNodeId: "node-a", mode: "chat" });
+    store.setSessionUi("session-b", { activeNodeId: "node-b", mode: "canvas" });
+
+    store.selectSession("session-a");
+    expect(useWorkspaceStore.getState()).toMatchObject({ activeNodeId: "node-a", activeSessionMode: "chat" });
+    store.selectSession("session-b");
+    expect(useWorkspaceStore.getState()).toMatchObject({ activeNodeId: "node-b", activeSessionMode: "canvas" });
+  });
+
 });

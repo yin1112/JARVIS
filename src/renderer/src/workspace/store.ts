@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { ApprovalCenterEvent, ApprovalRequestPayload, CanvasNodeDto, LiveTurnContentPart, LiveTurnEvent, LiveTurnPatch, LiveTurnSnapshot, ProjectMeta, SessionMeta, TodoPlanEventPayload, TodoPlanSnapshot } from "../env";
 
 export type LiveTurnApplyResult = "applied" | "ignored" | "recovery";
+export type SessionUiDraft = NonNullable<SessionMeta["ui"]>;
 
 export type WorkspaceStore = {
   projectIds: string[];
@@ -13,6 +14,8 @@ export type WorkspaceStore = {
   activeProjectId: string | null;
   activeSessionId: string | null;
   activeNodeId: string | null;
+  activeSessionMode: "chat" | "canvas" | null;
+  sessionUiById: Record<string, SessionUiDraft>;
   turnsByNodeId: Record<string, LiveTurnSnapshot>;
   latestLiveRevisionByNodeId: Record<string, number>;
   approvalsById: Record<string, ApprovalRequestPayload>;
@@ -26,6 +29,7 @@ export type WorkspaceStore = {
   selectProject: (projectId: string | null) => void;
   selectSession: (sessionId: string | null) => void;
   selectNode: (nodeId: string | null) => void;
+  setSessionUi: (sessionId: string, patch: SessionUiDraft) => void;
   applyLiveTurn: (event: LiveTurnEvent) => LiveTurnApplyResult;
   hydrateApprovals: (requests: ApprovalRequestPayload[]) => void;
   applyApproval: (event: ApprovalCenterEvent) => void;
@@ -34,7 +38,7 @@ export type WorkspaceStore = {
 };
 
 type WorkspaceData = Omit<WorkspaceStore,
-  "hydrateProjects" | "hydrateSessions" | "hydrateNodes" | "patchNode" | "selectProject" | "selectSession" | "selectNode" | "applyLiveTurn" | "hydrateApprovals" | "applyApproval" | "applyTodoPlan" | "hydrateTodoPlan"
+  "hydrateProjects" | "hydrateSessions" | "hydrateNodes" | "patchNode" | "selectProject" | "selectSession" | "selectNode" | "setSessionUi" | "applyLiveTurn" | "hydrateApprovals" | "applyApproval" | "applyTodoPlan" | "hydrateTodoPlan"
 >;
 
 const emptyWorkspace = (): WorkspaceData => ({
@@ -47,6 +51,8 @@ const emptyWorkspace = (): WorkspaceData => ({
   activeProjectId: null,
   activeSessionId: null,
   activeNodeId: null,
+  activeSessionMode: null,
+  sessionUiById: {},
   turnsByNodeId: {},
   latestLiveRevisionByNodeId: {},
   approvalsById: {},
@@ -114,6 +120,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set) => ({
         activeProjectId,
         activeSessionId: activeProjectId === state.activeProjectId ? state.activeSessionId : null,
         activeNodeId: activeProjectId === state.activeProjectId ? state.activeNodeId : null,
+        activeSessionMode: activeProjectId === state.activeProjectId ? state.activeSessionMode : null,
       };
     });
   },
@@ -125,11 +132,17 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set) => ({
         sessions.some((session) => session.id === state.activeSessionId)
         ? state.activeSessionId
         : isActiveProject ? null : state.activeSessionId;
+      const sessionUiById = { ...state.sessionUiById };
+      for (const session of sessions) {
+        if (!sessionUiById[session.id] && session.ui) sessionUiById[session.id] = { ...session.ui };
+      }
       return {
         sessionsById: replaceEntities(state.sessionsById, previousIds, sessions),
+        sessionUiById,
         sessionIdsByProjectId: { ...state.sessionIdsByProjectId, [projectId]: sessions.map((session) => session.id) },
         activeSessionId,
         activeNodeId: activeSessionId === state.activeSessionId ? state.activeNodeId : null,
+        activeSessionMode: activeSessionId === state.activeSessionId ? state.activeSessionMode : null,
       };
     });
   },
@@ -153,13 +166,33 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set) => ({
     });
   },
   selectProject(projectId) {
-    set({ activeProjectId: projectId, activeSessionId: null, activeNodeId: null });
+    set({ activeProjectId: projectId, activeSessionId: null, activeNodeId: null, activeSessionMode: null });
   },
   selectSession(sessionId) {
-    set({ activeSessionId: sessionId, activeNodeId: null });
+    set((state) => {
+      const ui = sessionId ? state.sessionUiById[sessionId] ?? state.sessionsById[sessionId]?.ui : undefined;
+      return {
+        activeSessionId: sessionId,
+        activeNodeId: ui?.activeNodeId ?? null,
+        activeSessionMode: ui?.mode ?? null,
+      };
+    });
   },
   selectNode(nodeId) {
     set({ activeNodeId: nodeId });
+  },
+  setSessionUi(sessionId, patch) {
+    set((state) => {
+      const current = state.sessionUiById[sessionId] ?? state.sessionsById[sessionId]?.ui ?? {};
+      const next = { ...current, ...patch };
+      return {
+        sessionUiById: { ...state.sessionUiById, [sessionId]: next },
+        ...(state.activeSessionId === sessionId ? {
+          activeNodeId: next.activeNodeId ?? state.activeNodeId,
+          activeSessionMode: next.mode ?? state.activeSessionMode,
+        } : {}),
+      };
+    });
   },
   applyLiveTurn(event) {
     let result: LiveTurnApplyResult = "ignored";

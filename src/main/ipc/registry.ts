@@ -1,4 +1,7 @@
 import { ipcMain, type IpcMainInvokeEvent } from "electron";
+import { Check } from "typebox/value";
+import { IPC_RUNTIME_CONTRACTS } from "../../common/ipcContracts";
+import { encodeIpcError, IpcProtocolError, normalizeIpcError } from "../../common/ipcErrors";
 import type { IpcInvokeChannel } from "../../common/ipcChannels";
 import { diagnostics } from "../diagnostics";
 import { assertRendererSender } from "../fileIpcAuthorization";
@@ -12,8 +15,8 @@ export interface IpcRegistrar {
 }
 
 /**
- * Registers renderer-only invoke handlers behind one authorization and diagnostics boundary.
- * Payloads are deliberately omitted from diagnostics because they can contain prompts or secrets.
+ * Registers renderer-only invoke handlers behind one authorization, validation,
+ * error normalization, and diagnostics boundary. Payloads are never logged.
  */
 export function createIpcRegistrar(getWindow: () => RendererWindow): IpcRegistrar {
   const channels = new Set<IpcInvokeChannel>();
@@ -21,10 +24,18 @@ export function createIpcRegistrar(getWindow: () => RendererWindow): IpcRegistra
     handle(channel, handler) {
       if (channels.has(channel)) throw new Error(`IPC handler already registered: ${channel}`);
       ipcMain.handle(channel, async (event, ...args) => {
-        assertRendererSender(event, getWindow());
         const startedAt = Date.now();
         try {
-          return await handler(event, ...args);
+          assertRendererSender(event, getWindow());
+          const contract = IPC_RUNTIME_CONTRACTS[channel];
+          if (contract && !Check(contract.args, args)) {
+            throw new IpcProtocolError("INVALID_ARGUMENT", `Invalid IPC request for ${channel}.`);
+          }
+          const result = await handler(event, ...args);
+          if (contract && !Check(contract.result, result)) {
+            throw new IpcProtocolError("INTERNAL", `Invalid IPC response for ${channel}.`);
+          }
+          return result;
         } catch (error) {
           try {
             diagnostics().error("ipc.handler.failed", error, {
@@ -36,7 +47,7 @@ export function createIpcRegistrar(getWindow: () => RendererWindow): IpcRegistra
           } catch {
             // Diagnostics must never replace the handler's original failure.
           }
-          throw error;
+          throw encodeIpcError(normalizeIpcError(error));
         }
       });
       channels.add(channel);

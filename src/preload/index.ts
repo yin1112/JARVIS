@@ -1,6 +1,7 @@
 import type { ExternalPromptInput } from "../common/externalPrompt";
 import { contextBridge, ipcRenderer } from "electron";
 import type { IpcInvokeChannel } from "../common/ipcChannels";
+import { decodeIpcError, IpcRemoteError } from "../common/ipcErrors";
 import type { CanvasNodeDto, NodeSeedDto } from "../common/contracts/canvas";
 import type { MemoryListDto, MemoryRecordDto, MemoryStatsDto, MemoryWriteDto } from "../common/contracts/memory";
 import type { ProjectDto, SessionDto, ThinkingLevelDto } from "../common/contracts/workspace";
@@ -38,7 +39,15 @@ import {
 type CanvasEvent = { nodeId: string; type: string; payload?: unknown };
 type MemoryEvent = { type: "changed" | "extraction" | "autodream"; [key: string]: unknown };
 
-const invoke = (channel: IpcInvokeChannel, ...args: unknown[]): Promise<any> => ipcRenderer.invoke(channel, ...args);
+const invoke = async <T>(channel: IpcInvokeChannel, ...args: unknown[]): Promise<T> => {
+  try {
+    return await ipcRenderer.invoke(channel, ...args) as T;
+  } catch (error) {
+    const decoded = decodeIpcError(error);
+    if (decoded) throw new IpcRemoteError(decoded);
+    throw error;
+  }
+};
 
 const api = {
   platform: process.platform,
@@ -187,7 +196,7 @@ const api = {
       invoke("memory:list", arg),
     stats: (): Promise<MemoryStatsDto> => invoke("memory:stats"),
     preview: (id: string): Promise<any> => invoke("memory:preview", id),
-    remember: (input: MemoryWriteDto): Promise<MemoryRecordDto> => invoke("memory:remember", input),
+    remember: (input: MemoryWriteDto): Promise<MemoryRecordDto | undefined> => invoke("memory:remember", input),
     edit: (arg: { id: string; patch: Partial<MemoryWriteDto> }): Promise<MemoryRecordDto | undefined> => invoke("memory:edit", arg),
     restore: (id: string): Promise<MemoryRecordDto | undefined> => invoke("memory:restore", id),
     purge: (id: string): Promise<MemoryRecordDto | undefined> => invoke("memory:purge", id),

@@ -1,4 +1,4 @@
-import { readFileSync, chmodSync, mkdtempSync, rmSync, writeFileSync } from "fs";
+import { readFileSync, mkdtempSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -8,6 +8,10 @@ import { CodexAppServerDriver } from "./codexAppServerDriver";
 const FAKE_SERVER = `
 import readline from "node:readline";
 import { writeFileSync } from "node:fs";
+if (process.argv.includes("--version")) {
+  process.stdout.write("codex-cli 0.50.0\\n");
+  process.exit(0);
+}
 const rl = readline.createInterface({ input: process.stdin });
 const out = (value) => process.stdout.write(JSON.stringify(value) + "\\n");
 rl.on("line", (line) => {
@@ -84,14 +88,9 @@ afterEach(() => {
 
 function installFakeServer(): string {
   dir = mkdtempSync(join(tmpdir(), "Jarvis-codex-"));
-  writeFileSync(join(dir, "app-server.mjs"), FAKE_SERVER);
-  const wrapper = join(dir, "codex");
-  writeFileSync(
-    wrapper,
-    `#!/bin/sh\nif [ "$1" = "--version" ]; then echo "codex-cli 0.50.0"; exit 0; fi\nexec node "${join(dir, "app-server.mjs")}"\n`,
-  );
-  chmodSync(wrapper, 0o755);
-  process.env.JARVIS_CODEX_BINARY = wrapper;
+  const server = join(dir, "app-server.mjs");
+  writeFileSync(server, FAKE_SERVER);
+  process.env.JARVIS_CODEX_BINARY = server;
   return dir;
 }
 

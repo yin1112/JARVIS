@@ -5,8 +5,17 @@ import { afterEach, describe, expect, it } from "vitest";
 import { SqliteStore } from "./sqliteStore";
 
 const dirs: string[] = [];
+const stores = new Set<SqliteStore>();
+
+function openStore(file: string): SqliteStore {
+  const store = new SqliteStore(file);
+  stores.add(store);
+  return store;
+}
 
 afterEach(() => {
+  for (const store of stores) store.close();
+  stores.clear();
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
@@ -15,7 +24,7 @@ describe("SqliteStore metrics", () => {
     const dir = mkdtempSync(join(tmpdir(), "Jarvis-metrics-"));
     dirs.push(dir);
     const file = join(dir, "Jarvis.db");
-    const first = new SqliteStore(file);
+    const first = openStore(file);
     const project = first.createProject("Project");
     const session = first.ensureDefaultSession(project.id);
     const node = first.createNode({ sessionId: session.id, title: "Root" });
@@ -59,7 +68,8 @@ describe("SqliteStore metrics", () => {
       createdAt: 250,
     });
 
-    const reopened = new SqliteStore(file);
+    first.close();
+    const reopened = openStore(file);
     expect(reopened.listMetrics?.({ nodeId: node.id })).toEqual(expect.arrayContaining([
       expect.objectContaining({
         id: "metric-1",
@@ -104,7 +114,7 @@ describe("SqliteStore metrics", () => {
   it("uses only measured TTFT samples for the average and does not double-count nested durations", () => {
     const dir = mkdtempSync(join(tmpdir(), "Jarvis-metrics-"));
     dirs.push(dir);
-    const store = new SqliteStore(join(dir, "Jarvis.db"));
+    const store = openStore(join(dir, "Jarvis.db"));
     const project = store.createProject("Project");
     const session = store.ensureDefaultSession(project.id);
     const node = store.createNode({ sessionId: session.id, title: "Root" });

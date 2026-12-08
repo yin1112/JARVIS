@@ -54,8 +54,8 @@ describe("turn process disclosure", () => {
 
   it("keeps tool failures visible while the process is collapsed", () => {
     const failed: ProcessMessage[] = [{ ...messages[1], toolCall: { ...messages[1].toolCall!, isError: true, summary: "Permission denied" } }];
-    render(<TurnProcess messages={failed} renderMessage={renderMessage} outcome="failed" />);
-    expect(screen.getByRole("status").textContent).toContain("Permission denied");
+    const { container } = render(<TurnProcess messages={failed} renderMessage={renderMessage} outcome="failed" />);
+    expect(container.querySelector(".turn-process__errors")).toBeNull();
     expect(screen.getByRole("button", { name: /执行失败.*1 个错误/ }).getAttribute("aria-expanded")).toBe("false");
   });
 

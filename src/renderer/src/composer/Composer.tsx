@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type ClipboardEvent } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type ClipboardEvent, type ChangeEvent, type SyntheticEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { BookOpen, FileText, Folder, FolderOpen, Maximize2, Square, X } from "lucide-react";
 import { Popover } from "radix-ui";
+import { ComposerPrimitive } from "@assistant-ui/react";
 import type { ExternalContextUsage } from "../../../common/externalAgents";
 import type { FileCandidate, FileMentionRef } from "../../../common/fileMentions";
 import { EXTERNAL_IMAGE_MIMES } from "../../../common/externalPrompt";
@@ -74,9 +75,11 @@ export function Composer({
   selectionNotes = [],
   onSelectionNotesChange = () => {},
   mode = "canvas",
+  assistantPrimitives = false,
 }: {
   nodeId: string;
   mode?: "canvas" | "external";
+  assistantPrimitives?: boolean;
   value: string;
   onChange: (value: string) => void;
   images?: ComposerImage[];
@@ -452,8 +455,12 @@ export function Composer({
     return false;
   }
 
+  const useAssistantPrimitives = !external && assistantPrimitives;
+  const ComposerRoot = useAssistantPrimitives ? ComposerPrimitive.Root : "div";
+  const ComposerInput = useAssistantPrimitives ? ComposerPrimitive.Input : "textarea";
+
   return (
-    <div className={`composer-wrap nodrag flex w-full flex-col gap-Jarvis-1 box-border${external ? " composer-wrap--external" : ""}`}>
+    <ComposerRoot className={`composer-wrap nodrag flex w-full flex-col gap-Jarvis-1 box-border${external ? " composer-wrap--external" : ""}`}>
       {topAccessory}
       <div className="composer-box relative flex w-full flex-col gap-Jarvis-1 box-border rounded-Jarvis-lg border border-Jarvis-border bg-Jarvis-surface px-3 py-Jarvis-1 shadow-Jarvis-composer focus-within:border-Jarvis-accent focus-within:shadow-[0_0_0_1px_var(--accent-soft),var(--shadow-composer)]">
         {!external && <SlashPalette
@@ -541,7 +548,7 @@ export function Composer({
         >
           <Popover.Anchor asChild>
             <div className="composer-textarea-anchor">
-              <textarea
+              <ComposerInput
                 ref={textareaRef}
                 className="ask"
                 rows={1}
@@ -553,7 +560,7 @@ export function Composer({
                 aria-controls={fileMentionListId}
                 aria-expanded={fileMentionOpen}
                 aria-haspopup="listbox"
-                onChange={(event) => {
+                onChange={(event: ChangeEvent<HTMLTextAreaElement>) => {
                   const next = event.target.value;
                   pastedDraft.changeText(next);
                   setCursorPosition(event.target.selectionStart);
@@ -561,7 +568,7 @@ export function Composer({
                   setCommandError(null);
                   setSlashOpen(!external && next.startsWith("/"));
                 }}
-                onSelect={(event) => setCursorPosition(event.currentTarget.selectionStart)}
+                onSelect={(event: SyntheticEvent<HTMLTextAreaElement>) => setCursorPosition(event.currentTarget.selectionStart)}
                 onFocus={() => {
                   setCursorPosition(textareaRef.current?.selectionStart ?? visibleValue.length);
                   setFileMentionDismissed(false);
@@ -577,7 +584,7 @@ export function Composer({
                   composingRef.current = false;
                   setIsComposing(false);
                 }}
-                onKeyDown={(event) => {
+                onKeyDown={(event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
                   const nativeEvent = event.nativeEvent as KeyboardEvent & { keyCode?: number };
                   const isComposing = composingRef.current || event.nativeEvent.isComposing || nativeEvent.keyCode === 229;
                   if (isComposing) return;
@@ -744,6 +751,6 @@ export function Composer({
         </div>
       </div>
       {telemetryLine}
-    </div>
+    </ComposerRoot>
   );
 }

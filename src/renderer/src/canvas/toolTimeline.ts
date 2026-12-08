@@ -71,10 +71,6 @@ export function groupTurnTimelineMessages<T extends ToolTimelineMessage & { id: 
   let turnKey = messages[0]?.id;
 
   const flushTurn = (current: boolean) => {
-    let lastTool = -1;
-    turn.forEach((message, index) => {
-      if (message.role === "tool" && message.toolCall) lastTool = index;
-    });
     const process: Extract<TurnTimelineRenderItem<T>, { kind: "process" }> = {
       kind: "process", key: `process-${turnKey}`, messages: [], current,
     };
@@ -83,8 +79,8 @@ export function groupTurnTimelineMessages<T extends ToolTimelineMessage & { id: 
       process.messages.push(message);
     };
 
-    turn.forEach((message, index) => {
-      if ((message.role === "tool" && message.toolCall) || message.role === "skill") {
+    turn.forEach((message) => {
+      if ((message.role === "tool" && message.toolCall) || message.role === "skill" || message.role === "error") {
         addProcess(message);
         return;
       }
@@ -100,12 +96,8 @@ export function groupTurnTimelineMessages<T extends ToolTimelineMessage & { id: 
       const hasOutput = Boolean(message.text.trim() || message.contentParts?.some((part) => part.kind === "text" && part.text.trim()) || message.images?.length || message.artifacts?.length);
       if (!hasOutput && !thinking?.trim()) return;
 
-      // The transcript has no final-answer flag. Text preceding a later tool
-      // call is progress; text after the last tool stays readable, including questions.
-      if (index < lastTool && !message.images?.length && !message.artifacts?.length) {
-        addProcess(message);
-        return;
-      }
+      // Assistant text is product output. Only explicit thinking/reasoning belongs
+      // in the process disclosure; ordering relative to tools is not a safe signal.
       if (thinking?.trim()) {
         addProcess({ ...message, text: "", thinking, contentParts: thinkingParts, images: undefined, artifacts: undefined, seq: hasOutput ? undefined : message.seq });
       }

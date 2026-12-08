@@ -391,7 +391,7 @@ function TraceRecordView({ record }: { record: TraceRecordDto }) {
   </TraceDisclosure>;
 }
 
-export function Workbench({ nodeId, projectId = null }: { nodeId: string | null; projectId?: string | null }) {
+export function Workbench({ nodeId, projectId = null, previewRequest = null }: { nodeId: string | null; projectId?: string | null; previewRequest?: FileWorkspaceRequest | null }) {
   const { t } = useI18n();
   const [tabs, setTabs] = useState<WorkbenchPageId[]>(restoredTabs);
   const [selectedTab, setSelectedTab] = useState<WorkbenchPageId | null>(() => restoredTabs()[0] ?? null);
@@ -438,6 +438,13 @@ export function Workbench({ nodeId, projectId = null }: { nodeId: string | null;
     window.addEventListener("Jarvis:preview-file", onPreviewFile);
     return () => window.removeEventListener("Jarvis:preview-file", onPreviewFile);
   }, []);
+  useEffect(() => {
+    if (!previewRequest) return;
+    setFilePreviewRequest(previewRequest);
+    setTabs((current) => current.includes("files") ? current : [...current, "files"]);
+    setSelectedTab("files");
+    setMenuOpen(false);
+  }, [previewRequest]);
   useEffect(() => {
     if (!nodeId || !tabs.includes("trace") || !window.api) {
       setTrace(null);

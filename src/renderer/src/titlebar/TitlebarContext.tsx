@@ -12,6 +12,7 @@ import {
 export type TitlebarContextDescriptor = {
   icon?: ReactNode;
   title: string;
+  copyableId?: string;
   mode?: "对话" | "画布";
   subtitle?: string;
 };

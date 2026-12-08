@@ -1,5 +1,5 @@
-import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react";
-import { Archive, ArchiveRestore, ChevronDown, ChevronRight, Folder, FolderOpen, PanelTopClose, Pencil, Pin, Settings, Trash2 } from "lucide-react";
+import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Archive, ArchiveRestore, ChevronDown, ChevronRight, Folder, FolderOpen, ListTodo, PanelTopClose, Pencil, Pin, Settings, Trash2 } from "lucide-react";
 import { useShallow } from "zustand/shallow";
 import type { CanvasNodeDto, ProjectMeta, SessionMeta, SettingsPayload } from "./env";
 import { publishNodeUpdate, subscribeNodeUpdates } from "./canvas/nodeUpdates";
@@ -85,7 +85,12 @@ function SidebarNodeRow({
         onClick={onClick}
         aria-label={title}
       >
-        <span className={archived ? "line-through" : undefined}>{title}</span>
+        <span className="min-w-0 flex-1">
+          <span className={`block truncate ${archived ? "line-through" : ""}`}>{title}</span>
+          <span className="block truncate font-mono text-[9px] leading-3 text-Jarvis-faint" data-testid={`node-id-${nodeId}`} title={nodeId}>
+            ID: {nodeId}
+          </span>
+        </span>
       </button>
       {actions}
     </div>
@@ -121,7 +126,10 @@ function SidebarSessionRow({
         {expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
       </button>
       <button className="sb-session-title min-w-0 flex-1 cursor-pointer overflow-hidden border-0 bg-transparent px-[2px] py-1 text-left text-[11px] text-Jarvis-muted" onClick={onClick} aria-label={displayTitle}>
-        <span className={archived ? "line-through" : undefined}>{displayTitle}</span>
+        <span className={`block truncate ${archived ? "line-through" : ""}`}>{displayTitle}</span>
+        <span className="block truncate font-mono text-[9px] leading-3 text-Jarvis-faint" data-testid={`session-id-${session.id}`} title={session.id}>
+          ID: {session.id}
+        </span>
       </button>
       {actions}
     </div>
@@ -156,7 +164,7 @@ export default function Sidebar({
   onFocusNode: (sessionId: string, nodeId: string) => void;
   onOpenCreateProject: () => void;
   onRenameProject: (id: string, name: string) => void;
-  onUpdateProject?: (id: string, input: { name: string; sourceRoots: string[]; showArchivedChildren: boolean }) => void | Promise<void>;
+  onUpdateProject?: (id: string, input: { name: string; sourceRoots: string[]; showArchivedChildren: boolean; defaultModel?: { providerId: string; modelId: string }; defaultThinkingLevel?: import("./env").ThinkingLevel }) => void | Promise<void>;
   onPickProjectFolder?: () => Promise<string | undefined>;
   onDeleteProject: (id: string) => void;
   onPinProject: (id: string, pinned: boolean) => void;
@@ -478,6 +486,24 @@ export default function Sidebar({
 
   const pinnedProjects = projects.filter((project) => project.pinned);
   const regularProjects = projects.filter((project) => !project.pinned);
+  const pendingNodes = useMemo(() => projects.flatMap((project) =>
+    (sessionIdsByProjectId[project.id] ?? []).flatMap((sessionId) => {
+      const session = sessionsById[sessionId];
+      if (!session || session.archived) return [];
+      const sessionNodes = (nodeIdsBySessionId[sessionId] ?? []).flatMap((nodeId) =>
+        nodesById[nodeId] ? [nodesById[nodeId]] : []);
+      const byId = new Map(sessionNodes.map((node) => [node.id, node]));
+      return sessionNodes.flatMap((node) => {
+        if (!node.parentId || node.archived) return [];
+        let ancestor = byId.get(node.parentId);
+        while (ancestor) {
+          if (ancestor.archived) return [];
+          ancestor = ancestor.parentId ? byId.get(ancestor.parentId) : undefined;
+        }
+        return [{ project, session, node }];
+      });
+    }),
+  ), [nodeIdsBySessionId, nodesById, projects, sessionIdsByProjectId, sessionsById]);
   const collapseProjectsButton = (projects: ProjectMeta[], label: string) => {
     const projectIds = new Set(projects.map((project) => project.id));
     return (
@@ -531,6 +557,33 @@ export default function Sidebar({
 
       {activeSurface === "project" && (
         <div className="sb-tree-scroll min-h-0 min-w-0 w-full flex-1 overflow-auto pb-Jarvis-2" data-testid="project-tree-scroll">
+          <div className="sb-label flex items-center px-[9px] pb-2 pt-Jarvis-4 text-[12.5px] font-semibold text-Jarvis-faint">
+            <ListTodo className="mr-Jarvis-2 size-[14px]" />
+            {t("nav.pending")}
+            <span className="ml-auto font-Jarvis-mono text-[10px] font-normal text-Jarvis-muted">{pendingNodes.length}</span>
+          </div>
+          <div className="grid gap-[2px]" data-testid="pending-conversations">
+            {pendingNodes.map(({ project, session, node }) => {
+              const nodeTitle = localizedNodeTitle(node.title || DEFAULT_BRANCH_TITLE, t, node.titleState);
+              const sessionTitle = localizedSessionTitle(session.title, t, session.titleState);
+              return (
+                <button
+                  key={node.id}
+                  type="button"
+                  className={cn(
+                    "flex min-h-[34px] w-full cursor-pointer items-center gap-Jarvis-2 rounded-Jarvis-sm border-0 bg-transparent px-[9px] py-[5px] text-left text-[11px] text-Jarvis-muted hover:bg-Jarvis-text/6 hover:text-Jarvis-text",
+                    ctx.activeNodeId === node.id && "bg-Jarvis-text/8 text-Jarvis-text",
+                  )}
+                  aria-label={`${t("nav.pending")}：${project.name} · ${sessionTitle} · ${nodeTitle}`}
+                  data-testid={`pending-node-${node.id}`}
+                  onClick={() => focusNode(session.id, node.id)}
+                >
+                  <span className={`node-state-dot is-${node.stateColor ?? "idle"}`} aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate">{project.name} · {sessionTitle} · {nodeTitle}</span>
+                </button>
+              );
+            })}
+          </div>
           {pinnedProjects.length > 0 && (
             <>
               <div className="sb-label flex items-center px-[9px] pb-2 pt-Jarvis-4 text-[12.5px] font-semibold text-Jarvis-faint">
@@ -565,6 +618,7 @@ export default function Sidebar({
 
       <ProjectSettingsDialog
         project={configuring}
+        settings={ctx.settings}
         onOpenChange={(open) => !open && setConfiguring(null)}
         onPickFolder={onPickProjectFolder ?? (async () => undefined)}
         onSubmit={onUpdateProject ?? (() => undefined)}

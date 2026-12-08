@@ -1,5 +1,5 @@
 import { readFileSync } from "fs";
-import { join } from "path";
+import { join, resolve } from "path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   ExternalAgentEvent,
@@ -192,11 +192,12 @@ describe("external agent production assembly", () => {
   });
 
   it("broadcasts metadata-consistent session events when opening and resuming titled history", async () => {
+    const historyCwd = resolve("/tmp/history");
     const runtime = registerExternalAgents({ getWin: () => null, store: fakeStore() });
     const opened = await invoke("externalAgent:history:open", {
       tool: "codex",
       nativeSessionId: "history-native",
-      cwd: "/tmp/history",
+      cwd: historyCwd,
       title: "History title",
     });
     expect(opened.ok).toBe(true);
@@ -206,13 +207,13 @@ describe("external agent production assembly", () => {
     expect(openEvents[0].session).toMatchObject({
       source: "history",
       title: "History title",
-      projectCwd: "/tmp/history",
+      projectCwd: historyCwd,
       nativeSessionId: "history-native",
     });
     expect(runtime.registry.get(opened.session.id)).toMatchObject({
       source: "history",
       title: "History title",
-      projectCwd: "/tmp/history",
+      projectCwd: historyCwd,
     });
 
     await runtime.registry.stop(opened.session.id);
@@ -224,12 +225,12 @@ describe("external agent production assembly", () => {
     expect(resumeEvents[0].session).toMatchObject({
       source: "history",
       title: "History title",
-      projectCwd: "/tmp/history",
+      projectCwd: historyCwd,
     });
     expect(runtime.registry.get(opened.session.id)).toMatchObject({
       source: "history",
       title: "History title",
-      projectCwd: "/tmp/history",
+      projectCwd: historyCwd,
       status: "thinking",
     });
     await runtime.stop();

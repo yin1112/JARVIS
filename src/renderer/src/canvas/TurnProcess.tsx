@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState, type ReactNode } from "react";
-import { ChevronRight, CircleDashed, CircleX } from "lucide-react";
+import { ChevronRight, CircleDashed } from "lucide-react";
 import { useI18n } from "../i18n/I18nProvider";
 import { Disclosure } from "../ui/Disclosure";
 import { ToolCallTimeline } from "./ToolCallTimeline";
@@ -61,11 +61,9 @@ export function TurnProcess<T extends ToolTimelineMessage & { id: string | numbe
           {errors.length > 0 && <span className="turn-process__error-count">{t("process.errorCount", { count: errors.length })}</span>}
         </button>
       }
-      afterTrigger={errors.length > 0 && (
-        <div className="turn-process__errors" role="status">
-          {errors.map((call) => <div key={call.id}><CircleX size={13} aria-hidden="true" /><span>{call.summary || call.name}</span></div>)}
-        </div>
-      )}
+
+
+
       contentClassName="process-content"
     >
       <div className="process-collapse" data-state={open ? "open" : "closed"}>

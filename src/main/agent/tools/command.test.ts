@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createCommandTool } from "./command";
 import type { CommandPort } from "../ports";
@@ -64,9 +65,10 @@ describe("run_command", () => {
   });
 
   it("returns declared generated files as artifact details", async () => {
+    const projectCwd = resolve("/tmp/project");
     const tool = commandTool({
       argv: ["node", "build.mjs"],
-      cwd: "/tmp/project",
+      cwd: projectCwd,
       stdout: "created",
       stderr: "",
       exitCode: 0,
@@ -80,14 +82,14 @@ describe("run_command", () => {
       toolCallId: "build",
       args: {
         argv: ["node", "build.mjs"],
-        cwd: "/tmp/project",
+        cwd: projectCwd,
         outputs: [{ path: "dist/hello-world.pptx", operation: "created" }],
       },
     });
 
     expect(result.isError).toBe(false);
     expect(result.details).toMatchObject({
-      artifacts: [{ absolutePath: "/tmp/project/dist/hello-world.pptx", operation: "created" }],
+      artifacts: [{ absolutePath: resolve(projectCwd, "dist/hello-world.pptx"), operation: "created" }],
     });
   });
 

@@ -143,7 +143,7 @@ describe("tool timeline state", () => {
     ]);
   });
 
-  it("collects interleaved progress and tools once per user turn", () => {
+  it("keeps assistant text readable while grouping interleaved tools once per user turn", () => {
     const call = { id: "call-1", name: "read", state: "end" as const, isError: false, startedAt: 0, updatedAt: 0 };
     const messages = [
       { id: 1, role: "user", text: "q" },
@@ -157,10 +157,12 @@ describe("tool timeline state", () => {
       { id: 9, role: "tool", text: "", toolCall: { ...call, id: "call-3" } },
     ];
     const grouped = groupTurnTimelineMessages(messages);
-    expect(grouped.map((item) => item.kind)).toEqual(["message", "process", "message", "message", "process"]);
-    expect(grouped[1]).toMatchObject({ key: "process-1", current: false, messages: messages.slice(1, 6) });
-    expect(grouped[2]).toEqual({ kind: "message", message: messages[6] });
-    expect(grouped[4]).toMatchObject({ key: "process-8", current: true });
+    expect(grouped.map((item) => item.kind)).toEqual(["message", "message", "process", "message", "message", "message", "process"]);
+    expect(grouped[1]).toEqual({ kind: "message", message: messages[1] });
+    expect(grouped[2]).toMatchObject({ key: "process-1", current: false, messages: [messages[2], messages[4], messages[5]] });
+    expect(grouped[3]).toEqual({ kind: "message", message: messages[3] });
+    expect(grouped[4]).toEqual({ kind: "message", message: messages[6] });
+    expect(grouped[6]).toMatchObject({ key: "process-8", current: true });
     expect(messages[1]).toMatchObject({ text: "Checking the files", seq: 2 });
   });
 
@@ -175,8 +177,9 @@ describe("tool timeline state", () => {
     ];
     const grouped = groupTurnTimelineMessages(messages);
     expect(grouped.filter((item) => item.kind === "message").map((item) => item.message)).toEqual([
-      ...messages.slice(0, 4), messages[5],
+      ...messages.slice(0, 2), messages[3], messages[5],
     ]);
+    expect(grouped.find((item) => item.kind === "process")?.messages).toContain(messages[2]);
   });
 
   it("moves structured reasoning into the process without losing answer parts or duplicating message anchors", () => {

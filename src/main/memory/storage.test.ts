@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { markdownForRecord } from "./markdown";
 import { MemoryStore } from "./storage";
 import type { MemoryRecord } from "./types";
+import { symlinkSupport } from "../../test/symlinkSupport";
 
 async function tempRoot() {
   return mkdtemp(join(tmpdir(), "Jarvis-memory-"));
@@ -148,7 +149,7 @@ describe("MemoryStore", () => {
     })).rejects.toThrow(/escapes|path/i);
   });
 
-  it("rejects symlink escapes when reading memory files", async () => {
+  it.skipIf(!symlinkSupport.file)("rejects symlink escapes when reading memory files", async () => {
     const root = await tempRoot();
     const outside = await tempRoot();
     const store = new MemoryStore({ rootDir: root });

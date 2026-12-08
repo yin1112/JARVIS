@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { markdownForRecord } from "./markdown";
 import { MemoryFileAccess, FileRootRegistry } from "./fileAccess";
 import { MemoryStore, defaultMemoryRoot } from "./storage";
+import { symlinkSupport } from "../../test/symlinkSupport";
 import type { MemoryRecord } from "./types";
 
 async function tempRoot() {
@@ -119,11 +120,13 @@ describe("MemoryFileAccess", () => {
     await expect(access.read({ root: "memory:user", path: "../outside.md" })).rejects.toThrow(/escapes/i);
     await expect(access.write({ root: "memory:user", path: "user/bad.md", content: "not markdown" })).rejects.toThrow(/frontmatter/i);
 
-    const outside = await tempRoot();
-    await writeFile(join(outside, "secret.md"), markdownForRecord(record()), "utf8");
-    await mkdir(join(root, "user"), { recursive: true });
-    await symlink(outside, join(root, "user", "linked"));
-    await expect(access.read({ root: "memory:user", path: "user/linked/secret.md" })).rejects.toThrow(/symlink|escape/i);
+    if (symlinkSupport.directory) {
+      const outside = await tempRoot();
+      await writeFile(join(outside, "secret.md"), markdownForRecord(record()), "utf8");
+      await mkdir(join(root, "user"), { recursive: true });
+      await symlink(outside, join(root, "user", "linked"));
+      await expect(access.read({ root: "memory:user", path: "user/linked/secret.md" })).rejects.toThrow(/symlink|escape/i);
+    }
   });
 
   it("uses platform-neutral logical roots while resolving native paths", async () => {

@@ -7,8 +7,17 @@ import { SqliteStore } from "./sqliteStore";
 import { DEFAULT_SETTINGS } from "./store";
 
 const dirs: string[] = [];
+const sqliteStores = new Set<SqliteStore>();
+
+function openSqliteStore(file: string): SqliteStore {
+  const store = new SqliteStore(file);
+  sqliteStores.add(store);
+  return store;
+}
 
 afterEach(() => {
+  for (const store of sqliteStores) store.close();
+  sqliteStores.clear();
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
@@ -47,7 +56,7 @@ describe("permission settings persistence", () => {
     const dir = mkdtempSync(join(tmpdir(), "Jarvis-permissions-sqlite-"));
     dirs.push(dir);
     const file = join(dir, "Jarvis.sqlite");
-    const store = new SqliteStore(file);
+    const store = openSqliteStore(file);
     store.patchSettings({
       permissions: {
         sandboxMode: "workspace-write",
@@ -59,7 +68,7 @@ describe("permission settings persistence", () => {
       },
     });
 
-    expect(new SqliteStore(file).getSettings().permissions).toEqual({
+    expect(openSqliteStore(file).getSettings().permissions).toEqual({
       profile: "auto-edit",
       sandboxMode: "workspace-write",
       approvalPolicy: "untrusted",

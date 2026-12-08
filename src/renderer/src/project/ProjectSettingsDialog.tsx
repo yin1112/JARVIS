@@ -1,37 +1,74 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { Folder, FolderPlus, Settings, X } from "lucide-react";
-import type { ProjectMeta } from "../env";
+import type { ProjectMeta, SettingsPayload, ThinkingLevel } from "../env";
 import { useI18n } from "../i18n/I18nProvider";
+import { JARVISField, JARVISSelect, JARVISSelectGroup, JARVISSelectItem } from "../ui/controls";
 import { Modal, ModalClose, ModalDescription, ModalTitle } from "../ui/dialogs";
 import { buttonClassName, cn, dialogActionsClassName, dialogDescriptionClassName, dialogTitleClassName } from "../ui/styles";
 
+const THINKING_LEVELS: ThinkingLevel[] = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
+
+type ProjectSettingsInput = {
+  name: string;
+  sourceRoots: string[];
+  showArchivedChildren: boolean;
+  defaultModel?: { providerId: string; modelId: string };
+  defaultThinkingLevel?: ThinkingLevel;
+};
+
 export function ProjectSettingsDialog({
   project,
+  settings,
   onOpenChange,
   onPickFolder,
   onSubmit,
 }: {
   project: ProjectMeta | null;
+  settings?: SettingsPayload | null;
   onOpenChange: (open: boolean) => void;
   onPickFolder: () => Promise<string | undefined>;
-  onSubmit: (id: string, input: { name: string; sourceRoots: string[]; showArchivedChildren: boolean }) => void | Promise<void>;
+  onSubmit: (id: string, input: ProjectSettingsInput) => void | Promise<void>;
 }) {
   const { t } = useI18n();
   const [name, setName] = useState("");
   const [sourceRoots, setSourceRoots] = useState<string[]>([]);
   const [showArchivedChildren, setShowArchivedChildren] = useState(false);
+  const [defaultModel, setDefaultModel] = useState("");
+  const [defaultThinkingLevel, setDefaultThinkingLevel] = useState<ThinkingLevel | "">("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const nameId = useId();
+
+  const providers = settings?.modelRegistry?.providers ?? [];
+  const availableProviders = useMemo(() => providers
+    .map((provider) => ({ ...provider, models: provider.models.filter((model) => model.available) }))
+    .filter((provider) => provider.models.length > 0), [providers]);
+  const effectiveModel = defaultModel || (settings?.globalDefaultModel
+    ? `${settings.globalDefaultModel.providerId}/${settings.globalDefaultModel.modelId}`
+    : "");
+  const selectedModel = availableProviders
+    .flatMap((provider) => provider.models)
+    .find((model) => `${model.providerId}/${model.id}` === effectiveModel);
+  const thinkingLevels = selectedModel?.capabilities.thinkingLevels?.length
+    ? selectedModel.capabilities.thinkingLevels
+    : selectedModel && !selectedModel.capabilities.reasoning ? ["off" as ThinkingLevel] : THINKING_LEVELS;
 
   useEffect(() => {
     if (!project) return;
     setName(project.name);
     setSourceRoots(project.sourceRoots ?? []);
     setShowArchivedChildren(project.showArchivedChildren === true);
+    setDefaultModel(project.defaultModel ? `${project.defaultModel.providerId}/${project.defaultModel.modelId}` : "");
+    setDefaultThinkingLevel(project.defaultThinkingLevel ?? "");
     setBusy(false);
     setError(null);
   }, [project]);
+
+  useEffect(() => {
+    if (defaultThinkingLevel && !thinkingLevels.includes(defaultThinkingLevel)) {
+      setDefaultThinkingLevel(thinkingLevels.find((level) => level !== "off") ?? "off");
+    }
+  }, [defaultThinkingLevel, thinkingLevels]);
 
   const addFolder = async () => {
     try {
@@ -48,7 +85,14 @@ export function ProjectSettingsDialog({
     setBusy(true);
     setError(null);
     try {
-      await onSubmit(project.id, { name: name.trim(), sourceRoots, showArchivedChildren });
+      const [providerId, ...modelParts] = defaultModel.split("/");
+      await onSubmit(project.id, {
+        name: name.trim(),
+        sourceRoots,
+        showArchivedChildren,
+        ...(providerId && modelParts.length ? { defaultModel: { providerId, modelId: modelParts.join("/") } } : {}),
+        ...(defaultThinkingLevel ? { defaultThinkingLevel } : {}),
+      });
       onOpenChange(false);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t("projectSettings.saveFailed"));
@@ -74,6 +118,18 @@ export function ProjectSettingsDialog({
             <input id={nameId} autoFocus required disabled={busy} value={name} onChange={(event) => setName(event.target.value)} />
           </div>
           <section className="project-source-section">
+            <JARVISField label={t("projectSettings.defaultModel")} hint={t("projectSettings.defaultModelHelp")}>
+              <JARVISSelect value={defaultModel || "__global__"} onValueChange={(value) => setDefaultModel(value === "__global__" ? "" : value)} disabled={busy || availableProviders.length === 0} placeholder={t("projectSettings.defaultModel")} ariaLabel={t("projectSettings.defaultModel")}>
+                <JARVISSelectItem value="__global__">{t("projectSettings.useGlobalDefault")}</JARVISSelectItem>
+                {availableProviders.map((provider) => <JARVISSelectGroup key={provider.id} label={provider.name}>{provider.models.map((model) => <JARVISSelectItem key={`${provider.id}/${model.id}`} value={`${provider.id}/${model.id}`}>{model.name}</JARVISSelectItem>)}</JARVISSelectGroup>)}
+              </JARVISSelect>
+            </JARVISField>
+            <JARVISField label={t("projectSettings.defaultThinkingLevel")} hint={t("projectSettings.defaultThinkingLevelHelp")}>
+              <JARVISSelect value={defaultThinkingLevel || "__global__"} onValueChange={(value) => setDefaultThinkingLevel(value === "__global__" ? "" : value as ThinkingLevel)} disabled={busy} placeholder={t("projectSettings.defaultThinkingLevel")} ariaLabel={t("projectSettings.defaultThinkingLevel")}>
+                <JARVISSelectItem value="__global__">{t("projectSettings.useGlobalDefault")}</JARVISSelectItem>
+                {thinkingLevels.map((level) => <JARVISSelectItem key={level} value={level}>{t(`settings.thinkingLevel.${level}`)}</JARVISSelectItem>)}
+              </JARVISSelect>
+            </JARVISField>
             <h3 className="project-source-title">{t("dialog.projectDirectory")}</h3>
             <button className="project-source-drop" type="button" aria-label={t("dialog.addDirectory")} onClick={addFolder} disabled={busy}>
               <FolderPlus size={16} />

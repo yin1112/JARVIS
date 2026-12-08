@@ -496,14 +496,23 @@ async function codexEnvironment(network?: NetworkRuntime): Promise<NodeJS.Proces
   return { ...process.env, ...proxy };
 }
 
-async function resolveValidatedCodexBinary(): Promise<string> {
+type CodexCommand = { command: string; argsPrefix: string[]; displayPath: string };
+
+function codexCommand(binary: string): CodexCommand {
+  return /\.(?:[cm]?js)$/i.test(binary)
+    ? { command: process.execPath, argsPrefix: [binary], displayPath: binary }
+    : { command: binary, argsPrefix: [], displayPath: binary };
+}
+
+async function resolveValidatedCodexBinary(): Promise<CodexCommand> {
   const binary = await findCodexBinary();
   const requested = binary ?? (process.env.JARVIS_CODEX_BINARY?.trim() || "codex");
   const missing = `找不到可用的 Codex CLI（${requested}）。请先安装 Codex 或在环境变量 JARVIS_CODEX_BINARY 中指定路径。`;
   if (!binary) throw new Error(missing);
+  const command = codexCommand(binary);
   let output: string;
   try {
-    const result = await execFileAsync(binary, ["--version"], { timeout: 10_000, windowsHide: true });
+    const result = await execFileAsync(command.command, [...command.argsPrefix, "--version"], { timeout: 10_000, windowsHide: true });
     output = `${result.stdout}${result.stderr}`;
   } catch (error) {
     throw new Error(`${missing}\n${String((error as Error)?.message ?? error)}`);
@@ -512,7 +521,7 @@ async function resolveValidatedCodexBinary(): Promise<string> {
   if (match && Number(match[1]) === 0 && Number(match[2]) < MIN_CODEX_MINOR) {
     throw new Error(`Codex ${match[0]} 过旧，JARVIS 需要 0.${MIN_CODEX_MINOR} 或更新的版本。请先升级 Codex。`);
   }
-  return binary;
+  return command;
 }
 
 function toolItem(item: Json): { toolCallId: string; name: string; input?: string } | undefined {
@@ -564,8 +573,8 @@ function hintFor(text: string): string | undefined {
   return undefined;
 }
 
-function spawnCodexAppServer(binary: string, cwd: string, env: NodeJS.ProcessEnv): ChildProcessWithoutNullStreams {
-  return spawn(binary, ["app-server"], {
+function spawnCodexAppServer(command: CodexCommand, cwd: string, env: NodeJS.ProcessEnv): ChildProcessWithoutNullStreams {
+  return spawn(command.command, [...command.argsPrefix, "app-server"], {
     cwd,
     env,
     stdio: ["pipe", "pipe", "pipe"],

@@ -1,14 +1,17 @@
 import { Fragment, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Handle, NodeResizeControl, Position, type ResizeParams } from "@xyflow/react";
+import { ThreadPrimitive } from "@assistant-ui/react";
 import { Check, ChevronDown, MessageSquareText, Pencil, Trash2 } from "lucide-react";
 import type { ApprovalRequestPayload, LiveTurnContentPart, ModelSelection, NodeMsg, SkillEffectiveDto, ThinkingLevel, TurnCanvasEventPayload } from "../env";
 import type { FileMentionRef } from "../../../common/fileMentions";
 import type { FileArtifactRef } from "../../../common/fileArtifacts";
 import type { SelectionContextNote } from "../../../common/selectionContext";
+import type { JarvisMessagePart } from "../../../common/messageParts";
 import { normalizeSelectionContextNotes } from "../../../common/selectionContext";
 import { Composer, type ComposerImage } from "../composer/Composer";
 import { SelectionNoteCapture, addSelectionContextNote } from "../composer/SelectionContextNotes";
 import { IconArrowUpRight, IconChevronRight, IconSplit } from "../icons";
+import { AssistantUiMessage } from "../message/AssistantMessage";
 import { Message } from "../message/Message";
 import type { MessageBranchMode } from "./MessageBranchDialog";
 import { BranchContext } from "./branch";
@@ -25,9 +28,10 @@ import { ComposerTelemetryLine } from "../composer/ComposerTelemetryLine";
 import { QuestionNavigation } from "./QuestionNavigation";
 import { useNodeMetrics } from "../composer/useNodeMetrics";
 import { useI18n } from "../i18n/I18nProvider";
+import { JarvisAssistantRuntime, toAssistantRuntimeMessages, type AssistantRuntimeMessage } from "./assistantRuntime";
 
 type Role = "user" | "assistant" | "error" | "tool" | "skill" | "checkpoint";
-type Msg = { id: number; role: Role; text: string; thinking?: string; contentParts?: LiveTurnContentPart[]; images?: ComposerImage[]; fileMentions?: FileMentionRef[]; selectionNotes?: SelectionContextNote[]; artifacts?: FileArtifactRef[]; seq?: number; usage?: NodeMsg["usage"]; meta?: unknown; checkpoint?: NodeMsg["checkpoint"]; toolCall?: ToolCallView; skillEvent?: NodeMsg["skillEvent"] };
+type Msg = { id: number; role: Role; text: string; parts?: JarvisMessagePart[]; thinking?: string; contentParts?: LiveTurnContentPart[]; images?: ComposerImage[]; fileMentions?: FileMentionRef[]; selectionNotes?: SelectionContextNote[]; artifacts?: FileArtifactRef[]; seq?: number; usage?: NodeMsg["usage"]; meta?: unknown; checkpoint?: NodeMsg["checkpoint"]; toolCall?: ToolCallView; skillEvent?: NodeMsg["skillEvent"] };
 type SelectionToolbar = { text: string; x: number; y: number; place: "top" | "bottom"; arrowX: number };
 type RectLike = Pick<DOMRect, "left" | "top" | "bottom" | "width" | "height">;
 type ThreadScrollState = { top: number; atLatest: boolean };
@@ -110,7 +114,7 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
   const clearingRef = useRef(false);
 
   const toMsgs = useCallback((items: NodeMsg[] = []) => (
-    items.map((m) => ({ id: idRef.current++, role: m.role as Role, text: m.text, thinking: m.thinking, images: m.images, fileMentions: m.fileMentions, selectionNotes: m.selectionNotes, artifacts: m.artifacts, seq: m.seq, usage: m.usage, meta: m.meta, checkpoint: m.checkpoint, toolCall: m.toolCall, skillEvent: m.skillEvent }))
+    items.map((m) => ({ id: idRef.current++, role: m.role as Role, text: m.text, parts: m.parts, thinking: m.thinking, images: m.images, fileMentions: m.fileMentions, selectionNotes: m.selectionNotes, artifacts: m.artifacts, seq: m.seq, usage: m.usage, meta: m.meta, checkpoint: m.checkpoint, toolCall: m.toolCall, skillEvent: m.skillEvent }))
   ), []);
 
   const [msgs, setMsgs] = useState<Msg[]>(() => toMsgs(data.messages ?? []));
@@ -625,10 +629,19 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
     }
   }, [autoScroll, isResizing]);
 
-  const renderMessage = (message: Msg, process = false) => (
+  const runtimeMessages = useMemo(() => toAssistantRuntimeMessages(renderItems, streaming, msgs[msgs.length - 1]?.id), [msgs, renderItems, streaming]);
+
+  const renderMessage = (runtimeMessage: AssistantRuntimeMessage) => {
+    const presentation = runtimeMessage.presentation as Extract<(typeof renderItems)[number], { kind: "process" }> | undefined;
+    if (presentation) return <TurnProcess messages={presentation.messages} running={presentation.current && isBusy} awaitingApproval={presentation.current && Boolean(approval)} outcome={presentation.current ? turn?.state : undefined} density="compact" renderMessage={(message) => renderProductMessage(message, true)} />;
+    return renderProductMessage(runtimeMessage as Msg);
+  };
+
+  const renderProductMessage = (message: Msg, process = false) => (
     <Message
       role={message.role}
       text={message.text}
+      parts={message.parts}
       thinking={message.thinking}
       contentParts={message.contentParts}
       images={message.images}
@@ -645,7 +658,6 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
       sourceSeq={message.seq}
       messageSeq={message.seq}
       questionNumber={questionNumbers.get(message.id)}
-      onBranch={handleMessageBranch}
       onRegenerate={regenerate}
       onEditResendWithSeq={editResend}
       onRetry={message.role === "error" ? regenerate : undefined}
@@ -653,7 +665,16 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
   );
 
   return (
-    <div className={`card ${data.fresh ? "card--fresh" : ""}`} ref={cardRef}>
+    <JarvisAssistantRuntime
+      key={id}
+      messages={runtimeMessages}
+      running={isBusy}
+      onNew={async (text) => { await submit(text); }}
+      onCancel={async () => { await stop(); }}
+      onReload={async () => { await regenerate(); }}
+      renderMessage={renderMessage}
+    >
+    <ThreadPrimitive.Root className={`card ${data.fresh ? "card--fresh" : ""}`} ref={cardRef}>
       {Boolean(props.selected) && (
         <NodeResizeControl
           key={data.resizeControlEpoch}
@@ -731,6 +752,9 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
               <span className="title title-text" title={title}>
                 {title}
               </span>
+              <span className="shrink-0 font-mono text-[9px] font-normal text-Jarvis-faint" data-testid={`node-card-id-${id}`} title={id}>
+                ID: {id}
+              </span>
               <button
                 className="title-edit-btn nodrag"
                 type="button"
@@ -795,7 +819,7 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
         onNavigate={() => { historyReadingRef.current = true; setAutoScroll(false); }}
       />
 
-      <div
+      <ThreadPrimitive.Viewport
         className="card__body nodrag nowheel"
         ref={bodyRef}
         onMouseUp={onMouseUp}
@@ -831,18 +855,7 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
             <div className="empty">{data.seed ? t("node.seedPrompt") : t("node.startThinking")}</div>
           )}
 
-          {renderItems.map((item) => item.kind === "process" ? (
-            <TurnProcess
-              key={item.key}
-              messages={item.messages}
-              running={item.current && isBusy}
-              awaitingApproval={item.current && Boolean(approval)}
-              outcome={item.current ? turn?.state : undefined}
-              density="compact"
-              renderMessage={(message) => renderMessage(message, true)}
-              onOpenChild={data.onOpenChild}
-            />
-          ) : <Fragment key={`${id}:message:${item.message.seq ?? `local-${item.message.id}`}`}>{renderMessage(item.message)}</Fragment>)}
+          <ThreadPrimitive.Messages components={{ UserMessage: AssistantUiMessage, AssistantMessage: AssistantUiMessage }} />
 
           {agentLoading && !renderItems.some((item) => item.kind === "process" && item.current) && <div className="thinking" role="status" aria-live="polite"><span className="dot">·</span> {t("chat.thinking")}</div>}
 
@@ -869,7 +882,7 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
           )}
           </div>
         )}
-      </div>
+      </ThreadPrimitive.Viewport>
 
       {!autoScroll && (
         <button
@@ -950,7 +963,8 @@ export const ChatThreadNode = memo(function ChatThreadNode(props: any) {
 
       <Handle type="target" position={Position.Left} className="h" />
       <Handle type="source" position={Position.Right} className="h" />
-    </div>
+    </ThreadPrimitive.Root>
+    </JarvisAssistantRuntime>
   );
 }, (previous, next) => (
   previous.id === next.id &&

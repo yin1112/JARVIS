@@ -1,3 +1,4 @@
+import "../monacoEnvironment";
 import * as monaco from "monaco-editor";
 import { useEffect, useRef } from "react";
 import type { TextFilePreview } from "../../../../common/filePreview";

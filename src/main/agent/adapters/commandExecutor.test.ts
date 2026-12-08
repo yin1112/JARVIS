@@ -49,6 +49,7 @@ describe("command executor", () => {
 
   it("uses the caller's login-shell PATH when the Electron process PATH is incomplete", async () => {
     const result = await createCommandPort({
+      platform: "linux",
       sandbox: unrestricted,
       resolveRuntimePath: async () => "/custom/runtime/bin:/usr/bin",
     }).execute({

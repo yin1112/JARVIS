@@ -1,7 +1,36 @@
-import type { Api, ProviderAuth, ProviderEnv, ProviderStreams, Transport } from "@earendil-works/pi-ai";
+import type { Api, Model, ProviderAuth, ProviderEnv, ProviderStreams, StreamOptions, Transport } from "@earendil-works/pi-ai";
 import type { ModelRegistry } from "./registry";
 import { createJsonCredentialStore } from "./credentialStore";
 import { isDirectProxyRoute, type NetworkRuntime } from "../networkProxy";
+
+const CHAT_COMPLETIONS_TOOL_REASONING_NONE_MODELS = new Set(["gpt-5.6-sol"]);
+
+export function applyChatCompletionsToolCompatibility(payload: unknown, model: Pick<Model<Api>, "id">): unknown {
+  if (!CHAT_COMPLETIONS_TOOL_REASONING_NONE_MODELS.has(model.id.toLowerCase())) return payload;
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return payload;
+  const tools = (payload as { tools?: unknown }).tools;
+  if (!Array.isArray(tools) || tools.length === 0) return payload;
+  return { ...payload, reasoning_effort: "none" };
+}
+
+function withChatCompletionsToolCompatibility(options: StreamOptions | undefined): StreamOptions {
+  const onPayload = options?.onPayload;
+  return {
+    ...options,
+    onPayload: async (payload, model) => {
+      const replaced = await onPayload?.(payload, model);
+      return applyChatCompletionsToolCompatibility(replaced === undefined ? payload : replaced, model);
+    },
+  };
+}
+
+function wrapOpenAICompletionsStreams(streams: ProviderStreams, lazyStream: typeof import("@earendil-works/pi-ai").lazyStream): ProviderStreams {
+  return {
+    ...streams,
+    stream: (model, context, options) => lazyStream(model, async () => streams.stream(model, context, withChatCompletionsToolCompatibility(options))),
+    streamSimple: (model, context, options) => lazyStream(model, async () => streams.streamSimple(model, context, withChatCompletionsToolCompatibility(options))),
+  };
+}
 
 async function apiStreams(api: Api, network: NetworkRuntime): Promise<ProviderStreams> {
   const { lazyApi, lazyStream } = await import("@earendil-works/pi-ai");
@@ -9,7 +38,7 @@ async function apiStreams(api: Api, network: NetworkRuntime): Promise<ProviderSt
     case "anthropic-messages":
       return lazyApi(() => import("@earendil-works/pi-ai/api/anthropic-messages"));
     case "openai-completions":
-      return lazyApi(() => import("@earendil-works/pi-ai/api/openai-completions"));
+      return wrapOpenAICompletionsStreams(lazyApi(() => import("@earendil-works/pi-ai/api/openai-completions")), lazyStream);
     case "openai-responses":
       return lazyApi(() => import("@earendil-works/pi-ai/api/openai-responses"));
     case "openai-codex-responses": {

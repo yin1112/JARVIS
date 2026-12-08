@@ -39,7 +39,8 @@ describe("main/preload project IPC contracts", () => {
     const mainSource = readSource("src/main/index.ts");
 
     expect(mainSource).toMatch(/const session = store\.ensureDefaultSession\(project\.id\)/);
-    expect(mainSource).toContain("store.createNode({ sessionId: session.id, title: DEFAULT_ROOT_TITLE, titleState: \"default\" })");
+    expect(mainSource).toContain("await createSessionRoot(project.id, session.id)");
+    expect(mainSource).toContain("store.createNode({ sessionId, title: DEFAULT_ROOT_TITLE, titleState: \"default\" })");
   });
 
   it("initializes project-local files before persisting a Project", () => {

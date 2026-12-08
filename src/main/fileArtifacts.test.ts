@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { FileArtifactRegistry } from "./fileArtifacts";
+import { symlinkSupport } from "../test/symlinkSupport";
 
 const tempRoot = join(process.cwd(), ".tmp-file-artifacts-test");
 
@@ -67,7 +68,7 @@ describe("FileArtifactRegistry", () => {
     expect(readFileSync(file, "utf8")).toBe("notes");
   });
 
-  it("canonicalizes symlinked files and reports deleted files as unavailable", () => {
+  it.skipIf(!symlinkSupport.file)("canonicalizes symlinked files and reports deleted files as unavailable", () => {
     mkdirSync(tempRoot, { recursive: true });
     const file = join(tempRoot, "notes.md");
     const link = join(tempRoot, "alias.md");
@@ -97,7 +98,7 @@ describe("artifact update regressions", () => {
     expect(registry.resolve(artifact.ref.id, "open")).toMatchObject({ ok: true });
   });
 
-  it("does not follow a replaced path to a different file, including after history restoration", () => {
+  it.skipIf(!symlinkSupport.file)("does not follow a replaced path to a different file, including after history restoration", () => {
     mkdirSync(tempRoot, { recursive: true });
     const file = join(tempRoot, "report.md");
     const other = join(tempRoot, "other.md");

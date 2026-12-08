@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type {
   ExternalAgentCapabilities,
@@ -206,6 +207,7 @@ describe("ExternalAgentRegistry", () => {
   });
 
   it("merges discovered projects, excludes existing ones and auto-adds on start", async () => {
+    const projectCwd = resolve("/tmp/project");
     const persistedProjects = new Map<string, import("../../common/externalAgents").ExternalAgentProject>();
     let registry!: ExternalAgentRegistry;
     const claude = new FakeDriver((event) => registry.handleDriverEvent(event), "claude");
@@ -221,14 +223,14 @@ describe("ExternalAgentRegistry", () => {
 
     const candidates = await registry.discoverProjects();
     expect(candidates).toHaveLength(2);
-    expect(candidates.find((candidate) => candidate.cwd === "/tmp/project")).toMatchObject({
+    expect(candidates.find((candidate) => candidate.cwd === projectCwd)).toMatchObject({
       tools: ["claude", "codex"],
       sessionCount: 3,
       lastActiveAt: 20,
     });
 
     registry.addProjects(["/tmp/project"]);
-    expect(persistedProjects.has("/tmp/project")).toBe(true);
+    expect(persistedProjects.has(projectCwd)).toBe(true);
     expect(await registry.discoverProjects()).toHaveLength(1);
 
     const session = await registry.start("codex", { cwd: "/tmp/new-project" });

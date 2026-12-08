@@ -111,7 +111,7 @@ class MemoryStore implements Store {
     this.nodes.set(node.id, node);
     return node;
   }
-  updateNode(id: string, patch: Partial<{ title: string; titleState: "default" | "manual"; systemPrompt: string; model: any; thinkingLevel: any; delegation: DelegationMetadata; stateColor: NodeRecord["stateColor"] }>) {
+  updateNode(id: string, patch: Partial<{ title: string; titleState: "default" | "manual"; systemPrompt: string; model: any; thinkingLevel: any; delegation: DelegationMetadata; stateColor: NodeRecord["stateColor"]; archived: boolean }>) {
     const node = this.nodes.get(id);
     if (node && Object.prototype.hasOwnProperty.call(patch, "title")) node.title = patch.title!;
     if (node && Object.prototype.hasOwnProperty.call(patch, "titleState")) node.titleState = patch.titleState;
@@ -120,6 +120,7 @@ class MemoryStore implements Store {
     if (node && Object.prototype.hasOwnProperty.call(patch, "thinkingLevel")) node.thinkingLevel = patch.thinkingLevel;
     if (node && Object.prototype.hasOwnProperty.call(patch, "delegation")) node.delegation = patch.delegation;
     if (node && Object.prototype.hasOwnProperty.call(patch, "stateColor")) node.stateColor = patch.stateColor;
+    if (node && Object.prototype.hasOwnProperty.call(patch, "archived")) node.archived = patch.archived;
   }
   updateNodeLayout(_id: string, _layout: NodeLayout) { return true; }
   updateNodeLayouts(items: Array<{ id: string; layout: NodeLayout }>) { return items.map((i) => i.id); }
@@ -524,22 +525,28 @@ describe("createAgentSession turn runner integration", () => {
     }
   });
 
-  it("creates an isolated, persistent research branch and returns only its final report", async () => {
+  it("automatically creates a child task, waits for it, then lets the parent continue", async () => {
     const store = new MemoryStore();
     let getTools: ((nodeId: string) => AgentTool[]) | undefined;
     let delegatedResult: any;
+    const executionOrder: string[] = [];
     const eventLog = events();
     const parentMessages: AgentMessage[] = [];
     const childMessages: AgentMessage[] = [];
     const childHandle = createHandle(childMessages, async (message) => {
+      executionOrder.push("child:start");
       childMessages.push(message, assistant("Verified research finding."));
+      executionOrder.push("child:complete");
     });
     const parentHandle = createHandle(parentMessages, async () => {
       const task = getTools?.("n1").find((tool) => tool.name === "task");
+      executionOrder.push("parent:delegate");
       delegatedResult = await task?.execute({
         toolCallId: "task-1",
         args: { title: "Inspect branch", prompt: "Inspect the branch implementation." },
       });
+      executionOrder.push("parent:continue");
+      parentMessages.push(assistant(`Parent continued with: ${delegatedResult.content[0].text}`));
     });
     const session = createAgentSession({
       store,
@@ -560,16 +567,19 @@ describe("createAgentSession turn runner integration", () => {
     await expect(session.send({ nodeId: "n1", text: "delegate this research" })).resolves.toEqual({ ok: true });
     expect(delegatedResult).toMatchObject({ isError: false, details: { outcome: "success" } });
     expect(delegatedResult.content[0].text).toBe("Verified research finding.");
+    expect(executionOrder).toEqual(["parent:delegate", "child:start", "child:complete", "parent:continue"]);
+    expect(parentMessages.at(-1)).toMatchObject({ role: "assistant", content: "Parent continued with: Verified research finding." });
     const childId = delegatedResult.details.childNodeId as string;
     const child = store.getNode(childId)!;
     expect(child.delegation).toMatchObject({ source: { nodeId: "n1", toolCallId: "task-1" }, task: { prompt: "Inspect the branch implementation." } });
+    expect(child.archived).toBe(true);
     expect(child.messages.map((message) => (message.content as any).role)).toEqual(["user", "assistant"]);
     expect(getTools?.(childId).map((tool) => tool.name)).toEqual(expect.arrayContaining(["now", "calc"]));
-    expect(getTools?.(childId).map((tool) => tool.name)).not.toEqual(expect.arrayContaining(["task", "write", "edit", "run_command"]));
+    expect(getTools?.(childId).map((tool) => tool.name)).not.toEqual(expect.arrayContaining(["task", "run_command"]));
     expect(eventLog.items.filter((event) => event.type === "delegation").map((event) => (event.payload as any).state)).toEqual(["queued", "running", "settled"]);
   });
 
-  it("keeps delegated file tools inside Project roots even when the parent setting has Full Access", async () => {
+  it("lets delegated branches write inside Project roots but not escape them under Full Access", async () => {
     const root = mkdtempSync(join(tmpdir(), "Jarvis-delegated-root-"));
     const external = mkdtempSync(join(tmpdir(), "Jarvis-delegated-external-"));
     writeFileSync(join(root, "inside.txt"), "inside", "utf-8");
@@ -598,9 +608,13 @@ describe("createAgentSession turn runner integration", () => {
     try {
       const childTools = getTools?.("n1") ?? [];
       expect(childTools.map((tool) => tool.name)).toEqual(expect.arrayContaining(["read", "project_list_files"]));
-      expect(childTools.map((tool) => tool.name)).not.toEqual(expect.arrayContaining(["web_fetch", "task", "write", "edit"]));
+      expect(childTools.map((tool) => tool.name)).toEqual(expect.arrayContaining(["write", "edit"]));
+      expect(childTools.map((tool) => tool.name)).not.toEqual(expect.arrayContaining(["web_fetch", "task", "run_command"]));
       const read = childTools.find((tool) => tool.name === "read")!;
+      const write = childTools.find((tool) => tool.name === "write")!;
+      await expect(write.execute({ toolCallId: "write-1", args: { path: join(root, "created.txt"), content: "created" } })).resolves.toMatchObject({ isError: false });
       await expect(read.execute({ toolCallId: "read-1", args: { path: join(external, "outside.txt") } })).rejects.toThrow("outside this Project");
+      await expect(write.execute({ toolCallId: "write-2", args: { path: join(external, "created.txt"), content: "blocked" } })).rejects.toThrow("danger-full-access");
     } finally {
       rmSync(root, { recursive: true, force: true });
       rmSync(external, { recursive: true, force: true });
@@ -1027,6 +1041,26 @@ describe("createAgentSession turn runner integration", () => {
     expect(child.model).toEqual(parent.model);
     expect(child.thinkingLevel).toBe("high");
     expect(store.getNode(child.id)).toMatchObject({ model: parent.model, thinkingLevel: "high" });
+  });
+
+  it("inherits the session root model configuration for a new top-level node", () => {
+    const store = new MemoryStore();
+    const root = store.nodes.get("n1")!;
+    root.model = { providerId: "openai-codex", modelId: "gpt-5.6-sol" };
+    root.thinkingLevel = "minimal";
+    const session = createAgentSession({
+      store,
+      events: events().sink,
+      ids: { message: () => "id" },
+      clock: { now: () => 1 },
+      getApiKey: () => "key",
+      createEngine: () => createEngine(createHandle([], vi.fn())),
+    });
+
+    const sibling = session.create({ sessionId: "sess", title: "sibling" });
+
+    expect(sibling.model).toEqual(root.model);
+    expect(sibling.thinkingLevel).toBe("minimal");
   });
 
   it("does not let later parent checkpoints change an existing mounted child", async () => {
@@ -2008,6 +2042,74 @@ describe("createAgentSession turn runner integration", () => {
     await expect(run).resolves.toEqual({ ok: false, reason: "aborted" });
     expect(handle.abort).toHaveBeenCalledTimes(1);
     expect(store.listMessages("n1").map((m) => (m.content as any).content)).toEqual(["go", "partial"]);
+  });
+
+  it("reconciles stale invalidated sends as aborted and clears their todo plan", async () => {
+    const store = new MemoryStore();
+    const gate = deferred();
+    const messages: AgentMessage[] = [];
+    const handle = createHandle(messages, vi.fn(async (msg) => {
+      messages.push(msg);
+      await gate.promise;
+    }));
+    const session = createAgentSession({
+      store,
+      events: events().sink,
+      ids: { message: () => "id" },
+      clock: { now: () => 1 },
+      getApiKey: () => "key",
+      createEngine: () => createEngine(handle),
+    });
+
+    const run = session.send({ nodeId: "n1", text: "go" });
+    await vi.waitFor(() => expect(session.liveTurns()).toHaveLength(1));
+    const turnId = session.liveTurns()[0].turnId;
+    store.upsertNodePlan({
+      planId: `plan-${turnId}`,
+      nodeId: "n1",
+      sessionId: "sess",
+      turnId,
+      revision: 1,
+      status: "active",
+      todos: [{ id: "inspect", content: "Inspect", status: "in_progress" }],
+      updatedAt: 1,
+    });
+
+    expect(session.setThinkingLevel({ nodeId: "n1", thinkingLevel: "high" })).toEqual({ ok: true });
+    gate.resolve();
+
+    await expect(run).resolves.toEqual({ ok: false, reason: "stale" });
+    expect(handle.abort).toHaveBeenCalledTimes(1);
+    expect(store.getNode("n1")?.stateColor).toBe("aborted");
+    expect(store.getNodePlan("n1")).toBeUndefined();
+  });
+
+  it("keeps an active send alive while global engine settings are invalidated", async () => {
+    const store = new MemoryStore();
+    const gate = deferred();
+    const messages: AgentMessage[] = [];
+    const handle = createHandle(messages, vi.fn(async (msg) => {
+      messages.push(msg);
+      await gate.promise;
+      messages.push(assistant("done"));
+    }));
+    const session = createAgentSession({
+      store,
+      events: events().sink,
+      ids: { message: () => "id" },
+      clock: { now: () => 1 },
+      getApiKey: () => "key",
+      createEngine: () => createEngine(handle),
+    });
+
+    const run = session.send({ nodeId: "n1", text: "go" });
+    await vi.waitFor(() => expect(session.liveTurns()).toHaveLength(1));
+    session.invalidate();
+    gate.resolve();
+
+    await expect(run).resolves.toEqual({ ok: true });
+    expect(handle.abort).not.toHaveBeenCalled();
+    expect(store.listMessages("n1").map((message) => (message.content as any).content)).toEqual(["go", "done"]);
   });
 
   it("reconciles durable node and todo state when an active send fails", async () => {

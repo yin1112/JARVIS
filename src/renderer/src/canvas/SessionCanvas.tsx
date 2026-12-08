@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import type { BranchSource, CanvasNodeDto, ModelSelection } from "../env";
 import type { MessageBranchMode } from "./MessageBranchDialog";
 import { useTitlebarContext } from "../titlebar/Titlebar";
-import Canvas from "./Canvas";
 import ChatView from "./ChatView";
 import { branchTitleFromCandidates, DEFAULT_BRANCH_TITLE, DEFAULT_ROOT_TITLE } from "../../../common/titleDefaults";
 import { useI18n } from "../i18n/I18nProvider";
 import { localizedNodeTitle } from "../i18n/titleLabels";
+
+const LazyCanvas = lazy(() => import("./Canvas"));
 
 // 会话主视图：对话优先、按需成画布。
 //   · 只有起点（无分支）→ 居中聊天视图（ChatView）。
@@ -93,9 +94,10 @@ export default function SessionCanvas({
   const titlebarContext = useMemo(
     () => ({
       title: sessionName,
+      copyableId: sessionId,
       mode: isCanvas ? ("画布" as const) : ("对话" as const),
     }),
-    [isCanvas, sessionName],
+    [isCanvas, sessionId, sessionName],
   );
   useTitlebarContext(titlebarContext);
 
@@ -157,16 +159,18 @@ export default function SessionCanvas({
     <div className="surface-fill">
       {isCanvas || !chatNode ? (
         <div className="canvas-wrap">
-          <Canvas
-            sessionId={sessionId}
-            model={model}
-            focusNodeId={activeNodeId}
-            onSelectedNode={onNodeChange}
-            onReturnChat={returnChat}
-            onTreeChange={onTreeChange}
-            onCreateChatBranch={onCreateChatBranch}
-            onOpenChild={openDelegatedChild}
-          />
+          <Suspense fallback={<div className="surface-fill grid place-items-center text-Jarvis-muted" role="status">{t("settings.loading")}</div>}>
+            <LazyCanvas
+              sessionId={sessionId}
+              model={model}
+              focusNodeId={activeNodeId}
+              onSelectedNode={onNodeChange}
+              onReturnChat={returnChat}
+              onTreeChange={onTreeChange}
+              onCreateChatBranch={onCreateChatBranch}
+              onOpenChild={openDelegatedChild}
+            />
+          </Suspense>
         </div>
       ) : (
         <ChatView

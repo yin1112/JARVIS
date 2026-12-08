@@ -1,4 +1,4 @@
-import { memo, useId, useLayoutEffect, useRef, useState } from "react";
+import { memo, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Streamdown, defaultUrlTransform } from "streamdown";
 import { createMathPlugin } from "@streamdown/math";
 import { code } from "@streamdown/code";
@@ -9,6 +9,7 @@ import type { FileArtifactRef } from "../../../common/fileArtifacts";
 import { artifactIdFromLink, artifactLink } from "../../../common/fileArtifacts";
 import type { FileMentionRef } from "../../../common/fileMentions";
 import type { LiveTurnContentPart } from "../../../common/liveTurns";
+import { textFromMessageParts, type JarvisMessagePart, type ReasoningMessagePart, type TextMessagePart } from "../../../common/messageParts";
 import type { SelectionContextNote } from "../../../common/selectionContext";
 import type { NodeMsg } from "../env";
 import { IconSplit } from "../icons";
@@ -17,8 +18,11 @@ import { buttonClassName, cn, fieldClassName } from "../ui/styles";
 
 import { useI18n } from "../i18n/I18nProvider";
 import { normalizeLatexMarkdown } from "./latexMarkdown";
+import { remarkRepairMathFences } from "./remarkMathFence";
 
-import { artifactForPath, remarkArtifactLinks } from "./fileArtifacts";
+import { createArtifactResolver, remarkArtifactLinks } from "./fileArtifacts";
+import { InteractiveChart } from "./InteractiveChart";
+import { splitChartMarkdown } from "./chartSpec";
 
 export type MsgRole = "user" | "assistant" | "error" | "tool" | "skill" | "checkpoint";
 export type Density = "compact" | "comfortable";
@@ -26,17 +30,66 @@ type CheckpointInfo = NonNullable<NodeMsg["checkpoint"]>;
 const CHECKPOINT_SUMMARY_LIMIT = 4_000;
 const ARTIFACT_COLLAPSE_LIMIT = 5;
 const math = createMathPlugin({ singleDollarTextMath: true });
+const noArtifactResolver = createArtifactResolver([]);
+const MAX_INLINE_IMAGE_URL_LENGTH = 14_000_000;
+const SAFE_DATA_IMAGE = /^data:image\/(?:png|jpe?g|gif|webp);base64,[a-z0-9+/=\s]+$/i;
 
-function markdownComponents(onArtifactOpen?: (id: string) => void, artifacts: FileArtifactRef[] = []) {
+export function safeMessageImageSource(value: string): string | undefined {
+  const source = value.trim();
+  if (!source || source.length > MAX_INLINE_IMAGE_URL_LENGTH) return undefined;
+  if (SAFE_DATA_IMAGE.test(source)) return source;
+  try {
+    const url = new URL(source);
+    return url.protocol === "https:" ? url.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function MarkdownImage({ src, alt }: { src?: string; alt?: string }) {
+  const safeSource = typeof src === "string" ? safeMessageImageSource(src) : undefined;
+  if (!safeSource) return alt ? <span className="m__image-blocked">{alt}</span> : null;
+  return <img className="m__markdown-image" src={safeSource} alt={alt ?? ""} loading="lazy" decoding="async" referrerPolicy="no-referrer" />;
+}
+
+type ArtifactOpenHandler = (id: string, directOpen?: boolean) => void;
+
+function RepairedMathBlock({ children, source, className }: { children: ReactNode; source: string; className?: string }) {
+  const [showSource, setShowSource] = useState(false);
+  return (
+    <div className="m__repaired-math" data-view={showSource ? "source" : "formula"}>
+      <div className="m__repaired-math-toolbar">
+        <button type="button" onClick={() => setShowSource((current) => !current)}>
+          {showSource ? "显示公式" : "查看源码"}
+        </button>
+      </div>
+      {showSource
+        ? <pre className="m__repaired-math-source"><code>{source}</code></pre>
+        : <div className={cn("m__repaired-math-formula", className)}>{children}</div>}
+    </div>
+  );
+}
+
+function MarkdownDiv({ children, className, node: _node, ...props }: any) {
+  const source = typeof props["data-math-source"] === "string" ? props["data-math-source"] : undefined;
+  if (props["data-repaired-math"] === "true" && source) {
+    return <RepairedMathBlock source={source} className={className}>{children}</RepairedMathBlock>;
+  }
+  return <div className={className} {...props}>{children}</div>;
+}
+
+function markdownComponents(resolveArtifact: ReturnType<typeof createArtifactResolver>, onArtifactOpen?: ArtifactOpenHandler) {
   return {
+    div: MarkdownDiv,
+    img: ({ src, alt }: any) => <MarkdownImage src={src} alt={alt} />,
     inlineCode: ({ children }: any) => {
       const raw = String(children ?? "");
-      const artifact = artifactForPath(raw, artifacts);
+      const artifact = resolveArtifact(raw);
       if (!artifact) return <code className="inline-code">{children}</code>;
       return (
         <a href={artifactLink(artifact)} className="inline-code nodrag" onClick={(event) => {
           event.preventDefault();
-          onArtifactOpen?.(artifact.id);
+          onArtifactOpen?.(artifact.id, event.ctrlKey);
         }}>
           {children}
         </a>
@@ -52,7 +105,7 @@ function markdownComponents(onArtifactOpen?: (id: string) => void, artifacts: Fi
           rel={artifactId ? undefined : "noreferrer"}
           onClick={artifactId ? (event) => {
             event.preventDefault();
-            onArtifactOpen?.(artifactId);
+            onArtifactOpen?.(artifactId, event.ctrlKey);
           } : undefined}
         >
           {children}
@@ -63,6 +116,7 @@ function markdownComponents(onArtifactOpen?: (id: string) => void, artifacts: Fi
 }
 
 function messageUrlTransform(value: string, key: string, node: any) {
+  if (key === "src" && node?.tagName === "img") return safeMessageImageSource(value) ?? "";
   const artifactId = artifactIdFromLink(value);
   return artifactId ? artifactLink({ id: artifactId }) : defaultUrlTransform(value, key, node);
 }
@@ -132,8 +186,8 @@ function CheckpointView({ checkpoint, text }: { checkpoint?: CheckpointInfo; tex
                 mode="static"
                 parseIncompleteMarkdown={false}
                 plugins={{ math, code }}
-                remarkPlugins={[remarkGfm]}
-                components={markdownComponents()}
+                remarkPlugins={[remarkGfm, remarkRepairMathFences]}
+                components={markdownComponents(noArtifactResolver)}
                 urlTransform={messageUrlTransform}
                 linkSafety={{ enabled: true }}
               >
@@ -169,49 +223,133 @@ function ThinkingView({ text }: { text: string }) {
   );
 }
 
+function structuredValue(value: unknown) {
+  if (value === undefined) return undefined;
+  if (typeof value === "string") return value;
+  try { return JSON.stringify(value, null, 2); } catch { return String(value); }
+}
+
+function safeExternalUrl(value?: string) {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.toString() : undefined;
+  } catch { return undefined; }
+}
+
+function StructuredPart({ part, onArtifactOpen }: { part: Exclude<JarvisMessagePart, TextMessagePart | ReasoningMessagePart>; onArtifactOpen?: ArtifactOpenHandler }) {
+  if (part.type === "image") {
+    const src = part.source.type === "url" ? part.source.url : `data:${part.source.mimeType};base64,${part.source.data}`;
+    return <div className="m__part-image"><MarkdownImage src={src} alt={part.alt ?? part.filename ?? ""} /></div>;
+  }
+  if (part.type === "file") {
+    if (part.artifactId) return <button type="button" className="m__aui-file nodrag" onClick={(event) => onArtifactOpen?.(part.artifactId!, event.ctrlKey)}><FileText size={13} aria-hidden="true" />{part.name}</button>;
+    const href = safeExternalUrl(part.url);
+    return href
+      ? <a className="m__aui-file" href={href} target="_blank" rel="noreferrer"><FileText size={13} aria-hidden="true" />{part.name}</a>
+      : <span className="m__aui-file"><FileText size={13} aria-hidden="true" />{part.name}</span>;
+  }
+  if (part.type === "source") {
+    const href = safeExternalUrl(part.url);
+    return href ? <a className="m__aui-source" href={href} target="_blank" rel="noreferrer">{part.title || href}</a> : null;
+  }
+  const input = structuredValue(part.input);
+  const output = structuredValue(part.output);
+  return (
+    <details className={`m__aui-tool ${part.state === "output-error" ? "is-error" : ""}`}>
+      <summary>{part.toolName} · {part.state}</summary>
+      {input && <pre>{input}</pre>}
+      {output && <pre>{output}</pre>}
+      {part.errorText && <div role="status">{part.errorText}</div>}
+    </details>
+  );
+}
+
+const MarkdownTextPart = memo(function MarkdownTextPart({ part, streaming, density, artifacts, onArtifactOpen }: {
+  part: TextMessagePart;
+  streaming: boolean;
+  density: Density;
+  artifacts?: FileArtifactRef[];
+  onArtifactOpen?: ArtifactOpenHandler;
+}) {
+  const resolveArtifact = useMemo(() => createArtifactResolver(artifacts ?? []), [artifacts]);
+  const components = useMemo(() => markdownComponents(resolveArtifact, onArtifactOpen), [resolveArtifact, onArtifactOpen]);
+  const artifactPlugin = useMemo(() => {
+    const transform = remarkArtifactLinks(artifacts ?? []);
+    return () => transform;
+  }, [artifacts]);
+  const remarkPlugins = useMemo(
+    () => streaming
+      ? [remarkGfm, artifactPlugin] as any
+      : [remarkGfm, remarkRepairMathFences, artifactPlugin] as any,
+    [artifactPlugin, streaming],
+  );
+  const segments = useMemo(() => splitChartMarkdown(part.text), [part.text]);
+  const lastMarkdownIndex = segments.reduce((last, segment, index) => segment.kind === "markdown" ? index : last, -1);
+  return (
+    <div className="m__md-part">
+      {segments.map((segment, index) => segment.kind === "chart" ? (
+        <InteractiveChart key={`chart-${index}`} spec={segment.spec} density={density} />
+      ) : (
+        <Streamdown
+          key={`markdown-${index}`}
+          mode={streaming ? "streaming" : "static"}
+          isAnimating={streaming && index === lastMarkdownIndex}
+          parseIncompleteMarkdown={streaming && index === lastMarkdownIndex}
+          plugins={{ math, code }}
+          remarkPlugins={remarkPlugins}
+          components={components}
+          urlTransform={messageUrlTransform}
+          linkSafety={{ enabled: true }}
+          caret={streaming && index === lastMarkdownIndex ? "block" : undefined}
+          codeBlockMaxHeight={density === "compact" ? 240 : 400}
+        >
+          {normalizeLatexMarkdown(segment.text)}
+        </Streamdown>
+      ))}
+    </div>
+  );
+});
+
 function AssistantContent({
+  parts: messageParts,
   text,
   thinking,
   contentParts,
   streaming,
+  density,
   artifacts,
   onArtifactOpen,
 }: {
   text: string;
+  parts?: JarvisMessagePart[];
   thinking?: string;
   contentParts?: LiveTurnContentPart[];
   streaming: boolean;
+  density: Density;
   artifacts?: FileArtifactRef[];
-  onArtifactOpen?: (id: string) => void;
+  onArtifactOpen?: ArtifactOpenHandler;
 }) {
-  const parts = contentParts?.length
-    ? contentParts
+  const parts: JarvisMessagePart[] = messageParts?.length
+    ? messageParts
+    : contentParts?.length
+    ? contentParts.map((part) => ({ id: part.partId, type: part.kind === "thinking" ? "reasoning" as const : "text" as const, text: part.text }))
     : [
-        ...(thinking ? [{ partId: "legacy-thinking", kind: "thinking" as const, text: thinking, sequence: 0 }] : []),
-        { partId: "legacy-text", kind: "text" as const, text, sequence: 1 },
+        ...(thinking ? [{ id: "legacy-thinking", type: "reasoning" as const, text: thinking }] : []),
+        { id: "legacy-text", type: "text" as const, text },
       ];
+  const explicitlyRunning = [...parts].reverse().find((part): part is TextMessagePart => part.type === "text" && part.status === "running");
+  const fallbackRunning = streaming ? [...parts].reverse().find((part): part is TextMessagePart => part.type === "text" && part.status !== "complete") : undefined;
+  const runningTextId = explicitlyRunning?.id ?? fallbackRunning?.id;
   return (
     <div className="m__md">
-      {parts.map((part) => part.kind === "thinking" ? (
-        <ThinkingView key={part.partId} text={part.text} />
+      {parts.map((part) => part.type === "reasoning" ? (
+        <ThinkingView key={part.id} text={part.text} />
+      ) : part.type === "text" ? (
+        <MarkdownTextPart key={part.id} part={part} streaming={part.id === runningTextId} density={density} artifacts={artifacts} onArtifactOpen={onArtifactOpen} />
       ) : (
-        <div key={part.partId} className="m__md-part">
-          <Streamdown
-            mode={streaming ? "streaming" : "static"}
-            isAnimating={streaming}
-            parseIncompleteMarkdown={streaming}
-            plugins={{ math, code }}
-            remarkPlugins={[remarkGfm, [remarkArtifactLinks, artifacts ?? []]]}
-            components={markdownComponents(onArtifactOpen, artifacts)}
-            urlTransform={messageUrlTransform}
-            linkSafety={{ enabled: true }}
-            caret={streaming ? "block" : undefined}
-          >
-            {normalizeLatexMarkdown(part.text)}
-          </Streamdown>
-        </div>
+        <StructuredPart key={part.id} part={part} onArtifactOpen={onArtifactOpen} />
       ))}
-
     </div>
   );
 }
@@ -219,6 +357,7 @@ function AssistantContent({
 type MessageProps = {
   role: MsgRole;
   text: string;
+  parts?: JarvisMessagePart[];
   thinking?: string;
   contentParts?: LiveTurnContentPart[];
   images?: { data: string; mimeType: string }[];
@@ -247,6 +386,7 @@ function equalMessageProps(previous: MessageProps, next: MessageProps) {
     previous.text === next.text &&
     previous.questionNumber === next.questionNumber &&
     previous.thinking === next.thinking &&
+    previous.parts === next.parts &&
     previous.contentParts === next.contentParts &&
     previous.images === next.images &&
     previous.fileMentions === next.fileMentions &&
@@ -271,6 +411,7 @@ function equalMessageProps(previous: MessageProps, next: MessageProps) {
 // 共用消息组件：画布节点与 ChatView 都用它。助手消息渲染 Markdown，其余纯文本。
 export const Message = memo(function Message({
   role,
+  parts,
   text,
   thinking,
   contentParts,
@@ -296,6 +437,7 @@ export const Message = memo(function Message({
 }: MessageProps) {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(text);
   const [branchOpen, setBranchOpen] = useState(false);
@@ -305,18 +447,27 @@ export const Message = memo(function Message({
   const artifactListId = `${editFieldId}-artifact-list`;
   const collapsibleArtifacts = Boolean(artifacts && artifacts.length > ARTIFACT_COLLAPSE_LIMIT);
   const artifactExpanded = !collapsibleArtifacts || expandedArtifacts;
+  const copyText = parts?.length
+    ? textFromMessageParts(parts)
+    : contentParts?.length
+    ? contentParts.filter((part) => part.kind === "text").map((part) => part.text).join("")
+    : text;
+  const hasAssistantAnswer = parts?.length
+    ? parts.some((part) => part.type !== "reasoning")
+    : Boolean(copyText.trim() || images?.length || artifacts?.length);
   // Internal reasoning is a timeline state, not a user-facing answer. Keeping
   // its action bar hidden prevents controls from landing between Thinking and
   // the tool call that follows it.
-  const showActionBar = showActions && (role !== "assistant" || Boolean(text.trim()));
+  const showActionBar = showActions && (role !== "assistant" || hasAssistantAnswer);
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(copyText);
+      setCopyError(null);
       setCopied(true);
       setTimeout(() => setCopied(false), 1100);
     } catch {
-      /* clipboard 不可用时静默 */
+      setCopyError("无法复制消息。");
     }
   }
 
@@ -362,7 +513,7 @@ export const Message = memo(function Message({
       {images && images.length > 0 && (
         <div className="m__images">
           {images.map((image, index) => (
-            <img key={`${image.mimeType}-${index}`} src={`data:${image.mimeType};base64,${image.data}`} alt="" />
+            <MarkdownImage key={`${image.mimeType}-${index}`} src={`data:${image.mimeType};base64,${image.data}`} alt={`Image ${index + 1}`} />
           ))}
         </div>
       )}
@@ -427,7 +578,7 @@ export const Message = memo(function Message({
         <span className="m__plain m__skill"><BookOpen size={13} /> {text}</span>
       ) : role === "assistant" ? (
         <>
-          <AssistantContent text={text} thinking={thinking} contentParts={contentParts} streaming={streaming} artifacts={artifacts} onArtifactOpen={(id) => void artifactAction(id)} />
+          <AssistantContent text={text} parts={parts} thinking={thinking} contentParts={contentParts} streaming={streaming} density={density} artifacts={artifacts} onArtifactOpen={(id, directOpen) => void artifactAction(id, directOpen ? "open" : undefined)} />
           {artifacts && artifacts.length > 0 && (
             <div className="m__artifacts nodrag" aria-label="Generated files">
               <div className="m__artifacts-header">
@@ -437,7 +588,7 @@ export const Message = memo(function Message({
               <div className="m__artifact-list" id={artifactListId} data-expanded={artifactExpanded}>
                 {artifacts.map((artifact, index) => (
                   <div className="m__artifact" key={artifact.id} data-status={artifact.status} hidden={collapsibleArtifacts && !artifactExpanded && index >= ARTIFACT_COLLAPSE_LIMIT}>
-                    <button className="m__artifact-main nodrag" type="button" onClick={() => void artifactAction(artifact.id)} disabled={artifact.status !== "available"}>
+                    <button className="m__artifact-main nodrag" type="button" onClick={(event) => void artifactAction(artifact.id, event.ctrlKey ? "open" : undefined)} disabled={artifact.status !== "available"}>
                       <FileText size={16} aria-hidden="true" />
                       <span><strong>{artifact.name}</strong><small>{artifact.project?.path || artifact.displayPath}</small></span>
                     </button>
@@ -468,9 +619,10 @@ export const Message = memo(function Message({
       ) : null}
       {showActionBar && !editing && (
         <div className="m__bar nodrag">
-          <button onClick={copy} title={t("common.copy")} aria-label={t("common.copy")}>
+          {copyText && <button onClick={copy} title={copied ? t("common.copied") : t("common.copy")} aria-label={copied ? t("common.copied") : t("common.copy")}>
             {copied ? <Check size={13} /> : <Copy size={13} />}
-          </button>
+          </button>}
+          <span className="m__sr-status" aria-live="polite">{copyError ?? (copied ? t("common.copied") : "")}</span>
           {canRegenerate && (
             <button onClick={onRegenerate} title={t("message.regenerate")} aria-label={t("message.regenerate")}>
               <RefreshCcw size={13} />

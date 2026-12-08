@@ -164,10 +164,10 @@ describe("applyToolResultBudget", () => {
 describe("tool result sidecar paths", () => {
   it("derives sidecar directories from userData and session id", () => {
     expect(toolResultSidecarDir("/Users/neo/Library/Application Support/JARVIS", "abc")).toBe(
-      "/Users/neo/Library/Application Support/JARVIS/sessions/abc/tool-results",
+      join("/Users/neo/Library/Application Support/JARVIS", "sessions", "abc", "tool-results"),
     );
     expect(toolResultSidecarPath("/Users/neo/Library/Application Support/JARVIS", "abc", "tc-1")).toBe(
-      "/Users/neo/Library/Application Support/JARVIS/sessions/abc/tool-results/tc-1.txt",
+      join("/Users/neo/Library/Application Support/JARVIS", "sessions", "abc", "tool-results", "tc-1.txt"),
     );
   });
 
@@ -177,7 +177,9 @@ describe("tool result sidecar paths", () => {
       content: [{ type: "text", text: "first" }, { type: "text", text: "second" }],
     };
 
-    expect(toolResultSidecarPathForMessage("/tmp/JARVIS", "sess", message)).toBe("/tmp/JARVIS/sessions/sess/tool-results/tc-json.json");
+    expect(toolResultSidecarPathForMessage("/tmp/JARVIS", "sess", message)).toBe(
+      join("/tmp/JARVIS", "sessions", "sess", "tool-results", "tc-json.json"),
+    );
   });
 
   it("persists sidecar files with create-only semantics", () => {

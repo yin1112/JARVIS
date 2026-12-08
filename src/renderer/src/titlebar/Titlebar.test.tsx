@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { StrictMode, useMemo } from "react";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AppTitlebar,
@@ -63,6 +63,8 @@ describe("global titlebar", () => {
   });
 
   it("keeps child actions active while Workspace updates its context", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
     const view = render(
       <TitlebarProvider defaultDescriptor={{ title: "fallback" }}>
         <AppTitlebar {...titlebarProps} />
@@ -77,6 +79,10 @@ describe("global titlebar", () => {
 
     await waitFor(() => expect(screen.getByText("child titlebar action")).toBeTruthy());
     expect(screen.getByText("first workspace")).toBeTruthy();
+    const copyId = screen.getByRole("button", { name: "复制 ID session-1" });
+    expect(copyId.textContent?.trim()).toBe("ID: session-1");
+    fireEvent.click(copyId);
+    expect(writeText).toHaveBeenCalledWith("session-1");
 
     view.rerender(
       <TitlebarProvider defaultDescriptor={{ title: "fallback" }}>
@@ -91,6 +97,7 @@ describe("global titlebar", () => {
     );
 
     await waitFor(() => expect(screen.getByText("renamed workspace")).toBeTruthy());
+    expect(screen.getByRole("button", { name: "复制 ID session-1" })).toBeTruthy();
     expect(screen.getByText("child titlebar action")).toBeTruthy();
 
     view.rerender(

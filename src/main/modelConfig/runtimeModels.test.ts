@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { ModelRegistry } from "./registry";
-import { createRuntimeModelsFromRegistry } from "./runtimeModels";
+import { applyChatCompletionsToolCompatibility, createRuntimeModelsFromRegistry } from "./runtimeModels";
 import type { NetworkRuntime } from "../networkProxy";
 
 const directNetwork: NetworkRuntime = {
@@ -20,6 +20,30 @@ function writeModelsJson(home: string, value: unknown) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "models.json"), JSON.stringify(value, null, 2));
 }
+
+describe("Chat Completions tool compatibility", () => {
+  it("forces reasoning_effort=none for gpt-5.6-sol requests that expose function tools", () => {
+    const payload = {
+      model: "gpt-5.6-sol",
+      reasoning_effort: "high",
+      tools: [{ type: "function", function: { name: "read" } }],
+    };
+
+    expect(applyChatCompletionsToolCompatibility(payload, { id: "gpt-5.6-sol" })).toEqual({
+      ...payload,
+      reasoning_effort: "none",
+    });
+    expect(payload.reasoning_effort).toBe("high");
+  });
+
+  it("leaves tool-free and other model payloads unchanged", () => {
+    const toolFree = { reasoning_effort: "high" };
+    const otherModel = { reasoning_effort: "high", tools: [{ type: "function" }] };
+
+    expect(applyChatCompletionsToolCompatibility(toolFree, { id: "gpt-5.6-sol" })).toBe(toolFree);
+    expect(applyChatCompletionsToolCompatibility(otherModel, { id: "gpt-5.5" })).toBe(otherModel);
+  });
+});
 
 describe("runtime model construction", () => {
   afterEach(async () => {

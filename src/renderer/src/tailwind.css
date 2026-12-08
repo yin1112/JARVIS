@@ -5,7 +5,21 @@
  */
 @import "tailwindcss/theme.css";
 
+/* Streamdown renders with Tailwind utilities declared in its distributed JS. */
+@source "../../../node_modules/streamdown/dist/*.js";
+@source "../../../node_modules/@streamdown/code/dist/*.js";
+@source "../../../node_modules/@streamdown/math/dist/*.js";
+
 @theme inline {
+  /* Streamdown/shadcn semantic colors mapped onto the JARVIS token system. */
+  --color-background: var(--surface);
+  --color-foreground: var(--text);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--muted);
+  --color-border: var(--border);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--on-accent);
+
   --color-Jarvis-bg: var(--bg);
   --color-Jarvis-surface: var(--surface);
   --color-Jarvis-surface-2: var(--surface-2);

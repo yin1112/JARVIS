@@ -123,6 +123,17 @@ export function AppTitlebar({
           </span>
         )}
         <span className="titlebar-title">{context.title}</span>
+        {context.copyableId && (
+          <button
+            type="button"
+            className="titlebar-copy-id chrome-no-drag shrink-0 cursor-copy rounded-Jarvis-sm border-0 bg-transparent px-1.5 py-0.5 font-mono text-[10px] text-Jarvis-faint hover:bg-Jarvis-text/7 hover:text-Jarvis-text"
+            aria-label={`复制 ID ${context.copyableId}`}
+            title="点击复制 ID"
+            onClick={() => void navigator.clipboard?.writeText(context.copyableId!)}
+          >
+            ID: {context.copyableId}
+          </button>
+        )}
         {context.subtitle && <span className="titlebar-subtitle">{context.subtitle}</span>}
       </div>
       <span className={isMacElectron ? "titlebar-drag-space" : "titlebar-flex-space"} aria-hidden="true" />

@@ -97,7 +97,7 @@ afterEach(() => {
 
 describe("top-level surfaces", () => {
   it("keeps memory management inside Settings", () => {
-    expect(SURFACES.map((surface) => surface.id)).toEqual(["project", "observatory", "settings"]);
+    expect(SURFACES.map((surface) => surface.id)).toEqual(["project", "settings"]);
   });
 });
 
@@ -402,7 +402,7 @@ describe("SettingsPanel model registry", () => {
     await user.click(screen.getByRole("option", { name: /Claude Sonnet 4.5/ }));
 
     await user.click(screen.getByRole("button", { name: "保存默认模型" }));
-    expect(setGlobalModel).toHaveBeenCalledWith({ providerId: "anthropic", modelId: "claude-sonnet-4-5" });
+    expect(setGlobalModel).toHaveBeenCalledWith({ providerId: "anthropic", modelId: "claude-sonnet-4-5", thinkingLevel: "off" });
   });
 
   it("opens an add-model form with provider registry options and submits provider configuration", async () => {

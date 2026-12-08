@@ -9,6 +9,7 @@ import type { LiveTurnEvent, LiveTurnSnapshot } from "../common/liveTurns";
 import type { FileArtifactActionRequest, FileArtifactActionResult } from "../common/fileArtifacts";
 import type { ApprovalCenterEvent, ApprovalDecision, ApprovalRequest } from "../common/approval";
 import type { PermissionSettingsDto, UpdatePermissionsResult } from "../common/settings";
+import type { ThinkingLevel } from "../main/modelConfig/thinkingLevels";
 import type {
   ExternalAgentEvent,
   ExternalAgentHistorySession,
@@ -274,7 +275,7 @@ const api = {
     create: (input?: string | { name?: string; sourceRoots?: string[] }): Promise<any> => ipcRenderer.invoke("project:create", input),
     rename: (id: string, name: string): Promise<any> =>
       ipcRenderer.invoke("project:rename", { id, name }),
-    update: (id: string, input: { name: string; sourceRoots: string[]; showArchivedChildren?: boolean }): Promise<any> =>
+    update: (id: string, input: { name: string; sourceRoots: string[]; showArchivedChildren?: boolean; defaultModel?: { providerId: string; modelId: string }; defaultThinkingLevel?: ThinkingLevel }): Promise<any> =>
       ipcRenderer.invoke("project:update", { id, ...input }),
     delete: (id: string): Promise<any> => ipcRenderer.invoke("project:delete", id),
     pin: (id: string, pinned: boolean): Promise<any> =>

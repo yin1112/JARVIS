@@ -6,6 +6,7 @@ import type { FileListResult, FilePreviewResult, FileSearchRequest, FileSearchRe
 import type { FileArtifactActionRequest, FileArtifactActionResult, FileArtifactRef } from "../../../common/fileArtifacts";
 import type { McpConfigInput, McpSafeServerDto, McpSettingsSnapshot, McpSaveRequest, McpScopeContext } from "../../../common/mcp";
 import type { LiveTurnContentPart, LiveTurnEvent, LiveTurnPatch, LiveTurnSnapshot } from "../../../common/liveTurns";
+import type { JarvisMessagePart } from "../../../common/messageParts";
 import type { ApprovalCenterEvent, ApprovalDecision, ApprovalRequest } from "../../../common/approval";
 import type { PermissionSettingsDto, UpdatePermissionsResult } from "../../../common/settings";
 import type {
@@ -48,6 +49,7 @@ export interface NodeMsg {
   role: "user" | "assistant" | "tool" | "skill" | "checkpoint";
   text: string;
   thinking?: string;
+  parts?: JarvisMessagePart[];
   images?: { data: string; mimeType: string }[];
   fileMentions?: FileMentionRef[];
   selectionNotes?: SelectionContextNote[];
@@ -248,6 +250,8 @@ export interface ProjectMeta {
   order: number;
   sourceRoots?: string[];
   showArchivedChildren?: boolean;
+  defaultModel?: { providerId: string; modelId: string };
+  defaultThinkingLevel?: ThinkingLevel;
   ui?: { activeSessionId?: string };
 }
 
@@ -593,7 +597,7 @@ declare global {
         list: () => Promise<ProjectMeta[]>;
         create: (input?: string | { name?: string; sourceRoots?: string[] }) => Promise<ProjectMeta>;
         rename: (id: string, name: string) => Promise<{ ok: boolean }>;
-        update: (id: string, input: { name: string; sourceRoots: string[] }) => Promise<{ ok: boolean }>;
+        update: (id: string, input: { name: string; sourceRoots: string[]; showArchivedChildren?: boolean; defaultModel?: { providerId: string; modelId: string }; defaultThinkingLevel?: ThinkingLevel }) => Promise<{ ok: boolean }>;
         delete: (id: string) => Promise<{ ok: boolean }>;
         pin: (id: string, pinned: boolean) => Promise<{ ok: boolean }>;
         updateUi: (id: string, ui: { activeSessionId?: string }) => Promise<{ ok: boolean }>;

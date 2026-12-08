@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Message } from "./Message";
+import { Message, safeMessageImageSource } from "./Message";
 import "./message.css";
 import type { LiveTurnContentPart } from "../../../common/liveTurns";
 import type { SelectionContextNote } from "../../../common/selectionContext";
@@ -81,7 +81,70 @@ describe("Message thinking", () => {
   });
 });
 
+describe("Message images", () => {
+  it("renders HTTPS Markdown images without referrer leakage", () => {
+    render(<Message role="assistant" text="![Architecture](https://images.example.com/diagram.png)" />);
+
+    const image = screen.getByRole("img", { name: "Architecture" });
+    expect(image.getAttribute("src")).toBe("https://images.example.com/diagram.png");
+    expect(image.getAttribute("loading")).toBe("lazy");
+    expect(image.getAttribute("referrerpolicy")).toBe("no-referrer");
+  });
+
+  it("allows bounded raster data images and rejects unsafe image sources", () => {
+    expect(safeMessageImageSource("data:image/png;base64,aGVsbG8=")).toBe("data:image/png;base64,aGVsbG8=");
+    expect(safeMessageImageSource("javascript:alert(1)")).toBeUndefined();
+    expect(safeMessageImageSource("http://example.com/tracker.png")).toBeUndefined();
+    expect(safeMessageImageSource("data:image/svg+xml;base64,PHN2Zz4=")).toBeUndefined();
+  });
+
+  it("keeps persisted assistant image content visible", () => {
+    render(<Message role="assistant" text="Image result" images={[{ mimeType: "image/png", data: "aGVsbG8=" }]} />);
+    const image = document.querySelector(".m__images img");
+    expect(image?.getAttribute("src")).toBe("data:image/png;base64,aGVsbG8=");
+  });
+});
+
+describe("Message structured parts", () => {
+  it("renders every supported part in order and copies the actual text parts", async () => {
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    const parts = [
+      { id: "done", type: "text" as const, text: "Done ", status: "complete" as const },
+      { id: "live", type: "text" as const, text: "Live", status: "running" as const },
+      { id: "image", type: "image" as const, source: { type: "base64" as const, mimeType: "image/png", data: "aGVsbG8=" }, alt: "Part image" },
+      { id: "file", type: "file" as const, name: "report.pdf" },
+      { id: "source", type: "source" as const, url: "https://example.com/source", title: "Source title" },
+      { id: "tool", type: "tool-call" as const, toolCallId: "call-1", toolName: "read", state: "output-available" as const, input: { path: "a.txt" }, output: "ok" },
+    ];
+    const { container } = render(<Message role="assistant" text="" parts={parts} streaming />);
+    expect(screen.getByRole("img", { name: "Part image" })).toBeTruthy();
+    expect(screen.getByText("report.pdf")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Source title" }).getAttribute("href")).toBe("https://example.com/source");
+    expect(screen.getByText(/read · output-available/)).toBeTruthy();
+    expect(container.querySelectorAll('[style*="--streamdown-caret"]')).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "复制" }));
+    await act(async () => undefined);
+    expect(writeText).toHaveBeenCalledWith("Done Live");
+    expect(screen.getByRole("button", { name: "已复制" })).toBeTruthy();
+  });
+
+  it("applies compact code height and rejects unsafe persisted image types", () => {
+    const { container } = render(<Message role="assistant" text={'```ts\nconst x = 1;\n```'} density="compact" images={[{ mimeType: "image/svg+xml", data: "PHN2Zz4=" }]} />);
+    expect(container.querySelector('[data-streamdown="code-block-body"]')?.getAttribute("style")).toContain("max-height: 240px");
+    expect(screen.queryByRole("img", { name: "Image 1" })).toBeNull();
+    expect(screen.getByText("Image 1")).toBeTruthy();
+  });
+});
+
 describe("Message math", () => {
+  it("renders a compact equation from a mistaken text fence as display math", () => {
+    const { container } = render(<Message role="assistant" text={"```text\nL(x)=0\n```"} />);
+
+    expect(container.querySelectorAll(".katex-display").length, container.innerHTML).toBe(1);
+    expect(container.querySelector('[data-streamdown="code-block"]')).toBeNull();
+  });
+
   it("renders single-dollar inline math inside an ordered-list item", () => {
     const { container } = render(<Message role="assistant" text={"2. 为什么结果写成 $4x^2+y^2$"} />);
 
@@ -160,6 +223,41 @@ describe("Message math", () => {
   it("does not expose unsafe javascript links", () => {
     render(<Message role="assistant" text={"[unsafe](javascript:alert(1))"} />);
     expect(screen.queryByRole("link", { name: "unsafe" })).toBeNull();
+  });
+});
+
+describe("Message interactive charts", () => {
+  it("renders a safe chart fence and updates its frame from the keyboard-operable slider", () => {
+    const chart = {
+      version: 1,
+      type: "line",
+      title: "Forecast",
+      xAxis: { categories: ["A", "B"] },
+      series: [{ name: "Series", data: [1, 2] }],
+      controls: [{ id: "year", label: "Year", min: 2023, max: 2024, step: 1, value: 2023 }],
+      frames: [
+        { values: { year: 2023 }, series: [{ name: "Series", data: [1, 2] }] },
+        { values: { year: 2024 }, series: [{ name: "Series", data: [7, 9] }] },
+      ],
+    };
+    const text = `Before\n\n\`\`\`chart\n${JSON.stringify(chart)}\n\`\`\`\n\nAfter`;
+    const { container } = render(<Message role="assistant" text={text} />);
+
+    expect(screen.getByRole("figure", { name: "Forecast" })).toBeTruthy();
+    expect(screen.getByText("Before")).toBeTruthy();
+    expect(screen.getByText("After")).toBeTruthy();
+    expect(container.textContent).toContain("Series · A: 1");
+
+    const slider = screen.getByRole("slider", { name: "Year" });
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+    expect(slider.getAttribute("aria-valuenow")).toBe("2024");
+    expect(container.textContent).toContain("Series · A: 7");
+  });
+
+  it("keeps invalid chart JSON as a code block", () => {
+    const { container } = render(<Message role="assistant" text={"```chart\n{not-json}\n```"} />);
+    expect(container.querySelector(".m__chart")).toBeNull();
+    expect(container.querySelector("pre, code")).toBeTruthy();
   });
 });
 
@@ -539,9 +637,15 @@ it.each(["text", "image"] as const)("prefers Files for project %s artifacts from
     await act(async () => undefined);
     expect(action).toHaveBeenLastCalledWith({ id: "artifact_12345678", action: "preview" });
     expect(onPreview.mock.calls[0][0].detail).toEqual(project);
+    fireEvent.click(screen.getByRole("link", { name: "HiNeo.md" }), { ctrlKey: true, button: 0 });
+    await act(async () => undefined);
+    expect(action).toHaveBeenLastCalledWith({ id: "artifact_12345678", action: "open" });
     fireEvent.click(screen.getByRole("button", { name: "HiNeo.md HiNeo.md" }));
     await act(async () => undefined);
     expect(action).toHaveBeenLastCalledWith({ id: "artifact_12345678", action: "preview" });
+    fireEvent.click(screen.getByRole("button", { name: "HiNeo.md HiNeo.md" }), { ctrlKey: true, button: 0 });
+    await act(async () => undefined);
+    expect(action).toHaveBeenLastCalledWith({ id: "artifact_12345678", action: "open" });
     fireEvent.click(screen.getByRole("button", { name: "Reveal file in folder" }));
     await act(async () => undefined);
     expect(action).toHaveBeenLastCalledWith({ id: "artifact_12345678", action: "reveal" });

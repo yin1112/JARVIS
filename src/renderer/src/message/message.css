@@ -567,6 +567,53 @@
 .m__retry {
   margin-top: 6px;
 }
+.m--aui {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.m__aui-reasoning,
+.m__aui-tool {
+  border-left: 2px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  padding: var(--s2) var(--s3);
+  color: var(--muted);
+}
+.m__aui-reasoning summary,
+.m__aui-tool summary { cursor: pointer; color: var(--text); }
+.m__aui-tool pre { overflow: auto; white-space: pre-wrap; word-break: break-word; }
+.m__aui-tool.is-error { border-left-color: var(--err); }
+.m__aui-approval { display: flex; justify-content: flex-end; gap: var(--s2); margin-top: var(--s2); }
+.m__aui-approval button { border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--text); padding: var(--s1) var(--s2); cursor: pointer; }
+.m__aui-approval button:hover { border-color: var(--accent); }
+.m__aui-source,
+.m__aui-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--accent);
+  font: 12px var(--font-mono);
+  cursor: pointer;
+}
+.m__part-image { width: fit-content; max-width: 100%; }
+.m__sr-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.m__aui-actions { align-self: flex-start; }
+
 .m__images {
   display: flex;
   flex-direction: column;
@@ -574,7 +621,8 @@
   max-width: 100%;
   margin-bottom: 6px;
 }
-.m__images img {
+.m__images img,
+.m__markdown-image {
   display: block;
   max-width: 100%;
   max-height: 280px;
@@ -877,6 +925,100 @@
   border-radius: var(--r-sm);
 }
 
+/* 数学公式：像正文而不是附件卡片。块公式居中，窄窗口仅横向滚动。 */
+.m__md .katex {
+  color: inherit;
+  font-size: 1.04em;
+  text-rendering: auto;
+}
+.m__md .katex-display {
+  max-width: 100%;
+  margin: 0.9em 0;
+  padding: 0.18em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+  scrollbar-width: thin;
+}
+.m__md .katex-display > .katex {
+  display: inline-block;
+  min-width: min-content;
+  white-space: nowrap;
+}
+.m--compact .m__md .katex-display {
+  margin: 0.72em 0;
+  font-size: 0.96em;
+}
+
+/* 由 AST 纠错出的公式保留源码切换，不再显示为大型代码卡片。 */
+.m__repaired-math {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  margin: 0.9em 0;
+  padding: 0.2em 0;
+}
+.m__repaired-math-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 24px;
+  margin-bottom: -24px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.m__repaired-math:hover .m__repaired-math-toolbar,
+.m__repaired-math:focus-within .m__repaired-math-toolbar {
+  opacity: 1;
+}
+.m__repaired-math-toolbar button {
+  position: relative;
+  z-index: 1;
+  min-height: 24px;
+  padding: 2px 7px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--muted);
+  font: 11px/1.4 var(--font-ui);
+  cursor: pointer;
+}
+.m__repaired-math-toolbar button:hover {
+  color: var(--text);
+}
+.m__repaired-math-toolbar button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.m__repaired-math-formula {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+}
+.m__repaired-math-formula .katex-display {
+  margin: 0;
+  padding: 0.2em 32px;
+}
+.m__repaired-math-source {
+  max-height: 220px;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--text);
+  font: 12px/1.6 var(--font-mono);
+  text-align: left;
+  white-space: pre-wrap;
+}
+.m__repaired-math-source code {
+  font: inherit;
+}
+@media (prefers-reduced-motion: reduce) {
+  .m__repaired-math-toolbar { transition: none; }
+}
+
 /* 行内 code */
 .inline-code {
   font-family: var(--font-mono);
@@ -899,10 +1041,70 @@
   animation: blink 1s steps(2) infinite;
 }
 
-/* ---- 代码块 ---- */
+/* Streamdown owns fenced-code layout; Message.tsx supplies density-specific max heights. */
 /* 紧凑密度（画布节点）：代码块限高，内部滚动，避免撑爆节点 */
-.m--compact .codeblock__pre {
+.m--compact [data-streamdown="code-block-body"] {
   max-height: 240px;
   overflow-y: auto;
   font-size: 11.5px;
 }
+
+/* 声明式交互图表：SVG 与控件均只读取语义 token。 */
+.m__chart {
+  width: 100%;
+  box-sizing: border-box;
+  margin: var(--m-block-gap) 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--text);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.m__chart-caption { display: flex; flex-direction: column; gap: var(--s1); padding: var(--s3) var(--s4) 0; }
+.m__chart-caption strong { font: 600 14px/1.4 var(--font-ui); }
+.m__chart-caption span { color: var(--muted); font: 12px/1.5 var(--font-ui); }
+.m__chart-plot { width: 100%; min-height: 220px; overflow: hidden; }
+.m__chart-plot svg { display: block; width: 100%; min-width: 360px; height: auto; max-height: 380px; overflow: visible; }
+.m__chart--compact .m__chart-plot { overflow-x: auto; }
+.m__chart--compact .m__chart-plot svg { min-width: 440px; max-height: 290px; }
+.m__chart-grid line { stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.m__chart-grid .m__chart-axis { stroke: var(--border-strong); }
+.m__chart-grid text { fill: var(--faint); font: 10px var(--font-mono); dominant-baseline: middle; text-anchor: end; }
+.m__chart-grid .m__chart-x-label,
+.m__chart-grid .m__chart-axis-label { text-anchor: middle; }
+.m__chart-series--0 { --chart-series: var(--accent); }
+.m__chart-series--1 { --chart-series: var(--label-orange); }
+.m__chart-series--2 { --chart-series: var(--label-green); }
+.m__chart-series--3 { --chart-series: var(--label-purple); }
+.m__chart-series--4 { --chart-series: var(--label-red); }
+.m__chart-series--5 { --chart-series: var(--label-blue); }
+.m__chart-series--6 { --chart-series: var(--warn); }
+.m__chart-series--7 { --chart-series: var(--muted); }
+.m__chart-line { fill: none; stroke: var(--chart-series); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.m__chart-area { fill: var(--chart-series); fill-opacity: 0.12; stroke: none; }
+.m__chart-point { fill: var(--surface); stroke: var(--chart-series); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.m__chart-series rect { fill: var(--chart-series); fill-opacity: 0.82; }
+.m__chart-legend { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); padding: 0 var(--s4) var(--s3); color: var(--muted); font: 11px/1.4 var(--font-ui); }
+.m__chart-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.m__chart-legend-item i { width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--chart-series); }
+.m__chart-controls { display: grid; gap: var(--s3); padding: var(--s3) var(--s4) var(--s4); border-top: 1px solid var(--border); background: var(--surface-2); }
+.m__chart-control-head,
+.m__chart-control-bounds { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.m__chart-control-head { margin-bottom: var(--s2); font: 12px/1.4 var(--font-ui); }
+.m__chart-control-head label { color: var(--text); font-weight: 550; }
+.m__chart-control-head output,
+.m__chart-control-bounds { color: var(--muted); font-family: var(--font-mono); }
+.m__chart-control-head output { font-size: 11px; }
+.m__chart-control-bounds { margin-top: 5px; font-size: 9px; }
+.m__chart-slider { position: relative; display: flex; align-items: center; width: 100%; height: 18px; touch-action: none; cursor: pointer; }
+.m__chart-slider-track { position: relative; flex: 1; height: 3px; overflow: hidden; border-radius: var(--r-pill); background: var(--border-strong); }
+.m__chart-slider-range { position: absolute; height: 100%; background: var(--accent); }
+.m__chart-slider-thumb { display: block; width: 14px; height: 14px; box-sizing: border-box; border: 2px solid var(--surface); border-radius: var(--r-pill); background: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.m__chart-slider-thumb:hover { background: var(--accent-hover); }
+.m__chart-slider-thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .m__chart-slider-thumb { transition: none; }
+}
+/* end interactive chart */

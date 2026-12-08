@@ -1,5 +1,6 @@
 import type { ComposerBudgetImage } from "../../common/composerBudget";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { FileWorkspaceRequest } from "../../common/filePreview";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/shallow";
 import type {
   BranchSource,
@@ -20,7 +21,6 @@ import {
 import Sidebar from "./Sidebar";
 import { CanvasLayoutProvider } from "./canvas/CanvasLayoutContext";
 import { AppChrome, TitlebarProvider } from "./titlebar/Titlebar";
-import { Workbench } from "./workbench/Workbench";
 import { Modal, ModalPanel } from "./ui/dialogs";
 import { CreateProjectDialog } from "./project/CreateProjectDialog";
 import { buttonClassName } from "./ui/styles";
@@ -38,6 +38,16 @@ import { connectApprovalBridge } from "./workspace/approvalBridge";
 import { ApprovalCenter } from "./workspace/ApprovalCenter";
 import { useI18n } from "./i18n/I18nProvider";
 import { readStoredSettingsSection, SETTINGS_SECTION_STORAGE_KEY, type SettingsSectionId } from "./settings/settingsNavigation";
+
+const LazyWorkbench = lazy(() => import("./workbench/Workbench").then((module) => ({ default: module.Workbench })));
+
+function isFileWorkspaceRequest(value: unknown): value is FileWorkspaceRequest {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const candidate = value as Record<string, unknown>;
+  return [candidate.projectId, candidate.root, candidate.path].every(
+    (part) => typeof part === "string" && part.length > 0 && !part.includes("\0"),
+  );
+}
 
 export default function App() {
   const { t } = useI18n();
@@ -76,6 +86,7 @@ export default function App() {
   const externalHistoryInflight = useRef(new Set<string>());
   const [fullscreen, setFullscreen] = useState(false);
   const [workbenchOpen, setWorkbenchOpen] = useState(() => localStorage.getItem("Jarvis:workbench:open") === "1");
+  const [filePreviewRequest, setFilePreviewRequest] = useState<FileWorkspaceRequest | null>(null);
   const sidebarToggleRef = useRef<HTMLButtonElement>(null);
   const sidebarContentRef = useRef<HTMLDivElement>(null);
   const shellController = useAppShellController({
@@ -550,6 +561,16 @@ export default function App() {
   const defaultTitlebar = useMemo(() => ({ title: Active.translationKey ? t(Active.translationKey) : Active.label }), [Active.label, Active.translationKey, t]);
   const platform = window.api?.platform ?? "browser";
   useEffect(() => localStorage.setItem("Jarvis:workbench:open", workbenchOpen ? "1" : "0"), [workbenchOpen]);
+  useEffect(() => {
+    const openPreview = (event: Event) => {
+      const request = (event as CustomEvent<unknown>).detail;
+      if (!isFileWorkspaceRequest(request)) return;
+      setFilePreviewRequest(request);
+      setWorkbenchOpen(true);
+    };
+    window.addEventListener("Jarvis:preview-file", openPreview);
+    return () => window.removeEventListener("Jarvis:preview-file", openPreview);
+  }, []);
 
   return (
     <TitlebarProvider defaultDescriptor={defaultTitlebar}>
@@ -647,7 +668,11 @@ export default function App() {
             main={
               <Active.Panel ctx={ctx} />
             }
-            right={<Workbench nodeId={activeNodeId} projectId={activeProjectId} />}
+            right={(
+              <Suspense fallback={<div className="workbench-loading" role="status">{t("settings.loading")}</div>}>
+                {workbenchOpen ? <LazyWorkbench nodeId={activeNodeId} projectId={activeProjectId} previewRequest={filePreviewRequest} /> : null}
+              </Suspense>
+            )}
             workbenchOpen={workbenchOpen}
             onToggleWorkbench={() => setWorkbenchOpen((open) => !open)}
           />

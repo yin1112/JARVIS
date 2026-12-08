@@ -171,6 +171,7 @@ function decode<T>(value: string | null | undefined, fallback: T): T {
 }
 
 function toProject(row: ProjectRow): Project {
+  const parsedDefaultModel = parseStoredModelRef(decode<Record<string, unknown>>(row.meta, {}).defaultModel);
   const meta = decode<Record<string, unknown>>(row.meta, {});
   const sourceRoots = Array.isArray(meta.sourceRoots)
     ? meta.sourceRoots.filter((item): item is string => typeof item === "string" && item.length > 0)
@@ -184,6 +185,8 @@ function toProject(row: ProjectRow): Project {
     order: row.order,
     sourceRoots,
     showArchivedChildren: meta.showArchivedChildren === true,
+    ...(parsedDefaultModel.kind === "ref" ? { defaultModel: parsedDefaultModel.ref } : {}),
+    ...(isThinkingLevel(meta.defaultThinkingLevel) ? { defaultThinkingLevel: meta.defaultThinkingLevel } : {}),
     ui: meta.ui && typeof meta.ui === "object" && typeof (meta.ui as Record<string, unknown>).activeSessionId === "string"
       ? { activeSessionId: (meta.ui as Record<string, string>).activeSessionId }
       : undefined,
@@ -231,6 +234,10 @@ export class SqliteStore implements Store {
     mkdirSync(dirname(file), { recursive: true });
     this.db = new Database(file);
     migrate(this.db);
+  }
+
+  close(): void {
+    if (this.db.open) this.db.close();
   }
 
   getSettings(): Settings {
@@ -346,12 +353,16 @@ export class SqliteStore implements Store {
     this.db.prepare("UPDATE projects SET name = ?, updated_at = ? WHERE id = ?").run(name, Date.now(), id);
   }
 
-  updateProject(id: string, input: { name: string; sourceRoots: string[]; showArchivedChildren?: boolean }): void {
+  updateProject(id: string, input: { name: string; sourceRoots: string[]; showArchivedChildren?: boolean; defaultModel?: StoredModelSelection; defaultThinkingLevel?: ThinkingLevel }): void {
     const row = this.db.prepare("SELECT meta FROM projects WHERE id = ?").get(id) as { meta: string | null } | undefined;
     if (!row) return;
     const meta = decode<Record<string, unknown>>(row.meta, {});
     meta.sourceRoots = [...new Set(input.sourceRoots.map((item) => item.trim()).filter(Boolean))];
     meta.showArchivedChildren = input.showArchivedChildren === true;
+    if (input.defaultModel) meta.defaultModel = input.defaultModel;
+    else delete meta.defaultModel;
+    if (input.defaultThinkingLevel) meta.defaultThinkingLevel = input.defaultThinkingLevel;
+    else delete meta.defaultThinkingLevel;
     this.db.prepare("UPDATE projects SET name = ?, updated_at = ?, meta = ? WHERE id = ?")
       .run(input.name.trim(), Date.now(), encode(meta), id);
   }

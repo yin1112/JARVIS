@@ -101,7 +101,7 @@ describe("ChatView turn and approval controls", () => {
     expect(container.querySelector('[data-question-number="1"]')).not.toBe(question);
     expect(screen.getByRole("button", { name: "展开全文" })).toBeTruthy();
   });
-  it("renders one collapsed process for interleaved tools and leaves the final answer readable", () => {
+  it("renders one collapsed process for tools without hiding assistant body text", () => {
     const call = { id: "read-1", name: "read", state: "end" as const, isError: false, startedAt: 0, updatedAt: 1, args: { path: "Message.tsx" } };
     render(
       <ChatView
@@ -124,10 +124,10 @@ describe("ChatView turn and approval controls", () => {
     const process = screen.getByRole("button", { name: /已完成.*2 次读取/ });
     expect(document.querySelectorAll(".turn-process")).toHaveLength(1);
     expect(screen.getByText("The final answer").closest(".process-content")).toBeNull();
-    expect(screen.getByText("Inspecting the files").closest("[aria-hidden='true']")).toBeTruthy();
+    expect(screen.getByText("Inspecting the files").closest(".process-content")).toBeNull();
+    expect(screen.getByText("Checking the next component").closest(".process-content")).toBeNull();
     fireEvent.click(process);
     expect(process.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByText("Checking the next component").closest("[aria-hidden='true']")).toBeNull();
     expect(document.querySelector(".turn-process .m__bar")).toBeNull();
   });
 

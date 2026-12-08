@@ -1,6 +1,6 @@
 import type { ComposerBudgetImage } from "../../common/composerBudget";
-import { useMemo } from "react";
-import { ListTodo } from "lucide-react";
+import { lazy, Suspense, useMemo } from "react";
+
 import type {
   ProjectMeta,
   BranchSource,
@@ -16,15 +16,21 @@ import type {
   ExternalModelOption,
 } from "./env";
 import { IconPlus, IconSettings, IconProject } from "./icons";
-import SessionCanvas from "./canvas/SessionCanvas";
 import { useTitlebarActions, useTitlebarContext } from "./titlebar/Titlebar";
 import { buttonClassName, iconButtonClassName } from "./ui/styles";
 import { useI18n, type TranslationKey } from "./i18n/I18nProvider";
 import { localizedSessionTitle } from "./i18n/titleLabels";
-import { PendingPanel } from "./workspace/PendingPanel";
-import { useWorkspaceStore } from "./workspace/store";
+
 import { DEFAULT_SETTINGS_SECTION, SETTINGS_SECTIONS, type SettingsSectionId } from "./settings/settingsNavigation";
-import { SettingsShell } from "./settings/SettingsShell";
+
+const LazySessionCanvas = lazy(() => import("./canvas/SessionCanvas"));
+
+const LazySettingsShell = lazy(() => import("./settings/SettingsShell").then((module) => ({ default: module.SettingsShell })));
+
+function SurfaceLoader() {
+  const { t } = useI18n();
+  return <div className="surface-fill grid place-items-center text-Jarvis-muted" role="status">{t("settings.loading")}</div>;
+}
 
 export interface SurfaceCtx {
   projects: ProjectMeta[];
@@ -169,23 +175,25 @@ function ProjectPanel({ ctx }: { ctx: SurfaceCtx }) {
     );
   }
   return (
-    <SessionCanvas
-      key={session.id}
-      sessionId={session.id}
-      sessionName={localizedSessionTitle(session.title, t, session.titleState)}
-      model={ctx.settings?.resolvedModel}
-      noKey={Boolean(noKey)}
-      goSettings={ctx.goSettings}
-      activeNodeId={ctx.activeNodeId}
-      onNodeChange={ctx.setActiveNodeId}
-      onModeChange={ctx.setSessionMode}
-      onTreeChange={ctx.bumpTreeVersion}
-      initialMode={ctx.sessionMode}
-      branchSource={session.branchSource}
-      onCreateChatBranch={ctx.createChatBranch}
-      onReturnToBranch={ctx.returnToBranchSource}
-      focusMessageSeq={ctx.focusMessageSeq ?? undefined}
-    />
+    <Suspense fallback={<SurfaceLoader />}>
+      <LazySessionCanvas
+        key={session.id}
+        sessionId={session.id}
+        sessionName={localizedSessionTitle(session.title, t, session.titleState)}
+        model={ctx.settings?.resolvedModel}
+        noKey={Boolean(noKey)}
+        goSettings={ctx.goSettings}
+        activeNodeId={ctx.activeNodeId}
+        onNodeChange={ctx.setActiveNodeId}
+        onModeChange={ctx.setSessionMode}
+        onTreeChange={ctx.bumpTreeVersion}
+        initialMode={ctx.sessionMode}
+        branchSource={session.branchSource}
+        onCreateChatBranch={ctx.createChatBranch}
+        onReturnToBranch={ctx.returnToBranchSource}
+        focusMessageSeq={ctx.focusMessageSeq ?? undefined}
+      />
+    </Suspense>
   );
 }
 
@@ -197,21 +205,10 @@ export function SettingsPanel({ ctx }: { ctx: SurfaceCtx }) {
   const section = SETTINGS_SECTIONS.find((item) => item.id === sectionId) ?? SETTINGS_SECTIONS.find((item) => item.id === DEFAULT_SETTINGS_SECTION)!;
   const titlebarContext = useMemo(() => ({ title: t(section.labelKey) }), [section.labelKey, t]);
   useTitlebarContext(titlebarContext);
-  return <SettingsShell ctx={ctx} />;
+  return <Suspense fallback={<SurfaceLoader />}><LazySettingsShell ctx={ctx} /></Suspense>;
 }
 
 export const SURFACES: Surface[] = [
   { id: "project", label: "项目", translationKey: "nav.project", icon: IconProject, Panel: ProjectPanel },
-  {
-    id: "pending",
-    label: "待处理",
-    translationKey: "nav.pending",
-    icon: (props) => <ListTodo {...props} />,
-    Panel: PendingPanel,
-    badge: () => Object.values(useWorkspaceStore.getState().plansByNodeId).reduce(
-      (count, plan) => count + plan.todos.filter((todo) => todo.status === "completed").length,
-      0,
-    ) || null,
-  },
   { id: "settings", label: "设置", translationKey: "nav.settings", icon: IconSettings, Panel: SettingsPanel },
 ];

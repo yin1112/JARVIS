@@ -116,9 +116,10 @@ export function artifactLink(ref: Pick<FileArtifactRef, "id">): string {
 
 export function artifactIdFromLink(href: unknown): string | undefined {
   if (typeof href !== "string") return undefined;
-  const prefix = href.startsWith(FILE_ARTIFACT_LINK_PREFIX)
+  const normalizedHref = href.toLowerCase();
+  const prefix = normalizedHref.startsWith(FILE_ARTIFACT_LINK_PREFIX.toLowerCase())
     ? FILE_ARTIFACT_LINK_PREFIX
-    : href.startsWith(LEGACY_FILE_ARTIFACT_LINK_PREFIX)
+    : normalizedHref.startsWith(LEGACY_FILE_ARTIFACT_LINK_PREFIX.toLowerCase())
       ? LEGACY_FILE_ARTIFACT_LINK_PREFIX
       : undefined;
   if (!prefix) return undefined;

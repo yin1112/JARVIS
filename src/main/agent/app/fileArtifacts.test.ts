@@ -1,5 +1,6 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { discoverArtifactPaths, operationFromArtifactDetails, persistedArtifactRecords } from "./fileArtifacts";
 
@@ -46,5 +47,6 @@ it("discovers quoted and URL-encoded paths with spaces and parentheses", () => {
   writeFileSync(file, "report");
   expect(discoverArtifactPaths("`" + file + "`")).toEqual([file]);
   expect(discoverArtifactPaths('[查看](<' + file + '>)')).toEqual([file]);
-  expect(discoverArtifactPaths('[查看](file://' + encodeURI(file).replaceAll("(", "%28").replaceAll(")", "%29") + ')')).toEqual([file]);
+  const fileUrl = pathToFileURL(file).href.replaceAll("(", "%28").replaceAll(")", "%29");
+  expect(discoverArtifactPaths(`[查看](${fileUrl})`)).toEqual([file]);
 });

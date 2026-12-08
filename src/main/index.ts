@@ -14,6 +14,8 @@ import { createJsonCredentialStore } from "./modelConfig/credentialStore";
 import { ModelRegistry } from "./modelConfig/registry";
 import { refreshModelsDevCatalog } from "./modelConfig/catalog/updateService";
 import { loadScopedModelSettings, resolveSelectedModel } from "./modelConfig/scopes";
+import { loadSessionModelDefaults, pinExistingSessionModelDefaults } from "./modelConfig/sessionDefaults";
+import { reconcileInterruptedSessionState } from "./agent/app/sessionRecovery";
 import { isThinkingLevel, type ThinkingLevel } from "./modelConfig/thinkingLevels";
 import { platformWindowOptions } from "./windowOptions";
 import { addGlobalSkillSource, buildSkillCatalog, openSkillSource, removeGlobalSkillSource } from "./agent/skills";
@@ -35,6 +37,7 @@ import { createRuntimeModelsFromRegistry } from "./modelConfig/runtimeModels";
 import { createNetworkRuntime, type NetworkRuntime } from "./networkProxy";
 import { readWindowsFixedProxy } from "./windowsProxySettings";
 import type { PermissionSettingsDto, UpdatePermissionsResult } from "../common/settings";
+import { safeExternalUrl } from "../common/externalUrl";
 
 // ---------------------------------------------------------------------------
 // 主进程：持久化(store) + 设置 + 会话 + 画布引擎(pi 多节点)。
@@ -285,11 +288,25 @@ function registerIpc() {
     : undefined;
 
   // ---- projects / sessions ----
-  const createProject = (input?: string | { name?: string; sourceRoots?: string[] }) => {
+  const createSessionRoot = async (projectId: string, sessionId: string) => {
+    const project = store.listProjects().find((candidate) => candidate.id === projectId);
+    const defaults = await loadSessionModelDefaults({
+      homeDir: app.getPath("home"),
+      projectRoot: project?.sourceRoots[0],
+    });
+    const root = store.createNode({ sessionId, title: DEFAULT_ROOT_TITLE, titleState: "default" });
+    store.updateNode(root.id, {
+      ...defaults,
+      ...(project?.defaultModel ? { model: project.defaultModel } : {}),
+      ...(project?.defaultThinkingLevel ? { thinkingLevel: project.defaultThinkingLevel } : {}),
+    });
+    return root;
+  };
+  const createProject = async (input?: string | { name?: string; sourceRoots?: string[] }) => {
     initializeProjectDirectories(typeof input === "string" ? [] : input?.sourceRoots ?? []);
     const project = store.createProject(input);
     const session = store.ensureDefaultSession(project.id);
-    store.createNode({ sessionId: session.id, title: DEFAULT_ROOT_TITLE, titleState: "default" });
+    await createSessionRoot(project.id, session.id);
     void memory?.recordSession();
     return project;
   };
@@ -299,9 +316,20 @@ function registerIpc() {
     store.renameProject(id, name);
     return { ok: true };
   });
-  ipcMain.handle("project:update", (_e, { id, name, sourceRoots, showArchivedChildren }) => {
+  ipcMain.handle("project:update", async (_e, { id, name, sourceRoots, showArchivedChildren, defaultModel, defaultThinkingLevel }) => {
     initializeProjectDirectories(sourceRoots ?? []);
-    store.updateProject?.(id, { name, sourceRoots, showArchivedChildren });
+    const model = defaultModel && typeof defaultModel.providerId === "string" && typeof defaultModel.modelId === "string"
+      ? { providerId: defaultModel.providerId.trim(), modelId: defaultModel.modelId.trim() }
+      : undefined;
+    if (defaultModel && (!model?.providerId || !model.modelId)) throw new Error("Invalid project default model.");
+    if (model) {
+      const registry = await ModelRegistry.load();
+      const available = registry.listProviders().some((provider) => provider.id === model.providerId && provider.models.some((candidate) => candidate.id === model.modelId && candidate.available));
+      if (!available) throw new Error("Project default model is unavailable.");
+    }
+    const thinkingLevel = isThinkingLevel(defaultThinkingLevel) ? defaultThinkingLevel : undefined;
+    if (defaultThinkingLevel !== undefined && !thinkingLevel) throw new Error("Invalid project default reasoning effort.");
+    store.updateProject?.(id, { name, sourceRoots, showArchivedChildren, defaultModel: model, defaultThinkingLevel: thinkingLevel });
     return { ok: true };
   });
   ipcMain.handle("project:delete", (_e, id: string) => {
@@ -359,9 +387,9 @@ function registerIpc() {
   ipcMain.handle("session:list", (_e, projectId: string) => {
     return store.listSessions(projectId);
   });
-  ipcMain.handle("session:create", (_e, { projectId, title }: { projectId: string; title?: string }) => {
+  ipcMain.handle("session:create", async (_e, { projectId, title }: { projectId: string; title?: string }) => {
     const session = store.createSession(projectId, title ?? DEFAULT_SESSION_TITLE, { titleState: title ? "manual" : "default" });
-    store.createNode({ sessionId: session.id, title: DEFAULT_ROOT_TITLE, titleState: "default" });
+    await createSessionRoot(projectId, session.id);
     void memory?.recordSession();
     return session;
   });
@@ -510,7 +538,8 @@ function createWindow() {
     win = null;
   });
   win.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    const externalUrl = safeExternalUrl(url);
+    if (externalUrl) void shell.openExternal(externalUrl);
     return { action: "deny" };
   });
   if (process.env.ELECTRON_RENDERER_URL) win.loadURL(process.env.ELECTRON_RENDERER_URL);
@@ -537,6 +566,8 @@ app.whenReady().then(async () => {
   });
   void memory.initialize();
   ensureJARVISAgentDefaults({ homeDir: app.getPath("home"), legacyApiKeyPresent: Boolean(store.getApiKeyEnc()) });
+  await pinExistingSessionModelDefaults(store, app.getPath("home"));
+  reconcileInterruptedSessionState(store);
   applyThemeSource();
   fileArtifacts = new FileArtifactRegistry();
   canvas = registerCanvas({ getWin: () => win, store, network, userDataDir: app.getPath("userData"), homeDir: app.getPath("home"), memory, fileArtifacts, getLocale: () => menuLocale });

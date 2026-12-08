@@ -1,11 +1,14 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { ThreadPrimitive } from "@assistant-ui/react";
 import type { ApprovalRequestPayload, BranchSource, LiveTurnContentPart, ModelSelection, NodeMsg, SkillEffectiveDto, ThinkingLevel, TurnCanvasEventPayload } from "../env";
 import type { FileMentionRef } from "../../../common/fileMentions";
 import type { FileArtifactRef } from "../../../common/fileArtifacts";
 import type { SelectionContextNote } from "../../../common/selectionContext";
+import type { JarvisMessagePart } from "../../../common/messageParts";
 import { normalizeSelectionContextNotes } from "../../../common/selectionContext";
 import { IconSplit, IconProject } from "../icons";
+import { AssistantUiMessage } from "../message/AssistantMessage";
 import { Message } from "../message/Message";
 import type { MessageBranchMode } from "./MessageBranchDialog";
 import { Composer, type ComposerImage } from "../composer/Composer";
@@ -22,9 +25,10 @@ import { ComposerTelemetryLine } from "../composer/ComposerTelemetryLine";
 import { useNodeMetrics } from "../composer/useNodeMetrics";
 import { useI18n } from "../i18n/I18nProvider";
 import { QuestionNavigation } from "./QuestionNavigation";
+import { JarvisAssistantRuntime, toAssistantRuntimeMessages, type AssistantRuntimeMessage } from "./assistantRuntime";
 
 type Role = "user" | "assistant" | "error" | "tool" | "skill" | "checkpoint";
-type Msg = { id: number; role: Role; text: string; thinking?: string; contentParts?: LiveTurnContentPart[]; images?: ComposerImage[]; fileMentions?: FileMentionRef[]; selectionNotes?: SelectionContextNote[]; artifacts?: FileArtifactRef[]; seq?: number; usage?: NodeMsg["usage"]; meta?: unknown; checkpoint?: NodeMsg["checkpoint"]; toolCall?: ToolCallView; skillEvent?: NodeMsg["skillEvent"] };
+type Msg = { id: number; role: Role; text: string; parts?: JarvisMessagePart[]; thinking?: string; contentParts?: LiveTurnContentPart[]; images?: ComposerImage[]; fileMentions?: FileMentionRef[]; selectionNotes?: SelectionContextNote[]; artifacts?: FileArtifactRef[]; seq?: number; usage?: NodeMsg["usage"]; meta?: unknown; checkpoint?: NodeMsg["checkpoint"]; toolCall?: ToolCallView; skillEvent?: NodeMsg["skillEvent"] };
 
 function formatModelSelection(model?: ModelSelection) {
   if (!model) return undefined;
@@ -188,7 +192,7 @@ export default function ChatView({
   useTitlebarActions(titlebarActions);
 
   const reloadFromInitial = useCallback((items: NodeMsg[], targetNodeId: string, preserveLocalErrors = true) => {
-    const restored: Msg[] = items.map((m) => ({ id: idRef.current++, role: m.role as Role, text: m.text, thinking: m.thinking, images: m.images, fileMentions: m.fileMentions, selectionNotes: m.selectionNotes, artifacts: m.artifacts, seq: m.seq, usage: m.usage, meta: m.meta, checkpoint: m.checkpoint, toolCall: m.toolCall, skillEvent: m.skillEvent }));
+    const restored: Msg[] = items.map((m) => ({ id: idRef.current++, role: m.role as Role, text: m.text, parts: m.parts, thinking: m.thinking, images: m.images, fileMentions: m.fileMentions, selectionNotes: m.selectionNotes, artifacts: m.artifacts, seq: m.seq, usage: m.usage, meta: m.meta, checkpoint: m.checkpoint, toolCall: m.toolCall, skillEvent: m.skillEvent }));
     // A tree refresh can race an in-flight Node. Merge the authoritative live
     // snapshot into the refreshed transcript instead of briefly replacing it
     // with an older persisted copy.
@@ -554,11 +558,19 @@ export default function ChatView({
   const renderItems = useMemo(() => groupTurnTimelineMessages(msgs), [msgs]);
   const questions = useMemo(() => msgs.filter((message) => message.role === "user"), [msgs]);
   const questionNumbers = useMemo(() => new Map(questions.map((message, index) => [message.id, index + 1])), [questions]);
+  const runtimeMessages = useMemo(() => toAssistantRuntimeMessages(renderItems, streaming, msgs[msgs.length - 1]?.id), [msgs, renderItems, streaming]);
 
-  const renderMessage = (message: Msg, process = false) => (
+  const renderMessage = (runtimeMessage: AssistantRuntimeMessage) => {
+    const presentation = runtimeMessage.presentation as Extract<(typeof renderItems)[number], { kind: "process" }> | undefined;
+    if (presentation) return <TurnProcess messages={presentation.messages} running={presentation.current && isBusy} awaitingApproval={presentation.current && Boolean(approval)} outcome={presentation.current ? turn?.state : undefined} density="comfortable" focusMessageSeq={focusMessageSeq} renderMessage={(message) => renderProductMessage(message, true)} onOpenChild={onOpenChild} />;
+    return renderProductMessage(runtimeMessage as Msg);
+  };
+
+  const renderProductMessage = (message: Msg, process = false) => (
     <Message
       role={message.role}
       text={message.text}
+      parts={message.parts}
       thinking={message.thinking}
       contentParts={message.contentParts}
       images={message.images}
@@ -575,7 +587,6 @@ export default function ChatView({
       sourceSeq={message.seq}
       messageSeq={message.seq}
       questionNumber={questionNumbers.get(message.id)}
-      onBranch={onMessageBranch ? handleMessageBranch : undefined}
       onRegenerate={regenerate}
       onEditResendWithSeq={editResend}
       onRetry={message.role === "error" ? regenerate : undefined}
@@ -583,9 +594,18 @@ export default function ChatView({
   );
 
   return (
-    <div className="chatview" ref={rootRef}>
+    <JarvisAssistantRuntime
+      key={nodeId}
+      messages={runtimeMessages}
+      running={isBusy}
+      onNew={async (text) => { await submit(text); }}
+      onCancel={async () => { await stop(); }}
+      onReload={async () => { await regenerate(); }}
+      renderMessage={renderMessage}
+    >
+    <ThreadPrimitive.Root className="chatview" ref={rootRef}>
       <QuestionNavigation questions={questions} scrollRef={scrollRef} threadRef={threadRef} resetKey={nodeId} onNavigate={() => { historyReadingRef.current = true; setAutoScroll(false); }} />
-      <div className="scroll" ref={scrollRef} onScroll={onScroll}>
+      <ThreadPrimitive.Viewport className="scroll" ref={scrollRef} onScroll={onScroll}>
         <div className="thread" ref={threadRef} onMouseUp={onMouseUp}>
           {(personaOpen || nodeModel) && (
             <div className="chatview-nodebar nodrag">
@@ -609,25 +629,8 @@ export default function ChatView({
               <span className="mono">{t("chat.branchHint")}</span>
             </div>
           )}
-          {renderItems.map((item) => (
-            <Fragment key={item.kind === "process" ? `${nodeId}:process:${item.key}` : `${nodeId}:message:${item.message.seq ?? `local-${item.message.id}`}`}>
-              {item.kind === "process" ? (
-                <TurnProcess
-                  messages={item.messages}
-                  running={item.current && isBusy}
-                  awaitingApproval={item.current && Boolean(approval)}
-                  outcome={item.current ? turn?.state : undefined}
-                  density="comfortable"
-                  focusMessageSeq={focusMessageSeq}
-                  renderMessage={(message) => renderMessage(message, true)}
-                  onOpenChild={onOpenChild}
-                />
-              ) : renderMessage(item.message)}
-              {branchSource && (item.kind === "message"
-                ? item.message.seq === branchSource.messageSeq
-                : item.messages.some((message) => message.seq === branchSource.messageSeq)) && <BranchReturnNotice />}
-            </Fragment>
-          ))}
+          <ThreadPrimitive.Messages components={{ UserMessage: AssistantUiMessage, AssistantMessage: AssistantUiMessage }} />
+          {branchSource && <BranchReturnNotice />}
 
           {agentLoading && !renderItems.some((item) => item.kind === "process" && item.current) && (
             <div className="thinking" role="status" aria-live="polite">
@@ -656,7 +659,7 @@ export default function ChatView({
             </div>
           )}
         </div>
-      </div>
+      </ThreadPrimitive.Viewport>
       {!autoScroll && (
         <button className="to-latest" type="button" aria-label={t("chat.backToLatest")} title={t("chat.backToLatest")} onClick={() => {
           historyReadingRef.current = false;
@@ -672,6 +675,7 @@ export default function ChatView({
       <div className="composer" ref={composerRef}>
         <Composer
           nodeId={nodeId}
+          assistantPrimitives
           value={input}
           onChange={setInput}
           busy={isBusy}
@@ -725,6 +729,7 @@ export default function ChatView({
           onDisableSkill={disableDraftSkill}
         />
       </div>
-    </div>
+    </ThreadPrimitive.Root>
+    </JarvisAssistantRuntime>
   );
 }

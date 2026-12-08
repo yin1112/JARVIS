@@ -45,5 +45,11 @@ describe("Tailwind semantic theme", () => {
       expect(source).toContain(token);
     }
     expect(source).not.toMatch(/#[0-9a-f]{3,8}|rgba?\(/i);
+    for (const dependency of ["streamdown/dist/*.js", "@streamdown/code/dist/*.js", "@streamdown/math/dist/*.js"]) {
+      expect(source).toContain(dependency);
+    }
+    for (const semantic of ["--color-background", "--color-foreground", "--color-muted", "--color-muted-foreground", "--color-border", "--color-primary"]) {
+      expect(source).toContain(semantic);
+    }
   });
 });

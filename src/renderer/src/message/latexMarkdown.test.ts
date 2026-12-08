@@ -20,8 +20,20 @@ describe("normalizeLatexMarkdown", () => {
     );
   });
 
+  it("leaves complete and incomplete fences to the Markdown AST pipeline", () => {
+    const incomplete = "```tex\n\\(x\\)\n\\[y\\]";
+    const complete = "````tex\n\\(x\\)\n````\nOutside \\(z\\)";
+    expect(normalizeLatexMarkdown(incomplete)).toBe(incomplete);
+    expect(normalizeLatexMarkdown(complete)).toBe("````tex\n\\(x\\)\n````\nOutside $z$");
+  });
+
+  it("protects arbitrary inline-code delimiters and indented code", () => {
+    const input = "``code ` \\(x\\)``\n    \\[y\\]\nOutside \\(z\\)";
+    expect(normalizeLatexMarkdown(input)).toBe("``code ` \\(x\\)``\n    \\[y\\]\nOutside $z$");
+  });
+
   it("does not rewrite prose parentheses or code", () => {
-    const input = "说明（普通文本） and (ordinary words)\n\n`(A)`\n\n```tex\n[A=x]\n```";
+    const input = "说明（普通文本） and (ordinary words)\n\n`(A)`\n\n```ts\n[A=x]\n```";
     expect(normalizeLatexMarkdown(input)).toBe(input);
   });
 });

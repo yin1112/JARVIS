@@ -65,6 +65,9 @@ describe("Sidebar project session navigation", () => {
     );
 
     await waitFor(() => expect(screen.getByRole("button", { name: "Session One" })).toBeTruthy());
+    expect(screen.getByTestId("session-id-session-1").textContent).toBe("ID: session-1");
+    expect(screen.getByTestId("node-id-node-root").textContent?.trim()).toBe("ID: node-root");
+    expect(screen.getByTestId("node-id-node-child").textContent?.trim()).toBe("ID: node-child");
     expect(screen.getByRole("button", { name: "起点" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "新分支" })).toBeTruthy();
     expect(screen.getByTestId("node-running-node-child")).toBeTruthy();
@@ -116,6 +119,44 @@ describe("Sidebar project session navigation", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Session Two" })).toBeTruthy());
     expect(screen.getByTestId("node-running-node-a")).toBeTruthy();
     expect(screen.queryByTestId("node-running-node-b")).toBeNull();
+  });
+
+  it("lists every unarchived child conversation under Pending and jumps to its project", async () => {
+    const projectTwo = { id: "project-2", name: "Project Two", createdAt: 1, updatedAt: 1, pinned: false, order: 1 };
+    useWorkspaceStore.getState().hydrateProjects([ctx().projects[0], projectTwo]);
+    useWorkspaceStore.getState().hydrateSessions("project-1", ctx().sessions);
+    useWorkspaceStore.getState().hydrateSessions("project-2", [
+      { id: "session-live", projectId: "project-2", title: "Live Session", createdAt: 1, updatedAt: 1, order: 0 },
+      { id: "session-archived", projectId: "project-2", title: "Archived Session", createdAt: 1, updatedAt: 1, order: 1, archived: true },
+    ]);
+    useWorkspaceStore.getState().hydrateNodes("session-live", [
+      { id: "node-root", sessionId: "session-live", projectId: "project-2", title: "Root", messages: [] },
+      { id: "node-live", sessionId: "session-live", projectId: "project-2", parentId: "node-root", title: "Needs attention", messages: [] },
+      { id: "node-archived", sessionId: "session-live", projectId: "project-2", parentId: "node-root", title: "Archived child", archived: true, messages: [] },
+    ]);
+    useWorkspaceStore.getState().hydrateNodes("session-archived", [
+      { id: "archived-root", sessionId: "session-archived", projectId: "project-2", title: "Root", messages: [] },
+      { id: "archived-child", sessionId: "session-archived", projectId: "project-2", parentId: "archived-root", title: "Hidden child", messages: [] },
+    ]);
+    const onSelectProject = vi.fn();
+    const onFocusNode = vi.fn();
+
+    render(
+      <Sidebar
+        activeSurface="project" setSurface={vi.fn()} ctx={{ ...ctx(), projects: [ctx().projects[0], projectTwo] }}
+        onSelectSession={vi.fn()} onFocusNode={onFocusNode} onOpenCreateProject={vi.fn()} onRenameProject={vi.fn()}
+        onDeleteProject={vi.fn()} onPinProject={vi.fn()} onSelectProject={onSelectProject} onCreateSession={vi.fn()}
+        onRenameSession={vi.fn()} onDeleteSession={vi.fn()} theme="light" toggleTheme={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("pending-node-node-live")).toBeTruthy();
+    expect(screen.queryByTestId("pending-node-node-root")).toBeNull();
+    expect(screen.queryByTestId("pending-node-node-archived")).toBeNull();
+    expect(screen.queryByTestId("pending-node-archived-child")).toBeNull();
+    fireEvent.click(screen.getByTestId("pending-node-node-live"));
+    expect(onSelectProject).toHaveBeenCalledWith("project-2");
+    expect(onFocusNode).toHaveBeenCalledWith("session-live", "node-live");
   });
 
   it("renders the JARVIS brand icon in the sidebar header", () => {

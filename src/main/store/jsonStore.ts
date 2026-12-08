@@ -22,8 +22,8 @@ import {
   type AgentMetricTotals,
 } from "./store";
 import { DEFAULT_SESSION_TITLE, type DefaultTitleState } from "../../common/titleDefaults";
-import type { StoredModelSelection } from "../modelConfig/modelRef";
-import type { ThinkingLevel } from "../modelConfig/thinkingLevels";
+import { parseStoredModelRef, type StoredModelSelection } from "../modelConfig/modelRef";
+import { isThinkingLevel, type ThinkingLevel } from "../modelConfig/thinkingLevels";
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { FrozenNodeContext } from "../agent/core/context";
 import type { TodoPlanSnapshot } from "../agent/core/todoPlan";
@@ -50,6 +50,9 @@ export class JsonStore implements Store {
       pinned: Boolean(raw.pinned),
       order: typeof raw.order === "number" ? raw.order : 0,
       sourceRoots: [...new Set(sourceRoots.filter((item): item is string => typeof item === "string" && item.length > 0))],
+      showArchivedChildren: raw.showArchivedChildren === true,
+      ...(parseStoredModelRef(raw.defaultModel).kind === "ref" ? { defaultModel: raw.defaultModel as StoredModelSelection } : {}),
+      ...(isThinkingLevel(raw.defaultThinkingLevel) ? { defaultThinkingLevel: raw.defaultThinkingLevel } : {}),
     };
   }
 
@@ -159,11 +162,14 @@ export class JsonStore implements Store {
       this.flush();
     }
   }
-  updateProject(id: string, input: { name: string; sourceRoots: string[] }): void {
+  updateProject(id: string, input: { name: string; sourceRoots: string[]; showArchivedChildren?: boolean; defaultModel?: StoredModelSelection; defaultThinkingLevel?: ThinkingLevel }): void {
     const project = this.data.projects.find((w) => w.id === id);
     if (project) {
       project.name = input.name.trim();
       project.sourceRoots = [...new Set(input.sourceRoots.map((item) => item.trim()).filter(Boolean))];
+      project.showArchivedChildren = input.showArchivedChildren === true;
+      project.defaultModel = input.defaultModel;
+      project.defaultThinkingLevel = input.defaultThinkingLevel;
       project.updatedAt = Date.now();
       this.flush();
     }

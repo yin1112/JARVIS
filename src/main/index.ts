@@ -527,9 +527,9 @@ function createWindow() {
   if (store && !externalAgents) externalAgents = registerExternalAgents({ getWin: () => win, store, network });
   win.on("ready-to-show", () => {
     win?.show();
-    void refreshModelsDevCatalog({ homeDir: app.getPath("home") }).then((result) => {
+    observePromise(refreshModelsDevCatalog({ homeDir: app.getPath("home") }).then((result) => {
       if (result.status === "updated") invalidateAgent();
-    });
+    }), "model_catalog.refresh.failed");
   });
   // 阻止 HTML <title> 覆盖 BrowserWindow title，保持标题栏始终为产品名。
   win.on("page-title-updated", (e) => e.preventDefault());
@@ -563,7 +563,7 @@ function createWindow() {
   else win.loadFile(join(__dirname, "../renderer/index.html"));
 }
 
-app.whenReady().then(async () => {
+observePromise(app.whenReady().then(async () => {
   const chromiumOverride = ["no-proxy-server", "proxy-server", "proxy-pac-url", "proxy-auto-detect", "proxy-bypass-list"]
     .some((name) => app.commandLine.hasSwitch(name));
   network = createNetworkRuntime({
@@ -595,13 +595,13 @@ app.whenReady().then(async () => {
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
-});
+}), "application.bootstrap.failed");
 
 app.on("before-quit", () => {
   mcpIpcDispose?.();
   mcpIpcDispose = undefined;
   if (canvas) observePromise(canvas.closeMcp(), "mcp.shutdown.failed");
-  void externalAgents?.stop();
+  if (externalAgents) observePromise(externalAgents.stop(), "external_agents.stop.failed");
   externalAgents = null;
 });
 

@@ -1,5 +1,5 @@
-import { existsSync, realpathSync } from "node:fs";
-import { basename, extname, isAbsolute, relative, resolve } from "node:path";
+import { existsSync } from "node:fs";
+
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { ImageContent, Message, TextContent } from "@earendil-works/pi-ai";
 import { Type } from "typebox";
@@ -78,8 +78,9 @@ import {
 } from "./liveTurns";
 import { createNodeRuntimeStore } from "./nodeRuntime";
 import type { FileCandidate, FileMentionRef } from "../../../common/fileMentions";
-import type { FileArtifactRecord, FileArtifactRef, FileArtifactKind, FileArtifactOperation } from "../../../common/fileArtifacts";
-import { discoverArtifactPaths, operationFromArtifactDetails, persistedArtifactRecords } from "./fileArtifacts";
+import type { FileArtifactRecord, FileArtifactRef } from "../../../common/fileArtifacts";
+import { persistedArtifactRecords } from "./fileArtifacts";
+import { createArtifactService } from "./artifactService";
 import { findProjectFileCandidates, resolveProjectFileMentions } from "../tools/projectFiles/fileMentions";
 import type { ComposerBudgetPreviewInput } from "../../../common/composerBudget";
 import { normalizeSelectionContextNotes, selectionContextPrompt, type SelectionContextNote } from "../../../common/selectionContext";
@@ -201,6 +202,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
   const { store, events: eventSink, ids, clock, getApiKey } = deps;
   const getDefaultSystemPrompt = () => defaultSystemPrompt(deps.getLocale?.());
   const getAgentMessage = (key: Parameters<typeof agentMessage>[0]) => agentMessage(key, deps.getLocale?.());
+  const { artifactRecordsFromMessage, artifactsForAssistantMessage, publicMetaOf } = createArtifactService(store, deps.fileArtifacts);
   const liveTurnPublisher = createLiveTurnPublisher();
   const runtime = createNodeRuntimeStore({
     publishLive: (event) => liveTurnPublisher.publish(event),
@@ -290,119 +292,6 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
   }
 
   // ---- 图缓存 & 映射 --------------------------------------------------------
-
-  function artifactKindForPath(path: string): FileArtifactKind {
-    const extension = extname(path).toLowerCase();
-    if ([".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg"].includes(extension)) return "image";
-    if ([".zip", ".tar", ".gz", ".tgz", ".7z", ".rar"].includes(extension)) return "archive";
-    if ([".txt", ".md", ".markdown", ".json", ".csv", ".ts", ".tsx", ".js", ".jsx", ".css", ".html", ".py", ".rs", ".go", ".java", ".sh", ".yaml", ".yml", ".toml", ".sql"].includes(extension)) return "text";
-    if ([".doc", ".docx", ".pdf", ".xls", ".xlsx", ".ppt", ".pptx", ".odt", ".ods"].includes(extension)) return "document";
-    return "other";
-  }
-
-  function projectIdentityForPath(node: CanvasNode, absolutePath: string): { projectId: string; root: string; path: string } | undefined {
-    const project = store.listProjects().find((candidate) => candidate.id === node.projectId);
-    if (!project) return undefined;
-    let canonicalPath: string;
-    try {
-      canonicalPath = realpathSync(absolutePath);
-    } catch {
-      return undefined;
-    }
-    for (let index = 0; index < project.sourceRoots.length; index += 1) {
-      const configuredRoot = resolve(project.sourceRoots[index]!);
-      let canonicalRoot: string;
-      try {
-        canonicalRoot = realpathSync(configuredRoot);
-      } catch {
-        continue;
-      }
-      const relativePath = relative(canonicalRoot, canonicalPath);
-      if (relativePath === "" || (!relativePath.startsWith("..") && !isAbsolute(relativePath))) {
-        return { projectId: node.projectId, root: `project:${index}`, path: relativePath.split("\\").join("/") };
-      }
-    }
-    return undefined;
-  }
-
-  function artifactInputForPath(node: CanvasNode, absolutePath: string, operation: FileArtifactOperation): Omit<FileArtifactRecord, "id" | "status" | "version"> {
-    const project = projectIdentityForPath(node, absolutePath);
-    const canonical = realpathSync(absolutePath);
-    return {
-      absolutePath: canonical,
-      name: basename(canonical),
-      displayPath: canonical,
-      kind: artifactKindForPath(canonical),
-      operation,
-      ...(project ? { project } : {}),
-    };
-  }
-
-  function artifactRecordsFromMessage(node: CanvasNode, message: AgentMessage): FileArtifactRecord[] {
-    if (!deps.fileArtifacts) return [];
-    const candidates: Array<{ path: string; operation: FileArtifactOperation }> = [];
-    const anyMessage = message as any;
-    if (roleOf(message) === "toolResult") {
-      const detailsList = Array.isArray(anyMessage.details?.artifacts) ? anyMessage.details.artifacts : [anyMessage.details];
-      for (const details of detailsList) {
-        const operation = operationFromArtifactDetails(details);
-        const path = details && typeof details === "object" && typeof details.absolutePath === "string" ? details.absolutePath : undefined;
-        if (operation && path && isAbsolute(path) && existsSync(path)) candidates.push({ path, operation });
-      }
-    }
-    if (roleOf(message) === "assistant") {
-      for (const path of discoverArtifactPaths(textOf(message))) candidates.push({ path, operation: "created" });
-    }
-    const seen = new Set<string>();
-    const records: FileArtifactRecord[] = [];
-    for (const candidate of candidates) {
-      try {
-        const input = artifactInputForPath(node, candidate.path, candidate.operation);
-        if (seen.has(input.absolutePath)) continue;
-        seen.add(input.absolutePath);
-        records.push(deps.fileArtifacts.register(input).record);
-      } catch {
-        // An artifact candidate is best-effort; the source message remains visible.
-      }
-    }
-    return records;
-  }
-
-  function artifactRecordsOf(meta: unknown): FileArtifactRecord[] {
-    return persistedArtifactRecords(meta);
-  }
-
-  function publicMetaOf(meta: unknown): unknown {
-    if (!meta || typeof meta !== "object") return meta;
-    const copy = { ...(meta as Record<string, unknown>) };
-    delete copy.fileArtifacts;
-    return Object.keys(copy).length > 0 ? copy : undefined;
-  }
-
-  function artifactsOf(meta: unknown): FileArtifactRef[] | undefined {
-    const records = artifactRecordsOf(meta);
-    if (records.length === 0) return undefined;
-    const registry = deps.fileArtifacts;
-    if (!registry) return undefined;
-    const refs = records.map((record) => {
-      try {
-        return registry.registerRecord(record).ref;
-      } catch {
-        const { absolutePath: _absolutePath, ...ref } = record;
-        return { ...ref, status: "unavailable" as const, error: "The generated file is no longer available." };
-      }
-    });
-    return refs.length > 0 ? refs : undefined;
-  }
-
-  function artifactsForAssistantMessage(node: CanvasNode, seq: number): FileArtifactRef[] | undefined {
-    if (roleOf(node.messages[seq]) !== "assistant") return undefined;
-    if (persistedArtifactRecords(node.messageMeta[seq]).length === 0) return undefined;
-    for (let next = seq + 1; next < node.messages.length && roleOf(node.messages[next]) !== "user"; next += 1) {
-      if (roleOf(node.messages[next]) === "assistant" && persistedArtifactRecords(node.messageMeta[next]).length > 0) return undefined;
-    }
-    return artifactsOf(node.messageMeta[seq]);
-  }
 
   function persisted(msg: AgentMessage, extraMeta?: Record<string, unknown>): PersistedMessage {
     const usage = normalizeLlmUsage((msg as any)?.usage);

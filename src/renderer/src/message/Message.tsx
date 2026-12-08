@@ -73,6 +73,7 @@ function MarkdownPre({ children, className, title, node: _node, ...props }: any)
 function markdownComponents(resolveArtifact: ReturnType<typeof createArtifactResolver>, onArtifactOpen?: ArtifactOpenHandler) {
   return {
     div: MarkdownDiv,
+    pre: MarkdownPre,
     img: ({ src, alt }: any) => <MarkdownImage src={src} alt={alt} />,
     inlineCode: ({ children }: any) => {
       const raw = String(children ?? "");

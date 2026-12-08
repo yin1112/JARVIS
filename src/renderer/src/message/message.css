@@ -958,50 +958,38 @@
   margin: 0.9em 0;
   padding: 0.2em 0;
 }
-.m__repaired-math-toolbar {
-  display: flex;
-  justify-content: flex-end;
-  min-height: 24px;
-  margin-bottom: -24px;
-  opacity: 0;
-  transition: opacity 120ms ease;
-}
-.m__repaired-math:hover .m__repaired-math-toolbar,
-.m__repaired-math:focus-within .m__repaired-math-toolbar {
-  opacity: 1;
-}
-.m__repaired-math-toolbar button {
-  position: relative;
-  z-index: 1;
-  min-height: 24px;
-  padding: 2px 7px;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: var(--surface-2);
-  color: var(--muted);
-  font: 11px/1.4 var(--font-ui);
-  cursor: pointer;
-}
-.m__repaired-math-toolbar button:hover {
-  color: var(--text);
-}
-.m__repaired-math-toolbar button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-.m__repaired-math-formula {
-  max-width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  text-align: center;
-}
-.m__repaired-math-formula .katex-display {
+.m__repaired-math > .katex-display {
   margin: 0;
   padding: 0.2em 32px;
 }
-.m__repaired-math-source {
+.m__repaired-math > details {
+  width: fit-content;
+  margin: 0 0 0 auto;
+  color: var(--muted);
+  font: 11px/1.4 var(--font-ui);
+}
+.m__repaired-math > details > summary {
+  padding: 2px 7px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  list-style: none;
+}
+.m__repaired-math > details > summary::-webkit-details-marker {
+  display: none;
+}
+.m__repaired-math > details > summary:hover,
+.m__repaired-math > details > summary:focus-visible {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.m__repaired-math > details > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.m__repaired-math > details > pre {
+  max-width: min(560px, calc(100vw - 48px));
   max-height: 220px;
-  margin: 0;
+  margin: 5px 0 0;
   padding: 10px 12px;
   overflow: auto;
   border: 1px solid var(--border);
@@ -1012,11 +1000,8 @@
   text-align: left;
   white-space: pre-wrap;
 }
-.m__repaired-math-source code {
+.m__repaired-math > details > pre code {
   font: inherit;
-}
-@media (prefers-reduced-motion: reduce) {
-  .m__repaired-math-toolbar { transition: none; }
 }
 
 /* 行内 code */

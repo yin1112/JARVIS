@@ -3,6 +3,7 @@ import { createIpcRegistrar } from "./ipc/registry";
 import type { NodeLayout, Store } from "./store/store";
 import { resolveModelConfig } from "./settings";
 import { sendToWindow } from "./ipcSafeSend";
+import { publishRendererEvent } from "./events/journal";
 import { createIpcEventSink } from "./agent/adapters/ipcEventSink";
 import { createPiEngine } from "./agent/adapters/piEngine";
 import { createIds, systemClock } from "./agent/adapters/runtime";
@@ -95,7 +96,7 @@ export function registerCanvas(opts: { getWin: () => BrowserWindow | null; store
       return consent[serverKey ?? serverId] === configRevision || consent[serverId] === configRevision;
     },
     persistConsent: (serverId, configRevision, serverKey) => saveMcpConsent({ homeDir: opts.homeDir, serverId, serverKey, configRevision }),
-    onStatus: (status) => sendToWindow(getWin, "mcp:status", status),
+    onStatus: (status) => publishRendererEvent(getWin, "mcp:status", "mcp", status),
     onToolsChanged: (serverId) => mcpProvider?.markToolsChanged(serverId),
   });
   mcpProvider = createMcpToolProvider({

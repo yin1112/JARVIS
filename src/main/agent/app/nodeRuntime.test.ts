@@ -9,7 +9,7 @@ import {
 } from "./liveTurns";
 
 function node(id: string): CanvasNode {
-  return { id, sessionId: "session-a", projectId: "project-a", title: id, messages: [], messageMeta: [] } as CanvasNode;
+  return { id, sessionId: "session-a", projectId: "project-a", title: id, messages: [], metadataByMessage: new Map() } as CanvasNode;
 }
 
 function runningSnapshot(nodeId: string, turnId = "t1") {

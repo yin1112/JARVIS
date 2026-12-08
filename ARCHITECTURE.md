@@ -26,9 +26,10 @@ Filesystem persistence for oversized tool-result sidecars belongs to the applica
 
 - Invoke channels are cataloged in `src/common/ipcChannels.ts`.
 - Main-process handlers use `createIpcRegistrar`; direct `ipcMain.handle` calls are forbidden elsewhere.
-- The registrar validates the active renderer sender and records payload-free diagnostics.
+- The registrar validates the active renderer sender, TypeBox request/response contracts, normalizes errors, and records payload-free diagnostics.
 - Preload calls use the typed `invoke` helper; renderer code never imports Electron.
-- Runtime payload validation remains owned by each feature contract.
+- Public Project, Session, Canvas, and Memory DTOs live in `src/common/contracts`; persistence records never cross IPC directly.
+- Memory, MCP, and external-agent notifications use revisioned envelopes retained by the main-process event journal. Preload detects gaps and replays `event:snapshot` before delivering payloads.
 
 ## Renderer state
 

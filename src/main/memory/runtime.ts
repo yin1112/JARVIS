@@ -1,5 +1,5 @@
 import type { BrowserWindow } from "electron";
-import { sendToWindow } from "../ipcSafeSend";
+import { publishRendererEvent } from "../events/journal";
 import { AutoDreamService, type AutoDreamProgress, type AutoDreamRunSummary } from "./autodream";
 import { MemoryExtractionService, parseMemoryCommand, type RestrictedExtractor, type TurnMemoryInput } from "./extraction";
 import { MemoryFileAccess } from "./fileAccess";
@@ -87,7 +87,7 @@ export function createMemoryRuntime(options: {
   };
   const emit = (event: MemoryRuntimeEvent) => {
     for (const listener of listeners) listener(event);
-    sendToWindow(options.getWin ?? (() => null), "memory:event", publicMemoryEvent(event));
+    publishRendererEvent(options.getWin ?? (() => null), "memory:event", "memory", publicMemoryEvent(event));
   };
 
   const runtime = {

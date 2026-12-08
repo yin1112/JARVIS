@@ -69,7 +69,14 @@ const ok = Type.Object({ ok: Type.Boolean() });
 const optionalMemory = Type.Union([MemoryRecordSchema, Type.Undefined()]);
 
 /** Runtime schemas for the public domain boundary. Unlisted feature channels keep feature-owned validation. */
+const EventStreamSchema = Type.Union([Type.Literal("external-agent"), Type.Literal("memory"), Type.Literal("mcp")]);
+const EventEnvelopeSchema = Type.Object({ eventId: Type.String(), stream: EventStreamSchema, revision: Type.Number(), occurredAt: Type.Number(), payload: Type.Unknown() });
+
 export const IPC_RUNTIME_CONTRACTS: Partial<Record<IpcInvokeChannel, IpcRuntimeContract>> = {
+  "event:snapshot": {
+    args: Type.Tuple([Type.Object({ stream: EventStreamSchema, afterRevision: Type.Optional(Type.Number({ minimum: 0 })) })]),
+    result: Type.Object({ stream: EventStreamSchema, latestRevision: Type.Number(), truncated: Type.Boolean(), events: Type.Array(EventEnvelopeSchema) }),
+  },
   "project:list": { args: noArgs, result: Type.Array(ProjectSchema) },
   "project:create": {
     args: Type.Union([noArgs, Type.Tuple([Type.Union([Type.Undefined(), Type.String(), Type.Object({ name: Type.Optional(Type.String()), sourceRoots: Type.Optional(Type.Array(Type.String())) })])])]),

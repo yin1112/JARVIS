@@ -15,7 +15,7 @@ function eventSink() {
 }
 
 function node(id: string): CanvasNode {
-  return { id, sessionId: "session-a", projectId: "project-a", title: id, messages: [], messageMeta: [] } as CanvasNode;
+  return { id, sessionId: "session-a", projectId: "project-a", title: id, messages: [], metadataByMessage: new Map() } as CanvasNode;
 }
 
 function makeRuntime(nodeIds: string[]): NodeRuntimeStore {

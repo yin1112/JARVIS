@@ -112,11 +112,11 @@ export function createArtifactService(store: StorePort, registry: CanvasRuntimeD
 
   function artifactsForAssistantMessage(node: CanvasNode, seq: number): FileArtifactRef[] | undefined {
     if (roleOf(node.messages[seq]) !== "assistant") return undefined;
-    if (persistedArtifactRecords(node.messageMeta[seq]).length === 0) return undefined;
+    if (persistedArtifactRecords(node.metadataByMessage.get(node.messages[seq])).length === 0) return undefined;
     for (let next = seq + 1; next < node.messages.length && roleOf(node.messages[next]) !== "user"; next += 1) {
-      if (roleOf(node.messages[next]) === "assistant" && persistedArtifactRecords(node.messageMeta[next]).length > 0) return undefined;
+      if (roleOf(node.messages[next]) === "assistant" && persistedArtifactRecords(node.metadataByMessage.get(node.messages[next])).length > 0) return undefined;
     }
-    return artifactsOf(node.messageMeta[seq]);
+    return artifactsOf(node.metadataByMessage.get(node.messages[seq]));
   }
 
   function publicMetaOf(meta: unknown): unknown {

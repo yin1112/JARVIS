@@ -19,7 +19,7 @@ function eventSink(): EventSinkPort {
 function makeRuntime(nodeIds: string[]) {
   const runtime = createNodeRuntimeStore({ publishLive: vi.fn() });
   for (const id of nodeIds) {
-    runtime.set(id, { node: { id, sessionId: "s", projectId: "p", title: id, messages: [], messageMeta: [] } as CanvasNode, pendingSkillIds: [] });
+    runtime.set(id, { node: { id, sessionId: "s", projectId: "p", title: id, messages: [], metadataByMessage: new Map() } as CanvasNode, pendingSkillIds: [] });
   }
   return runtime;
 }

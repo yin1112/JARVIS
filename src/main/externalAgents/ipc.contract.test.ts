@@ -74,6 +74,12 @@ vi.mock("../ipcSafeSend", () => ({
     return true;
   },
 }));
+vi.mock("../events/journal", () => ({
+  publishRendererEvent: (_win: unknown, _channel: string, _stream: string, event: unknown) => {
+    harness.sent.push(event);
+    return event;
+  },
+}));
 vi.mock("./claudeSdkDriver", () => ({ ClaudeSdkDriver: harness.createDriver("claude") }));
 vi.mock("./codexAppServerDriver", () => ({ CodexAppServerDriver: harness.createDriver("codex") }));
 

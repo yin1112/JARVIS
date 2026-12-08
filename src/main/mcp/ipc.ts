@@ -1,6 +1,6 @@
 import type { BrowserWindow } from "electron";
 import { createIpcRegistrar } from "../ipc/registry";
-import { sendToWindow } from "../ipcSafeSend";
+import { publishRendererEvent } from "../events/journal";
 import { normalizeMcpServerConfig, type McpSecretReference } from "./config";
 import { removeMcpConsent, removeMcpServerConfig, loadMcpConfiguration, saveMcpServerConfig, type McpResolvedServer } from "./store";
 import type { McpConnectionManager } from "./connection";
@@ -161,4 +161,4 @@ export function registerMcpIpc(options: McpIpcOptions): () => void {
   return () => ipc.dispose();
 }
 
-export function emitMcpStatus(getWin: () => BrowserWindow | null, status: unknown) { sendToWindow(getWin, "mcp:status", status); }
+export function emitMcpStatus(getWin: () => BrowserWindow | null, status: unknown) { publishRendererEvent(getWin, "mcp:status", "mcp", status); }

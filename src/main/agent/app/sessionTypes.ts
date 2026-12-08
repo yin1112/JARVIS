@@ -45,7 +45,8 @@ export interface CanvasNode {
   branchPoint?: NodeBranchPoint;
   delegation?: DelegationMetadata;
   messages: AgentMessage[];
-  messageMeta: unknown[];
+  /** Runtime metadata is keyed by message identity, so transcript edits cannot desynchronize parallel arrays. */
+  metadataByMessage: Map<AgentMessage, unknown>;
 }
 
 export interface CanvasRuntimeDeps {

@@ -2,6 +2,7 @@ import type { ExternalPromptInput } from "../common/externalPrompt";
 import { contextBridge, ipcRenderer } from "electron";
 import type { IpcInvokeChannel } from "../common/ipcChannels";
 import { decodeIpcError, IpcRemoteError } from "../common/ipcErrors";
+import { isRevisionedEventEnvelope, type EventSnapshotDto, type RevisionedEventEnvelope, type RevisionedEventStream } from "../common/events";
 import type { CanvasNodeDto, NodeSeedDto } from "../common/contracts/canvas";
 import type { MemoryListDto, MemoryRecordDto, MemoryStatsDto, MemoryWriteDto } from "../common/contracts/memory";
 import type { ProjectDto, SessionDto, ThinkingLevelDto } from "../common/contracts/workspace";
@@ -48,6 +49,62 @@ const invoke = async <T>(channel: IpcInvokeChannel, ...args: unknown[]): Promise
     throw error;
   }
 };
+
+const snapshotEvents = <T>(stream: RevisionedEventStream, afterRevision: number): Promise<EventSnapshotDto<T>> =>
+  invoke("event:snapshot", { stream, afterRevision });
+
+function subscribeRevisioned<T>(
+  channel: "externalAgent:event" | "memory:event" | "mcp:status",
+  stream: RevisionedEventStream,
+  listener: (payload: T) => void,
+): () => void {
+  let disposed = false;
+  let lastRevision = 0;
+  let recovering: Promise<void> | undefined;
+  const queued = new Map<number, RevisionedEventEnvelope<T>>();
+
+  const apply = (envelope: RevisionedEventEnvelope<T>) => {
+    if (disposed || envelope.stream !== stream || envelope.revision <= lastRevision) return;
+    if (envelope.revision !== lastRevision + 1) {
+      queued.set(envelope.revision, envelope);
+      void recover();
+      return;
+    }
+    lastRevision = envelope.revision;
+    listener(envelope.payload);
+  };
+  const drain = () => {
+    for (;;) {
+      const next = queued.get(lastRevision + 1);
+      if (!next) break;
+      queued.delete(next.revision);
+      apply(next);
+    }
+  };
+  const recover = (): Promise<void> => {
+    if (recovering) return recovering;
+    recovering = snapshotEvents<T>(stream, lastRevision)
+      .then((snapshot) => {
+        if (disposed) return;
+        const events = [...snapshot.events].sort((a, b) => a.revision - b.revision);
+        if (snapshot.truncated && events[0]) lastRevision = events[0].revision - 1;
+        for (const event of events) apply(event);
+        drain();
+      })
+      .finally(() => { recovering = undefined; });
+    return recovering;
+  };
+  const wrapped = (_event: Electron.IpcRendererEvent, value: unknown) => {
+    if (!isRevisionedEventEnvelope(value)) {
+      listener(value as T);
+      return;
+    }
+    apply(value as RevisionedEventEnvelope<T>);
+  };
+  ipcRenderer.on(channel, wrapped);
+  void recover();
+  return () => { disposed = true; ipcRenderer.removeListener(channel, wrapped); };
+}
 
 const api = {
   platform: process.platform,
@@ -185,11 +242,8 @@ const api = {
     test: (id: string, consented?: boolean, context?: McpScopeContext): Promise<{ ok: boolean; status: unknown; catalog?: { revision: number; toolCount: number } }> => invoke("mcp:test", { id, consented, ...context }),
     reconnect: (id: string, consented?: boolean, context?: McpScopeContext): Promise<{ ok: boolean; status: unknown; catalog?: { revision: number; toolCount: number } }> => invoke("mcp:reconnect", { id, consented, ...context }),
     refresh: (id: string, consented?: boolean, context?: McpScopeContext): Promise<{ ok: boolean; status: unknown; catalog?: { revision: number; toolCount: number } }> => invoke("mcp:refresh", { id, consented, ...context }),
-    onStatus: (listener: (status: unknown) => void): (() => void) => {
-      const handler = (_event: Electron.IpcRendererEvent, status: unknown) => listener(status);
-      ipcRenderer.on("mcp:status", handler);
-      return () => ipcRenderer.removeListener("mcp:status", handler);
-    },
+    onStatus: (listener: (status: unknown) => void): (() => void) =>
+      subscribeRevisioned("mcp:status", "mcp", listener),
   },
   memory: {
     list: (arg?: { projectId?: string; includeArchived?: boolean }): Promise<MemoryListDto> =>
@@ -207,11 +261,8 @@ const api = {
     autodreamStatus: (): Promise<any> => invoke("memory:autodreamStatus"),
     autodreamRun: (): Promise<any> => invoke("memory:autodreamRun"),
     autodreamCancel: (): Promise<{ ok: boolean }> => invoke("memory:autodreamCancel"),
-    onEvent: (cb: (event: MemoryEvent) => void) => {
-      const l = (_: unknown, event: MemoryEvent) => cb(event);
-      ipcRenderer.on("memory:event", l);
-      return () => ipcRenderer.removeListener("memory:event", l);
-    },
+    onEvent: (cb: (event: MemoryEvent) => void) =>
+      subscribeRevisioned("memory:event", "memory", cb),
   },
   externalAgent: {
     list: (): Promise<ExternalAgentSessionDto[]> => invoke("externalAgent:list"),
@@ -266,11 +317,8 @@ const api = {
         message?: string;
       }> => invoke("externalAgent:history:open", arg),
     },
-    onEvent: (cb: (e: ExternalAgentEvent) => void) => {
-      const l = (_: unknown, d: ExternalAgentEvent) => cb(d);
-      ipcRenderer.on("externalAgent:event", l);
-      return () => ipcRenderer.removeListener("externalAgent:event", l);
-    },
+    onEvent: (cb: (event: ExternalAgentEvent) => void) =>
+      subscribeRevisioned("externalAgent:event", "external-agent", cb),
   },
   projects: {
     list: (): Promise<ProjectDto[]> => invoke("project:list"),

@@ -5,7 +5,7 @@ import { BrowserWindow, dialog } from "electron";
 import { createIpcRegistrar } from "../ipc/registry";
 import type { ExternalAgentEvent, ExternalAgentTool } from "../../common/externalAgents";
 import type { Store } from "../store/store";
-import { sendToWindow } from "../ipcSafeSend";
+import { publishRendererEvent } from "../events/journal";
 import { ClaudeSdkDriver } from "./claudeSdkDriver";
 import { CodexAppServerDriver } from "./codexAppServerDriver";
 import { ExternalAgentRegistry } from "./registry";
@@ -29,7 +29,7 @@ export function registerExternalAgents(opts: {
     new ClaudeSdkDriver(fromDriver, undefined, undefined, network),
     new CodexAppServerDriver(fromDriver, network),
   ]);
-  const send = (event: ExternalAgentEvent) => sendToWindow(getWin, "externalAgent:event", event);
+  const send = (event: ExternalAgentEvent) => publishRendererEvent(getWin, "externalAgent:event", "external-agent", event);
   const unsubscribe = registry.subscribe(send);
 
   const fail = (error: unknown) => ({ ok: false, message: String((error as Error)?.message ?? error) });

@@ -42,6 +42,8 @@ import { normalizeRendererDiagnosticReport } from "../common/diagnostics";
 import { diagnostics, installProcessDiagnostics, observePromise } from "./diagnostics";
 import { createIpcRegistrar } from "./ipc/registry";
 import { toMemoryRecordDto, toMemoryStatsDto, toProjectDto, toSessionDto } from "./ipc/domainMappers";
+import { eventJournal } from "./events/journal";
+import type { EventSnapshotRequest } from "../common/events";
 
 // ---------------------------------------------------------------------------
 // 主进程：持久化(store) + 设置 + 会话 + 画布引擎(pi 多节点)。
@@ -316,6 +318,8 @@ function registerIpc() {
     });
     return root;
   };
+  ipc.handle("event:snapshot", (_event, request: EventSnapshotRequest) => eventJournal.snapshot(request.stream, request.afterRevision));
+
   const createProject = async (input?: string | { name?: string; sourceRoots?: string[] }) => {
     initializeProjectDirectories(typeof input === "string" ? [] : input?.sourceRoots ?? []);
     const project = store.createProject(input);

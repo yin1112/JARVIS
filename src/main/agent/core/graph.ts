@@ -13,7 +13,7 @@ export type Seed = { text: string; from: string; parent: string };
 
 /**
  * 核心视角下的节点：只含树运算 / 上下文装配 / 预算所需的字段。
- * 运行时的 CanvasNode（含 layout/color/messageMeta 等）是它的结构超集，可直接传入。
+ * 运行时的 CanvasNode（含 layout/color/metadata 等）是它的结构超集，可直接传入。
  */
 export interface CanvasNodeModel {
   id: string;

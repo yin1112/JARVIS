@@ -18,7 +18,7 @@ describe("artifact service", () => {
     const service = createArtifactService({
       listProjects: () => [{ id: "project-1", sourceRoots: [root] }],
     } as any, { register, registerRecord: vi.fn() } as any);
-    const node = { id: "node-1", projectId: "project-1", messages: [], messageMeta: [] } as any;
+    const node = { id: "node-1", projectId: "project-1", messages: [], metadataByMessage: new Map() } as any;
 
     const records = service.artifactRecordsFromMessage(node, { role: "assistant", content: [{ type: "text", text: `Created ${file}` }] } as any);
 

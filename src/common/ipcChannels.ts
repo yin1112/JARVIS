@@ -3,6 +3,7 @@ export const IPC_INVOKE_CHANNELS = [
   "approval:decide",
   "approval:list",
   "artifact:action",
+  "event:snapshot",
   "externalAgent:answerQuestion",
   "externalAgent:cancel",
   "externalAgent:history:list",

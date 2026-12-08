@@ -287,8 +287,13 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
       branchPoint: record.branchPoint,
       delegation: record.delegation,
       messages: record.messages.map((m) => m.content),
-      messageMeta: record.messages.map((m) => m.meta),
+      metadataByMessage: new Map(record.messages.map((item) => [item.content, item.meta])),
     };
+  }
+
+  function metadataOf(node: CanvasNode, seq: number): unknown {
+    const message = node.messages[seq];
+    return message ? node.metadataByMessage.get(message) : undefined;
   }
 
   function hydrateSession(sessionId: string): CanvasNode[] {
@@ -902,7 +907,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
               projectRoots: roots,
             },
           };
-          const preview = { ...parent, delegation, messages: [], messageMeta: [] } as CanvasNode & { delegation: DelegationMetadata };
+          const preview = { ...parent, delegation, messages: [], metadataByMessage: new Map() } as CanvasNode & { delegation: DelegationMetadata };
           delegation.initial.executionPromptSnapshot = delegatedSystemPromptFor(preview);
           const created = store.createNode({ sessionId: parent.sessionId, parentId: parent.id, title: parsed.title, titleState: "manual", delegation });
           store.updateNode(created.id, { model: parent.model, thinkingLevel: parent.thinkingLevel });
@@ -930,7 +935,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
               const persistedTask = persisted(userMessage);
               store.appendMessages(child!.id, [persistedTask]);
               child!.messages.push(userMessage);
-              child!.messageMeta.push(persistedTask.meta);
+              child!.metadataByMessage.set(userMessage, persistedTask.meta);
               promptFrom = effectiveMessages(child!).length;
               return { kind: "prompt", message: userMessage, from: promptFrom };
             },
@@ -1083,7 +1088,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
             role: "checkpoint",
             text: m.summary,
             seq,
-            meta: publicMetaOf(n.messageMeta[seq]),
+            meta: publicMetaOf(metadataOf(n, seq)),
             artifacts: undefined,
             checkpoint: {
               id: m.id,
@@ -1104,7 +1109,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
             role: "checkpoint",
             text: m.summary,
             seq,
-            meta: publicMetaOf(n.messageMeta[seq]),
+            meta: publicMetaOf(metadataOf(n, seq)),
             artifacts: undefined,
             checkpoint: {
               id: m.id,
@@ -1126,7 +1131,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
             role: "tool",
             text,
             seq,
-            meta: publicMetaOf(n.messageMeta[seq]),
+            meta: publicMetaOf(metadataOf(n, seq)),
             artifacts: undefined,
             toolCall: {
               id: toolCallId,
@@ -1144,15 +1149,15 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
       const thinking = role === "assistant" ? thinkingOf(m) : "";
       return [{
         role,
-        text: visibleTextOf(m, n.messageMeta[seq]),
+        text: visibleTextOf(m, metadataOf(n, seq)),
         thinking: thinking || undefined,
-        parts: messagePartsOf(m, n.messageMeta[seq], seq),
+        parts: messagePartsOf(m, metadataOf(n, seq), seq),
         images: imagesOf(m),
-        fileMentions: fileMentionsOf(n.messageMeta[seq]),
-        selectionNotes: selectionNotesOf(n.messageMeta[seq]),
+        fileMentions: fileMentionsOf(metadataOf(n, seq)),
+        selectionNotes: selectionNotesOf(metadataOf(n, seq)),
         seq,
         usage,
-        meta: publicMetaOf(n.messageMeta[seq]),
+        meta: publicMetaOf(metadataOf(n, seq)),
         artifacts: artifactsForAssistantMessage(n, seq),
       }];
     }),
@@ -1185,8 +1190,8 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
   function truncateTranscript(node: CanvasNode, seqFrom: number, handle?: EngineHandle) {
     invalidateDerivedContextFrom(node, seqFrom);
     store.deleteMessagesFrom(node.id, seqFrom);
+    for (const removed of node.messages.slice(seqFrom)) node.metadataByMessage.delete(removed);
     node.messages = node.messages.slice(0, seqFrom);
-    node.messageMeta = node.messageMeta.slice(0, seqFrom);
     runtime.transition(node.id, () => ({
       toolResultBudget: createToolResultBudgetState(),
       toolResultMicroCompact: createToolResultMicroCompactState(),
@@ -1200,6 +1205,9 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
       if (!isJARVISContextCheckpoint(msg) || msg.invalidatedAt !== undefined) continue;
       if (msg.coverage.toSeq < seqFrom && msg.retainedTail.toSeq < seqFrom) continue;
       const invalidated = { ...msg, invalidatedAt: clock.now() } as AgentMessage;
+      const metadata = node.metadataByMessage.get(msg);
+      node.metadataByMessage.delete(msg);
+      node.metadataByMessage.set(invalidated, metadata);
       node.messages[seq] = invalidated;
       store.replaceMessageContent?.(node.id, seq, invalidated);
     }
@@ -1246,7 +1254,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
       });
       store.appendMessages(node.id, persistedDelta);
       node.messages.push(...delta);
-      node.messageMeta.push(...persistedDelta.map((message) => message.meta));
+      delta.forEach((message, index) => node.metadataByMessage.set(message, persistedDelta[index]?.meta));
     }
   }
 
@@ -1337,7 +1345,6 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
     if (!result.ok) return result;
     const { checkpoint } = result;
     node.messages.push(checkpoint as unknown as AgentMessage);
-    node.messageMeta.push(undefined);
     const handle = options.handle ?? engine.peek(node.id);
     if (handle) syncTranscript(handle, node);
     return result;
@@ -1590,7 +1597,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
         });
         store.appendMessages(arg.nodeId, [persistedUser]);
         node.messages.push(userMessage);
-        node.messageMeta.push(persistedUser.meta);
+        node.metadataByMessage.set(userMessage, persistedUser.meta);
         promptFromSeq = node.messages.length;
         return { kind: "prompt", message: userMessage, from: effectiveMessages(node).length };
       },
@@ -1935,7 +1942,7 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
     store.deleteMessagesFrom(nodeId, 0);
     if (node) {
       node.messages = [];
-      node.messageMeta = [];
+      node.metadataByMessage = new Map();
     }
     runtime.transition(nodeId, (r) => ({
       generation: (r.generation ?? 0) + 1,
@@ -1987,7 +1994,6 @@ export function createCanvasRuntime(deps: CanvasRuntimeDeps) {
     }) as unknown as AgentMessage;
     store.appendMessages(arg.nodeId, [persisted(event)]);
     node.messages.push(event);
-    node.messageMeta.push(undefined);
     disposeNode(arg.nodeId, "skill configuration changed");
     events.emit(arg.nodeId, "skill", { action: arg.action, skillId: skill.id, name: skill.name });
     return { ok: true, node: dto(node) };

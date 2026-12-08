@@ -84,6 +84,17 @@ describe("NodeQueryEngine", () => {
 
     expect(output.result).toMatchObject({ ok: false, reason: "failed" });
     expect(String((output.error as Error).message)).toContain("provider rejected request");
+    expect(finalize).toHaveBeenCalledWith(handle, 0);
+  });
+
+  it("does not finalize the existing transcript when preparation fails before a delta boundary exists", async () => {
+    const handle: EngineHandle = { messages: [{ role: "user", content: "existing" } as AgentMessage], prompt: vi.fn(), continue: vi.fn(), abort: vi.fn(), reset: vi.fn(), syncMessages: vi.fn() };
+    const finalize = vi.fn();
+    const queries = createNodeQueryEngine({ engine: engine(handle), turns: createTurnRunner({ events: eventSink(), runtime: makeRuntime(["n1"]) }) });
+
+    const output = await queries.run({ nodeId: "n1", operation: "send", prepare: () => { throw new Error("prepare failed"); }, finalize });
+
+    expect(output.result).toMatchObject({ ok: false, reason: "failed" });
     expect(finalize).not.toHaveBeenCalled();
   });
 

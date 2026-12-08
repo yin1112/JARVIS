@@ -9,8 +9,16 @@ type AstNode = {
   children?: AstNode[];
 };
 
-const EXPLICIT_MATH_LANGUAGES = new Set(["math", "latex", "tex"]);
+const EXPLICIT_MATH_LANGUAGES = new Set(["math", "latex", "tex", "katex"]);
 const PLAIN_TEXT_LANGUAGES = new Set(["text", "txt", "plaintext"]);
+const MAX_EXPLICIT_FORMULA_LENGTH = 20_000;
+const MAX_GUESSED_FORMULA_LENGTH = 1_200;
+const MAX_GUESSED_FORMULA_LINES = 16;
+
+export function hasOuterMathDelimiters(value: string) {
+  const trimmed = value.trim();
+  return /^(?:\$\$[\s\S]*\$\$|\\\[[\s\S]*\\\]|\$[^$\n]+\$|\\\([^\n]+\\\))$/.test(trimmed);
+}
 
 export function unwrapMathDelimiters(value: string) {
   const trimmed = value.trim();
@@ -25,15 +33,28 @@ export function unwrapMathDelimiters(value: string) {
  */
 export function fencedMathFormula(language: string | null | undefined, value: string) {
   const normalizedLanguage = (language ?? "").trim().toLowerCase();
+  const explicitlyDelimited = hasOuterMathDelimiters(value);
   const formula = unwrapMathDelimiters(value);
-  if (!formula || formula.length > 600 || formula.split("\n").length > 8) return undefined;
+  if (!formula || formula.length > MAX_EXPLICIT_FORMULA_LENGTH) return undefined;
   if (EXPLICIT_MATH_LANGUAGES.has(normalizedLanguage)) return formula;
-  if (!PLAIN_TEXT_LANGUAGES.has(normalizedLanguage)) return undefined;
 
-  const hasEquationSignal = /(?:[=≠≈≤≥<>]|\\(?:frac|sum|prod|int|lim|sqrt|begin|operatorname|mathbb|mathcal|nabla|partial)\b)/.test(formula);
-  const hasCodeOrProseSignal = /(?:https?:\/\/|[;{}]|\b(?:const|let|var|function|return|class|import|from)\b)/i.test(formula);
+  // An unlabeled fence containing explicit math delimiters is unambiguous.
+  if (!normalizedLanguage && explicitlyDelimited) return formula;
+  if (!PLAIN_TEXT_LANGUAGES.has(normalizedLanguage)) return undefined;
+  if (explicitlyDelimited) return formula;
+  if (formula.length > MAX_GUESSED_FORMULA_LENGTH || formula.split("\n").length > MAX_GUESSED_FORMULA_LINES) return undefined;
+
+  const hasRelation = /(?:={1,2}|≠|≈|≃|≤|≥|≡|∝|∈|∉|⊂|⊆|→|↦|<|>)/.test(formula);
+  const hasTexStructure = /\\(?:frac|dfrac|tfrac|sum|prod|int|oint|lim|sqrt|begin|end|operatorname|mathrm|mathbf|mathbb|mathcal|nabla|partial|left|right|overline|underline|vec|hat|dot|log|sin|cos|tan|exp|min|max|argmin|argmax)\b/.test(formula);
+  const hasScriptStructure = /(?:[A-Za-z0-9)\]}]|\\[A-Za-z]+)[_^](?:[A-Za-z0-9]|\{[^\n{}]+\})/.test(formula);
+  const hasUnicodeMath = /[α-ωΑ-Ω∑∏∫√∞±×÷·∂∇]/.test(formula) && /[+\-*/^_=≠≈≤≥<>]/.test(formula);
+  const hasMathSignal = hasRelation || hasTexStructure || hasScriptStructure || hasUnicodeMath;
+
+  const hasCodeSignal = /(?:https?:\/\/|=>|===|!==|&&|\|\||;\s*$|\b(?:const|let|var|function|class|import|export|return|if|else|while|for|console|def|print|SELECT|INSERT|UPDATE|DELETE)\b)/i.test(formula);
+  const hasMarkupSignal = /^\s*(?:[{[]\s*["']|<\/?[A-Za-z]|#{1,6}\s|[-*+]\s+)/m.test(formula);
+  const hasBareCjkProse = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(formula);
   const proseWords = formula.match(/[A-Za-z]{4,}/g)?.length ?? 0;
-  if (!hasEquationSignal || hasCodeOrProseSignal || proseWords > 2) return undefined;
+  if (!hasMathSignal || hasCodeSignal || hasMarkupSignal || hasBareCjkProse || proseWords > 3) return undefined;
   return formula;
 }
 
